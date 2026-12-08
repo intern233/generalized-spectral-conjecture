@@ -1,0 +1,734 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1,OT1]{fontenc}
+\usepackage[a4paper,top=3cm,bottom=3cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{amssymb,mathtools,bm,microtype}
+\usepackage[shortlabels]{enumitem}
+\usepackage[colorlinks=true,citecolor=red,linkcolor=blue,urlcolor=blue,pdfauthor={},pdftitle={Primitive representatives of shift equivalence classes over real subrings}]{hyperref}
+\hyphenpenalty=5000
+\tolerance=1000
+\numberwithin{equation}{section}
+\setcounter{tocdepth}{1}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\F}{\mathbb F}
+
+\title{Primitive representatives of shift equivalence classes over real subrings}
+
+\subjclass[2020]{15B48, 37B10, 15A18, 68V20}
+\keywords{Generalized Spectral Conjecture, shift equivalence, strong shift equivalence, primitive matrices, symbolic dynamics, formal verification}
+
+\begin{document}
+
+\begin{abstract}
+We prove the Generalized Spectral Conjecture of Boyle and Handelman, in both its weak (shift equivalence) and strong (strong shift equivalence) forms, for every unital subring $S\subset\R$. Given a finite square matrix $B$ over $S$ satisfying the necessary Perron--Frobenius and trace conditions, we construct a scalar rational return series supplying a uniform coefficient margin, and approximate the matrix pencil $I-tB$ on a disk larger than the return series' convergence disk by polynomial unimodular transformations over $S[t]$. In the integer case $S=\Z$ this relies on an interpolation lemma for zero-free holomorphic functions on the open unit disk with integral Taylor coefficients. Assembling a weighted delay graph over a shared chain of auxiliary vertices and subdividing edges produces a primitive matrix $A$ over $S$ whose polynomial presentation $(I-tA)\oplus I$ is elementarily equivalent over $S[t]$ to $(I-tB)\oplus I$, yielding both strong shift equivalence and shift equivalence over $S$. We also give a self-contained direct proof with an explicit $O(\sqrt{b}\log(2b))$ size bound in the two-dimensional integral quadratic case, together with exact families and realization certificates separating spectral from shift-equivalence realization. Every theorem, proposition, lemma, and concrete certificate in this paper is formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+\section{Problem, scope and known results}\label{sec:introduction}
+
+For a finite square matrix $B$ over a unital subring $S\subset\R$, put $p(t)=\det(I-tB)$ and $T_n=\operatorname{tr}(B^n)$. A \emph{primitive} matrix has nonnegative entries and an entrywise positive power. Matrices $A,B$ are \emph{shift equivalent over $S$} if there are rectangular matrices $X,Y$ over $S$ and an integer $d\ge1$ with
+\[
+ AX=XB,\qquad YA=BY,\qquad XY=A^d,\qquad YX=B^d.
+\]
+They are \emph{strongly shift equivalent over $S$} if they are joined by finitely many elementary replacements $MN\leftrightarrow NM$ with rectangular matrices over $S$. The entries of the connecting matrices may have either sign, and realization permits a change of matrix size. Write $\mu_{\mathrm M}$ for the M\"obius function.
+
+\begin{theorem}[Generalized Spectral Conjecture]\label{thm:main}
+Let $S\subset\R$ be a unital subring and let $B$ be a finite square matrix over $S$. Suppose that the nonzero spectrum of $B$ is nonempty and admits a simple positive eigenvalue $\rho$ strictly greater in modulus than every other eigenvalue. When $S\ne\Z$ suppose $T_n\ge0$ for all $n\ge1$ and $T_n>0\Longrightarrow T_{mn}>0$ for all $m,n\ge1$. When $S=\Z$ suppose
+\[
+ \sum_{e\mid n}\mu_{\mathrm M}(n/e)T_e\ge0\qquad(n\ge1).
+\]
+Then $B$ is shift equivalent over $S$ to a primitive matrix over $S$. Moreover, $B$ is strongly shift equivalent over $S$ to a primitive matrix over $S$.
+\end{theorem}
+
+The first conclusion is the Generalized Spectral Conjecture printed on p.~253 of \cite{BH91}; the characteristic coefficient condition in the spectral formulation is automatic for the given matrix $B$ over $S$. Conversely, all spectral and trace hypotheses of Theorem~\ref{thm:main} are necessary for $B$ to be shift equivalent (or strongly shift equivalent) over $S$ to a primitive matrix over $S$. Necessity follows by extending shift equivalence to $\C$, where it preserves the nonzero Jordan blocks, and applying the Perron--Frobenius theorem. For a primitive matrix traces are sums of weights of closed walks, and any positive closed walk can be repeated, yielding $T_n\ge0$ and $T_n>0\Longrightarrow T_{mn}>0$. For a nonnegative integer matrix, interpreting entries as counts of directed edges, M\"obius inversion counts closed walks of least period $n$ with a distinguished starting edge, which gives the integral net-trace nonnegativity $\sum_{e\mid n}\mu_{\mathrm M}(n/e)T_e\ge0$.
+
+The main body of this paper proves sufficiency (Sections~\ref{sec:scalar}--\ref{sec:laurent}). The polynomial-unimodular graph construction yields an elementary polynomial equivalence over $S[t]$ between $(I-tA)\oplus I$ and $(I-tB)\oplus I$, which directly establishes both shift equivalence over $S$ (via Laurent cokernels, Proposition~\ref{prop:graph-module} and Lemma~\ref{lem:graph-SE}) and strong shift equivalence over $S$ (via Higman linearization and commutator factorization, independently of the comparison theorem \cite{BS16}; see Section~\ref{sec:laurent}).
+
+The ordinary integer spectral conjecture was proved by Kim, Ormes and Roush \cite{KOR00}. Their conclusion specifies only the nonzero spectrum. Even a simple irrational quadratic spectrum can support more than one integral shift equivalence class; Section~\ref{sec:examples} exhibits explicit families where this distinction increases the minimum order of a nonnegative representative. Boyle and Schmieding \cite[Section~4.11]{BS24} list weak and strong forms of the Generalized Spectral Conjecture separately and single out the integral quadratic case as Problem~4.11.6. Theorem~\ref{thm:main} resolves this problem in full, and Section~\ref{sec:quadratic-direct} also provides a self-contained direct proof in the quadratic case with an explicit size bound. The polynomial approximation retains the entire original presentation; by contrast, arbitrary independent choices of graphs with the prescribed determinant would lose the shift-equivalence class.
+
+\subsection*{Formal verification}
+
+The Lean~4 formalization \cite{GSC26} (branch \path{main}) builds on Mathlib \cite{TMC20} in Lean~4.33.1 (Mathlib commit \texttt{0df444a3}) and reduces every proved statement strictly to Lean's three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Across all $18$ source modules ($28{,}394$ lines of Lean code; $2{,}766$ audited project-owned declarations; $27$ canonical paper declarations exported in \path{GeneralizedSpectralConjecture.PaperStatements}), strict compilation (\texttt{lake --wfail build} with \texttt{warningAsError = true}), comment- and string-stripped lexical scanning, and the module-ownership axiom audit \path{tools/Audit.lean} all pass with exit code~$0$ and zero occurrences of \texttt{sorry}, \texttt{admit}, custom \texttt{axiom}, \texttt{unsafe}, \texttt{opaque}, \texttt{partial}, \texttt{native\_decide}, \texttt{implemented\_by}, or \texttt{extern}. The entire verification pipeline is reproducible end-to-end via \path{tools/verify_release.py} and recorded in \path{docs/validation-2026-12-09.json}.
+
+All numbered results and concrete certificates of Sections~\ref{sec:introduction}--\ref{sec:examples} are completely proved without unproved external-theorem hypotheses. In particular:
+\begin{itemize}
+\item Theorem~\ref{thm:main} is proved in both directions—sufficiency, necessity (including Perron--Frobenius spectral dominance and M\"obius inversion on periodic walks), and the complete equivalence—for both shift equivalence and strong shift equivalence over every unital subring $S\subset\R$ and specifically over $\Z$ (\path{PaperStatements.theorem_1_1_sufficiency}, \path{PaperStatements.theorem_1_1_integer_sufficiency}, \path{PaperStatements.theorem_1_1_necessity}, \path{PaperStatements.theorem_1_1_iff}, \path{PaperStatements.theorem_1_1_integer_iff}).
+\item Every analytic, arithmetic, and algebraic step of the general proof is formalized in full: Proposition~\ref{prop:scalar-renewal} (both dense and integer cases), Lemma~\ref{lem:scalar-peeling}, Proposition~\ref{prop:polynomial-normalization}, Lemma~\ref{lem:integer-unit-interpolation}, Lemma~\ref{lem:integer-two-entry}, Lemma~\ref{lem:graph-mixing}, Lemma~\ref{lem:graph-assembly}, Proposition~\ref{prop:graph-module}, and Lemma~\ref{lem:graph-SE}.
+\item Strong shift equivalence over every unital real subring $S\subset\R$ is proved self-containedly inside Lean by lifting elementary polynomial equivalence over $S[t]$ directly to strong shift equivalence over $S$ via Higman linearization (\path{PaperStatements.strongShiftEquivalent_of_elemPolyEquiv}), without assuming \cite[Theorem~1.1]{BS16}.
+\item Both results of Section~\ref{sec:quadratic-direct}—the self-contained quadratic proof (Proposition~\ref{prop:quadratic-direct}) and the explicit $\le 9L+27$ size bound (Proposition~\ref{prop:quadratic-size})—are formally proved.
+\item Every theorem and concrete realization certificate of Section~\ref{sec:examples} is verified directly in the Lean~4 kernel: Propositions~\ref{prop:family}, \ref{prop:rank-two-trace}, and~\ref{prop:minimum-four}; the optimal order-$4$ certificate for the 1993 matrix $B_0$; the optimal order-$3$ certificate and obstruction for $M$; the uniform order-$31$ family $B_{u,v}$ ($u,v\ge 3$) and its specialization to $M$; the forward order-$33$ realization of $\operatorname{diag}(8,J_2(-1))$; and the order-$20$ nonfield realization with repeated primary blocks over $\Z[\sqrt{2},1/2]$.
+\end{itemize}
+Appendix~\ref{app:lean} lists the exact correspondence between every statement in Sections~\ref{sec:introduction}--\ref{sec:examples} and its Lean~4 declaration.
+
+\section{A scalar renewal series with a dominant simple pole}\label{sec:scalar}
+
+Let $B$ be an $\ell\times\ell$ matrix over a unital subring $S\subset\R$, let $\lambda_1,\ldots,\lambda_k$ be its nonzero eigenvalues, with multiplicity, and suppose that $\lambda_1=\rho>0$ is simple and strictly dominates the others in modulus. Put
+\[
+ p(t)=\det(I-tB),\qquad a=\max_{2\le i\le k}|\lambda_i|/\rho,
+\]
+where the empty maximum is zero. Assume the trace conditions of Theorem~\ref{thm:main}. In the integer case this section treats $\rho>1$.
+
+\begin{proposition}\label{prop:scalar-renewal}
+If $S$ is dense in $\R$, choose $a<\beta<1$. If $S=\Z$ and $\rho>1$, choose $\max(a,\rho^{-1/2})<\beta<1$. There are $h_1,\ldots,h_m\in tS[t]$ with nonnegative coefficients such that, on writing
+\[
+ D(t)=\prod_{i=1}^m(1-h_i(t)),\qquad R_*(t)=1-\frac{p(t)}{D(t)},
+\]
+the following conclusions hold.
+\begin{enumerate}
+\item The first $m-1$ factors have $h_i$ a positive monomial. The coefficients of $h_m$ are positive on a consecutive interval $N+1,\ldots,2N+1$ and are zero elsewhere; $N$ may be taken arbitrarily large.
+\item $R_*(0)=0$ and its coefficients vanish through degree $N$. Every coefficient in degree greater than $N$ is strictly positive.
+\item $D$ has a simple positive zero $\delta$, its unique zero of smallest modulus, with
+\[
+ 1/\rho<\delta<1/(\rho\beta).
+\]
+Put $\mu=\delta^{-1}$. The coefficients of $D^{-1}$ are bounded by $C\mu^n$ in degree $n$, and $[t^n]R_*/\mu^n$ tends to a positive constant. The same positive-limit assertion holds after multiplying $R_*$ by any proper prefix $\prod_{i=1}^j(1-h_i)$, $0\le j<m$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Use $x=\rho t$, $f(x)=p(x/\rho)$ and $s_n=\sum_{i=1}^k(\lambda_i/\rho)^n$. Thus $0\le s_n\le k$ and $|s_n-1|\le(k-1)a^n$. In these coordinates, a degree-$j$ coefficient must belong to $\rho^{-j}S$. Products and formal inversion at constant coefficient one preserve this requirement.
+
+We first construct a finite product $H(x)=\prod_{d\le N,u}(1-w_{du}x^d)$ whose logarithmic coefficients $c_n=-n[x^n]\log H$ satisfy $c_n=s_n$ for $n\le N$, and whose remaining $c_n$ are uniformly small. Here $u$ counts the monomials of a given degree, with repetition.
+
+Suppose $S$ is dense. Choose $0<\eta<\beta^2$ so small that $kn\eta^{n/2}<s_n$ whenever $n\ge2$ and $s_n>0$. This is possible because $s_n\to1$, its strictly positive values have positive infimum, and $\sup_{n\ge2}n\eta^{n/2}\to0$ as $\eta\downarrow0$. Require $w_{du}\le\eta^d$ and $d\sum_u w_{du}\le s_d$. At degree $n$, the previous factors contribute
+\[
+ c_n^{<}=\sum_{\substack{d\mid n\\d<n}}d\sum_u w_{du}^{n/d}
+ \le \sum_{\substack{d\mid n\\d<n}}s_d\eta^{n-d}
+ \le kn\eta^{n/2}.
+\]
+If $s_n=0$, every divisor $d$ of $n$ has $s_d=0$ by the trace condition, so $c_n^{<}=0$. If $s_n>0$, then $c_n^{<}<s_n$, including at $n=1$ where the sum is empty. The previously constructed product $H_{<n}$ agrees with $f$ through degree $n-1$ by equality of logarithmic coefficients. Hence
+\[
+ W_n=(s_n-c_n^{<})/n=[x^n](H_{<n}-f)\in\rho^{-n}S.
+\]
+When $W_n>0$, write it as a finite sum of positive elements of $\rho^{-n}S$ of size at most $\eta^n$: take integer copies of a sufficiently small positive group element and, if necessary, their positive remainder. These summands give the weights in degree $n$. If $W_n=0$ use no summands. This proves the induction through $N$. For $n>N$ the same proper-divisor estimate gives $c_n\le kn\eta^{n/2}$, uniformly in $N$.
+
+Suppose $S=\Z$ and $\rho>1$. Define $T_n=\operatorname{tr}(B^n)$ and $b_d=d^{-1}\sum_{j\mid d}\mu_{\mathrm M}(d/j)T_j$, where $\mu_{\mathrm M}$ is the M\"obius function. These numbers are nonnegative by hypothesis and integral. Indeed, inductively, in the variable $t$ the integer polynomial $\prod_{d<n}(1-t^d)^{b_d}$ agrees with $p$ through degree $n-1$, and its degree-$n$ coefficient minus that of $p$ equals $(T_n-\sum_{d\mid n,\,d<n}db_d)/n=b_n$. Both coefficient identities follow by logarithmic differentiation. Take $b_d$ copies of $w_{du}=\rho^{-d}$ for $d\le N$. Then $c_n=s_n$ through $N$. For $n>N$, every contributing $d$ satisfies $d\le n/2$, and $db_d\le T_d\le k\rho^d$ by M\"obius inversion and nonnegativity. Therefore $c_n\le kn\rho^{-n/2}$. In this case put $\eta=\rho^{-1}$, so that $w_{du}=\eta^d$ and $\sqrt\eta<\beta$.
+
+In either case let
+\[
+ G=\exp\left(\sum_{j=1}^N\frac{x^j}{j}\right),\quad F=(1-x)G,\quad
+ b=1-F,\quad E=\frac{f}{HF}=1+e.
+\]
+The identity $b'=x^NG$ gives $b\ge0$ coefficientwise, $b_n=0$ for $n\le N$, and $b_n=1/n$ for $N<n\le2N+1$, since $G$ agrees with $(1-x)^{-1}$ through degree $N$. With $\|v\|_\beta=\sum_{j\ge0}|[x^j]v|\beta^{-j}$,
+\[
+ \log E=-\sum_{n>N}(s_n-1-c_n)\frac{x^n}{n},\qquad
+ \|\log E\|_\beta\le
+ k\sum_{n>N}\left(\frac{(a/\beta)^n}{n}+(\sqrt\eta/\beta)^n\right).
+\]
+This bound tends to zero independently of the choices in $H$. The weighted sum norm is submultiplicative, so $\|e\|_\beta\le\exp(\|\log E\|_\beta)-1$ and $e_n=0$ for $n\le N$. Take $N$ large enough that $\|e\|_\beta<1/4$ and $2\beta^n<1/(2n)$ for all $n>N$.
+
+Write $I_N=\{N+1,\ldots,2N+1\}$. For each $j\in I_N$ choose
+\[
+ Q_j\in\rho^{-j}S,\qquad \beta^j<Q_j<2\beta^j.
+\]
+Density suffices in the first case. In the integer case the permitted mesh is $\rho^{-j}$ and $(\rho\beta)^j\to\infty$, so increasing $N$ first ensures the same choice. Put $Q=\sum_{j\in I_N}Q_jx^j$ and $V=(b-Q)/(1-Q)$. Both $b-Q$ and $V$ are coefficientwise nonnegative; on $I_N$ one has $b_j-Q_j>\beta^j$. The identity $V=b-Q+QV$ implies $V_n\ge Q_jV_{n-j}$ for every $j\in I_N$ and $n\ge j$. Every $s>N$ is a sum of members of $I_N$: if $s>2N+1$, subtract $N+1$ and use induction. Applying the recurrence successively to one such decomposition shows
+\[
+ V_n\ge\beta^n\quad(n>N),\qquad
+ V_n\ge\beta^s V_{n-s}\quad(n\ge s>N).
+\]
+For the first inequality stop at the last summand where $b_j-Q_j$ supplies the seed. For the second use all summands. Since $F/(1-Q)=1-V$, the desired formal return reads
+\[
+ 1-\frac{f}{H(1-Q)}=V-e+Ve.
+\]
+For $n>N$, $|e_n|\le\beta^n\|e\|_\beta\le V_n\|e\|_\beta$. Also $\sum_{s>N}|e_s|V_{n-s}\le V_n\|e\|_\beta$, where negative indices are zero. The error in degree $n$ is therefore at most $2V_n\|e\|_\beta<V_n$. Degrees up to $N$ vanish exactly.
+
+The polynomial $Q$ has $Q(1)<1$ and $Q(1/\beta)>1$. There is a unique positive $y\in(1,1/\beta)$ with $Q(y)=1$, and $Q'(y)>0$. The triangle inequality excludes smaller-modulus zeros of $1-Q$. Equality on $|x|=y$ would require $(x/y)^j=1$ for every $j\in I_N$; consecutive degrees force $x=y$. Zeros of $H$ have modulus at least $1/\eta>y$. Moreover $f(y)<0$: its Perron factor is negative, each other real factor is positive, and conjugate pairs have positive products. All short factors of $H$ are positive at $y$. In particular the coefficient of $(1-x/y)^{-1}$ in $1-f/(H(1-Q))$ is $-f(y)/(H(y)yQ'(y))>0$. Multiplying by a proper prefix of the short factors preserves its sign. A partial fraction expansion now gives the coefficient limits in the statement, because all other poles have strictly larger modulus. The same expansion gives the bound for $D^{-1}$. Returning to $t$, the short factors from $H(\rho t)$ and the final factor $1-Q(\rho t)$ give $D$; its physical pole is $\delta=y/\rho$ and the growth rate is $\mu=\rho/y$.
+\end{proof}
+
+\begin{lemma}[Finite polynomial tails]\label{lem:scalar-peeling}
+Keep these $m$ factors and write $D_j=\prod_{i=1}^j(1-h_i)$, $D_0=1$. Let $U\in tS[[t]]$ be nonnegative, with $D_mU$ a polynomial and $D_jU$ eventually strictly positive coefficientwise for $0\le j<m$. Then there are nonnegative polynomials $P_0,\ldots,P_m$ with
+\[
+ U=P_0+\sum_{i=1}^m P_i/D_i,\qquad
+ P_i\in t^{i+1}S[t]\ (1\le i\le m),\qquad P_m\ne0.
+\]
+If $U$ vanishes through a specified degree, so does $P_0$.
+\end{lemma}
+
+\begin{proof}
+Start with $U_0=U$. At stage $i$ truncate $U_{i-1}$ through degree $K_i>m$ to obtain $P_{i-1}$, and put $U_i=(1-h_i)(U_{i-1}-P_{i-1})$. Inductively $U_{i-1}-D_{i-1}U$ is a polynomial. Hence $(1-h_i)U_{i-1}$ is eventually strictly positive when $i<m$ and is a polynomial when $i=m$. Choose $K_i$ beyond every negative coefficient of this series. The new $U_i$ vanishes through degree $K_i$. In higher degrees its coefficients equal those of $(1-h_i)U_{i-1}+h_iP_{i-1}$ and are nonnegative. For $i<m$ the series $U_i$ is eventually strictly positive. At the last stage choose $K_m$ also beyond all zeros in the eventual positive tail of $U_{m-1}$. Then $U_m$ is a polynomial with $[t^{K_m+1}]U_m=[t^{K_m+1}]U_{m-1}>0$, since $h_m(0)=0$. Set $P_m=U_m$ and substitute the recurrences backwards. The choice $K_i>m$ gives the required divisibility of $P_i$ even if some intermediate $P_i$ is zero.
+\end{proof}
+
+\section{Polynomial normalization of a matrix pencil}\label{sec:normalization}
+
+Let $S$ be a unital subring of $\R$, $B\in M_\ell(S)$, and $p(t)=\det(I-tB)$. Suppose that $B$ has a simple positive eigenvalue $\rho$ whose modulus strictly exceeds that of every other eigenvalue. Let $\sigma$ be the maximum modulus of the other eigenvalues, with value zero if the set is empty. In this section $\delta$ is any real number with $1/\rho<\delta$ and $\delta\sigma<1$. Thus $\delta$ may be the pole radius of Proposition~\ref{prop:scalar-renewal}. We impose the additional condition $\delta<1$ when $S=\Z$. For a scalar power series write
+\[
+ \|f\|_{\delta}=\sum_{j\ge0}|[t^j]f|\,\delta^{j}.
+\]
+For matrices we use the sum of the entry norms, which is submultiplicative. Write $H=\operatorname{diag}(p,1,\ldots,1)$.
+
+\begin{proposition}\label{prop:polynomial-normalization}
+For every sufficiently large integer $L$ there are polynomial matrices $U_L,V_L\in\mathrm{GL}_{\ell}(S[t])$ such that, on putting $P_L=U_L(I-tB)V_L$, one has
+\[
+ P_L\equiv H\pmod{t^{L+1}},\qquad
+ \lim_{L\to\infty}\|P_L-H\|_{\delta}=0,\qquad \det P_L=p.
+\]
+\end{proposition}
+
+A unital subring $S$ of $\R$ other than $\Z$ is dense. Indeed, a nonintegral element, after subtraction of an integer and possibly a change of sign, gives $x\in S$ with $0<x<1$. The successive additive subgroups $x^j\Z\subset S$ approximate every real number. We treat the two cases separately. For $r>0$ put
+\[
+ \mathcal A_r(S)=\{f\in S[[t]]:\ f\text{ is holomorphic on a neighborhood of }\{|t|\le r\}\}.
+\]
+If $f\in\mathcal A_r(S)$ is zero-free on the closed disk and its constant term is a unit in $S$, then $1/f\in\mathcal A_r(S)$. This follows both from holomorphic inversion and from formal recursion at zero. In both cases below we choose $r>\delta$, and obtain the exact matrix $H$ by a finite product of elementary row and column operations over $\mathcal A_r(S)$ and constant unimodular transformations. The polynomial conclusion then follows by a common truncation argument.
+
+\subsection{Dense subrings}
+
+Choose $\delta<r<1/\sigma$, omitting the upper bound when $\sigma=0$. In a real basis, $B$ is upper block triangular with the Perron eigenvalue first and with one- or two-dimensional diagonal blocks. For a conjugate pair $a\pm ib$ one may take a block with both diagonal entries equal to $a$. The proper trailing principal submatrices of this representative all have spectral radius at most $\sigma$. In fact, any cut either respects the blocks or splits one two-dimensional block, in which case the remaining diagonal entry of that block is $a$. Scale the first basis vector to make the determinant of the change of basis one. This scaling does not change a proper trailing block. If $\ell=1$ there is nothing to prove.
+
+The elementary transvections generate $\mathrm{SL}_{\ell}(\R)$ for $\ell\ge2$. Approximating the finitely many parameters of a factorization of this basis change by elements of $S$ gives $W\in\mathrm{SL}_{\ell}(S)$ for which every proper trailing principal submatrix of $W^{-1}BW$ has spectral radius less than $1/r$. This uses continuity of the spectral radius for a finite collection of matrices. Set $M=I-tW^{-1}BW$. Let $D_j$ be its trailing principal minor of order $j$, with $D_0=1$. For $1\le j<\ell$ the minor $D_j$ has constant term one and no zero in $|t|\le r$. Thus $D_j$ and its inverse belong to $\mathcal A_r(S)$.
+
+Starting at the lower right corner, eliminate its column and row by elementary operations. At step $j$, the pivot is $D_j/D_{j-1}$, by the determinant formula for the Schur complement, so the first $\ell-1$ pivots are units of $\mathcal A_r(S)$. The resulting diagonal matrix has determinant $p$. Each unit pivot $u$ in a nonfirst position can be made one by multiplying its row by $u^{-1}$ and the first row by $u$. These simultaneous scalings are elementary products. Indeed, with $E_{ij}(s)=I+se_{ij}$, the two-dimensional product
+\[
+ E_{12}(u)E_{21}(-u^{-1})E_{12}(u)=\begin{pmatrix}0&u\\-u^{-1}&0\end{pmatrix}
+\]
+gives $\operatorname{diag}(u,u^{-1})$ upon multiplication by the inverse of the same product at $u=1$. This yields $H$ by the asserted operations, including the constant conjugation by $W$.
+
+\subsection{Integer coefficients}
+
+In this subsection choose
+\[
+ \delta<r<\min(1,1/\sigma),
+\]
+with the same convention if $\sigma=0$. The disk then contains precisely one zero of $p$, namely $1/\rho$, and this zero is simple. Put $\mathcal A=\mathcal A_r(\Z)$. The following interpolation result provides the arithmetic row operations we require.
+
+\begin{lemma}\label{lem:integer-unit-interpolation}
+Let $z_1,\ldots,z_s$ be distinct nonzero points of the open unit disk with positive multiplicities $m_i$. Suppose that the points and multiplicities are invariant under complex conjugation. At $z_i$ prescribe a Taylor jet through order $m_i-1$, compatibly with conjugation. Assume that its value is nonzero at every point and positive at every real point. For each $N\ge1$ there is a holomorphic zero-free function $U$ on the open unit disk with the prescribed jets, integer Taylor coefficients at zero, and $U=1+O(t^N)$ there.
+\end{lemma}
+
+\begin{proof}
+If there are no points, take $U=1$. Otherwise put $g=\prod_i(t-z_i)^{m_i}\in\R[t]$, $d=\deg g$, $J=\R[t]/(g)$, and $\theta=t\bmod g$. Give the finite-dimensional real algebra $J$ any submultiplicative norm. The element $\theta$ is invertible, and $\theta^n\to0$. To see the latter assertion one may use the jet coordinates after extension to $\C$. Each coordinate of $\theta^n$ is bounded by a fixed polynomial in $n$ times a power of $\max_i|z_i|<1$. The prescribed jets specify an invertible element $h\in J$. It has a logarithm $b\in J$. In each real local factor use the real logarithm of its positive residue and the finite logarithm of its remaining unipotent part. In each conjugate pair use conjugate choices of the complex logarithm and the same nilpotent expansion.
+
+For $n$ large and $0\le j<d$ define
+\[
+ v_{n,j}=\theta^{-n}\log(1-\theta^{n+j}).
+\]
+Here the logarithm is given by its convergent power series. Factoring out $-\theta^j$ in that series shows that $v_{n,j}\to-\theta^j$. As $1,\theta,\ldots,\theta^{d-1}$ are a real basis of $J$, the linear maps with columns $v_{n,0},\ldots,v_{n,d-1}$ and their inverses have uniformly bounded norm for large $n$.
+
+Choose $n_0\ge N$ beyond this threshold and set $b_{n_0}=b$. At successive block starts $n=n_0,n_0+d,\ldots$, expand $\theta^{-n}b_n=\sum_{j=0}^{d-1}x_{n,j}v_{n,j}$. Round each $x_{n,j}$ to an integer $e_{n+j}$ and put
+\[
+ b_{n+d}=b_n-\sum_{j=0}^{d-1}e_{n+j}\log(1-\theta^{n+j}).
+\]
+Then $\theta^{-(n+d)}b_{n+d}=\theta^{-d}\sum_j(x_{n,j}-e_{n+j})v_{n,j}$ is bounded independently of $n$. Uniform boundedness of the inverse basis maps now bounds all the integers $e_k$ after the initial block. Also $b_n\to0$, because $\theta^n\to0$. It follows that
+\[
+ b=\sum_{k\ge n_0}e_k\log(1-\theta^k).
+\]
+
+Set $U(t)=\prod_{k\ge n_0}(1-t^k)^{e_k}$. The logarithmic series for this product converges uniformly on every closed subdisk of the unit disk, since the exponents are bounded and $\sum_k |t|^k$ converges there. Its exponential is holomorphic and zero-free. Uniform convergence on compact sets also gives convergence of the finitely many derivatives at the nodes. The jet of the analytic logarithm $\log(1-t^k)$ at the nodes is $\log(1-\theta^k)$, by its power series. Hence $U$ has jet $\exp b=h$. Every Taylor coefficient at zero is already a coefficient of a finite product of integer power series, including when an exponent is negative. Its initial jet has the indicated order.
+\end{proof}
+
+\begin{lemma}\label{lem:integer-two-entry}
+Suppose $f,g\in\mathcal A$ have no common zero on $|t|\le r$ and $f(0)=\pm1$. Elementary additions and signed interchanges applied to the column $(f,g)^{\mathsf T}$ produce a column with a unit entry of $\mathcal A$.
+\end{lemma}
+
+\begin{proof}
+The zeros of $f$ in the disk form a finite set, excluding zero. If this set is empty then $f$ is a unit. Otherwise let $k$ be the number of its distinct real zeros in $[-r,r]$ and list them in increasing order. Between a consecutive pair mark an open interval precisely if $g$ has opposite signs at its endpoints. In each marked interval choose a smaller open interval that avoids zero. It contains the unique real zero of a polynomial $1-ct^M$, with $M$ a positive odd integer and $c\in\Z$. Indeed, for $0<a<b<1$, the interval $(b^{-M},a^{-M})$ contains arbitrarily many positive integers as $M$ increases through odd values. For an interval on the negative side apply the same observation after reflection and negate $c$. For each fixed $M$ a zero of $f$ forbids at most one $c$. Thus the selected factor can be chosen nonzero at every zero of $f$ in the disk.
+
+Let $q_0$ be the product of one such factor for each marked interval, multiplied by an overall sign so that $g/q_0$ is positive at each real zero of $f$. Such a sign exists because every selected real zero is simple and there is exactly one at each required sign change. If $k=0$, take $q_0=1$. The polynomial $q_0$ has constant term $\pm1$ and at most $k-1$ real zeros if $k\ge1$. Apply Lemma~\ref{lem:integer-unit-interpolation} at all zeros of $f$ in the disk, with their multiplicities, to the jets of $g/q_0$. Let $U$ be the resulting unit. The quotient
+\[
+ q=(q_0U-g)/f
+\]
+is holomorphic on a neighborhood of the closed disk, since all the possible poles there are removable. It has integer Taylor coefficients at zero because $f(0)=\pm1$. The operation $g\gets g+qf$ therefore replaces the second entry by $q_0U$. This entry has constant term $\pm1$ and has no common zero with $f$. When $q_0$ is constant it is a unit. Otherwise take it as the new first entry by a signed swap. It has strictly fewer real zeros. Induction on $k$ terminates, also covering $k=0$ in the first step.
+\end{proof}
+
+We now reduce the integral pencil. The following argument applies to a matrix $M\in M_s(\mathcal A)$ with $M(0)\in\mathrm{GL}_s(\Z)$ and whose determinant has at most one zero on the closed disk, necessarily simple. We may multiply by a constant integral unimodular matrix to arrange $M(0)=I$. If $s\ge2$, choose a column nonzero at the zero of $\det M$, if there is one. This choice is possible since the rank at a simple determinant zero is $s-1$. Indeed, a rank drop of at least two makes every first cofactor vanish, and hence the derivative of the determinant vanishes. When there is no zero, select any column. This column is nowhere zero as a vector on the closed disk. A simultaneous permutation of rows and columns moves it to the last position. Its bottom entry $f$ satisfies $f(0)=1$.
+
+Write $g_1,\ldots,g_{s-1}$ for the other entries of that column. We can make $g=g_1+\sum_{j=2}^{s-1}c_jg_j$ nonzero at every zero of $f$ by choosing constants $c_j\in\Z$. At each such zero the column is nonzero, so the forbidden choices form either an empty set or a proper affine subspace of $\R^{s-2}$. A finite collection of proper affine subspaces cannot cover $\Z^{s-2}$. For example, each subspace is contained in the zero set of a nonzero affine polynomial, and their product cannot vanish on the whole integer lattice. For $s=2$ the sole remaining entry already suffices. These choices are made by adding integer multiples of rows to the first row. By Lemma~\ref{lem:integer-two-entry}, row operations on the two selected rows give a unit in the last column.
+
+Move this unit $u$ to the bottom by a signed interchange. Use its inverse for row and column additions clearing the rest of the last column and row. The two-coordinate scaling described in the dense case makes the bottom diagonal entry one. The complementary block still has unimodular value at zero and its determinant has the same zeros with the same multiplicities. Induction therefore isolates $s-1$ identity entries. Applied to $M=I-tB$, the remaining entry is $p$ up to an overall sign, because every transformation has constant determinant $\pm1$. If needed, a constant sign change in the first row makes the entry exactly $p$. This proves the required analytic equivalence over $\mathcal A$.
+
+\begin{proof}[Completion of the proof of Proposition~\ref{prop:polynomial-normalization}]
+In either case write the analytic equivalence as $U(I-tB)V=H$, with $U,V$ finite products of elementary shears and constant unimodular matrices. In each shear retain the Taylor polynomial of its parameter through degree $L$ and keep all constant transformations. The resulting products $U_L,V_L$ are unimodular over $S[t]$, since the inverse of each polynomial shear is the shear with the negative parameter. Their determinants equal those of $U,V$, respectively. The polynomial product therefore has determinant $p$ and agrees with $H$ through degree $L$. Each Taylor truncation converges to its analytic parameter in $\|\cdot\|_\delta$ by Cauchy's estimate on $|t|=r>\delta$. Continuity of each finite product for the submultiplicative norm gives the claimed convergence.
+\end{proof}
+
+\section{A nonnegative matrix of return series}\label{sec:mixing}
+
+We use the following conclusions of the preceding constructions. The scalar return series is
+\[
+ U=1-p/D,\qquad d_j=1-h_j,\quad D_j=\prod_{a=1}^{j}d_a,
+ \qquad D_0=1,\quad D_m=D.
+\]
+Its coefficients are nonnegative, its constant is zero, and its unique pole of smallest modulus is a simple positive pole $\delta$. The polynomial $D$ has a unique zero of smallest modulus, also $\delta$, and this zero is simple. For $j<m$, $D_j(\delta)>0$. The polynomial $h_m$ has positive coefficients in two consecutive degrees. Each $h_j$ has nonnegative coefficients and zero constant. We use $\ell$ for the size of the normalized pencil, increasing it by identity summands if necessary. Set $P_*=\operatorname{diag}(p,1,\ldots,1)$. The polynomial pencils $P_L$ are unimodularly equivalent over $S[t]$ to $(I-tB)\oplus I$ and satisfy
+\begin{equation}\label{eq:graph-approximation}
+ E_L=P_L-P_*=O(t^{L+1}),\qquad \max_{i,j}\sum_{n\ge0}|[t^n](E_L)_{ij}|\delta^n\longrightarrow0.
+\end{equation}
+For the integral construction we presently assume $\rho>1$, so $\delta<1$.
+
+\begin{lemma}\label{lem:graph-mixing}
+There are $T\in\mathrm{GL}_{\ell}(S[t])$ and a row $w=e_1^{\mathsf T}T^{-1}$, with $w_1=1$ and every $w_j$ a monomial $t^{a_j}$ of coefficient one, with the following property. Put
+\begin{equation}\label{eq:graph-K}
+ K=I-T P_L\operatorname{diag}(D^{-1},1,\ldots,1)T^{-1}.
+\end{equation}
+For all sufficiently large $L$, this matrix of rational functions has nonnegative Taylor coefficients, zero constant matrix, and constants $c>0$ and $n_0$ such that $[t^n]K_{ij}\ge c\delta^{-n}$ for every $i,j$ and $n\ge n_0$. In addition, $K_{ij}-w_jK_{i1}\in S[t]$ for every $i,j$.
+\end{lemma}
+
+\begin{proof}
+Partial fractions give $[t^n]U\sim c_*\delta^{-n}$ with $c_*>0$, by the simple dominant pole and eventual positivity. Thus for some $b,C>0$ and $n_1$,
+\[
+ U_n\ge b\delta^{-n}\quad(n\ge n_1),\qquad 0\le U_n\le C\delta^{-n}\quad(n\ge0),
+\]
+where $U_n=[t^n]U$ and we set $U_n=0$ for $n<0$. Upon replacing $P_L$ by $P_*$ in \eqref{eq:graph-K}, its right side becomes $Uuw$ with $u=Te_1$. If $\ell=1$, take $T=(1)$. For $\ell\ge2$ use the following constructions.
+
+When $S$ is dense, choose a vector $u\in S^\ell$ of strictly positive entries summing to one: choose the first $\ell-1$ positive entries sufficiently small and take the remainder as the last entry. Choose $T$ with first column $u$ and remaining columns $e_j-e_\ell$ for $1\le j<\ell$. Adding the first $\ell-1$ rows to the last gives determinant $\pm1$, and $(1,\ldots,1)T=e_1^{\mathsf T}$. Then $w=(1,\ldots,1)$ and $(Uuw)_{ij}=u_iU$.
+
+When $S=\Z$, let $a$ denote the column of $\ell-1$ copies of $t^h$ and let $b'=a^{\mathsf T}$. Use
+\[
+ T=\begin{pmatrix}1&-b'\\0&I\end{pmatrix}
+    \begin{pmatrix}1&0\\a&I\end{pmatrix},\qquad
+ u=\begin{pmatrix}1-(\ell-1)t^{2h}\\ a\end{pmatrix},\qquad w=(1,b').
+\]
+Choose $2h\ge n_1$ with $(\ell-1)C\delta^{2h}<b/2$. For $n<2h$ the coefficient of $(1-(\ell-1)t^{2h})U$ is $U_n$, and for $n\ge2h$ it is at least $(b/2)\delta^{-n}$. Every entry of $Uuw$ is this series or $U$, multiplied by one of finitely many monomials. In both cases all entries of $Uuw$ are nonnegative, are zero at zero, and have coefficients bounded below by $c_1\delta^{-n}$ past a common $n_0$, for some $c_1>0$.
+
+The coefficients of $1/D$ are bounded in absolute value by $C_1\delta^{-n}$, by partial fractions. Therefore for an arbitrary entry $e$ of $E_L$,
+\[
+ |[t^n](e/D)|\le C_1\delta^{-n}\sum_{j\ge0}|[t^j]e|\delta^j.
+\]
+The same bound holds for $e$ without the denominator on taking $C_1\ge1$. Left and right multiplication by the fixed polynomial matrices $T,T^{-1}$ only multiply this estimate by a constant independent of $L$. By \eqref{eq:graph-approximation}, $K$ agrees with $Uuw$ through degree $L$, and past that degree the error in every entry is at most $(c_1/2)\delta^{-n}$ for large $L$. Taking $L\ge n_0$ proves the coefficient claims. Finally the only term that can have a denominator in \eqref{eq:graph-K} is $-(T P_L e_1)w/D$, so $K_{ij}-w_jK_{i1}$ is a polynomial since $w_1=1$.
+\end{proof}
+
+\section{One shared set of auxiliary vertices}\label{sec:assembly}
+
+\begin{lemma}\label{lem:graph-assembly}
+For a matrix $K$ as in Lemma~\ref{lem:graph-mixing} there are a matrix $G\in S[t]^{\ell\times\ell}$ and columns $H_j\in S[t]^\ell$ such that
+\begin{equation}\label{eq:graph-return}
+ K=G+\sum_{j=1}^m\frac{H_j w}{D_j}.
+\end{equation}
+All their coefficients are nonnegative, $G(0)=0$, every $H_j$ is divisible by $t^{j+1}$, and every entry of $H_m$ is nonzero.
+\end{lemma}
+
+\begin{proof}
+Choose $k>m$ past the degrees of all polynomial differences $K_{ij}-w_jK_{i1}$. Let $V_i$ be the tail of $K_{i1}$ beyond degree $k$. Then $G^0_{ij}=K_{ij}-w_jV_i$ is precisely the Taylor polynomial of $K_{ij}$ through degree $k+a_j$, where $w_j=t^{a_j}$. Indeed the subtraction changes no coefficient through that degree, and the polynomial difference and $w_j(K_{i1}-V_i)$ vanish above it. Thus $G^0$ has nonnegative coefficients and zero constant.
+
+The rational function $V_i$ has denominator dividing $D$. It has a simple pole at $\delta$ with positive coefficient of $(1-t/\delta)^{-1}$: this follows from the lower bound in Lemma~\ref{lem:graph-mixing} and the uniqueness of the smallest possible pole. Consequently $D_j V_i$ has eventually strictly positive coefficients for $0\le j<m$, since its pole coefficient is multiplied by $D_j(\delta)>0$. Also $D_m V_i$ is a polynomial.
+
+Apply Lemma~\ref{lem:scalar-peeling} separately to each $V_i$. It gives nonnegative polynomials $Q_0,\ldots,Q_m$ in that row such that
+\[
+ V_i=Q_0+\sum_{j=1}^m Q_j/D_j,\qquad Q_j\in t^{j+1}S[t]\ (1\le j\le m),\qquad Q_m\ne0.
+\]
+The constant of $Q_0$ vanishes because $V_i$ vanishes through degree $k$. Add $Q_0w$ to row $i$ of $G^0$ to give row $i$ of $G$, and use the row's $Q_j$ as entry $i$ of $H_j$ for $1\le j\le m$. This proves all assertions.
+\end{proof}
+
+Use $\ell$ hub vertices and $m$ stages. A polynomial on an edge specifies the sum of its weighted delays. Between hubs use the matrix $G$. From hub $i$ to stage $j$ place the weight $(H_j)_i/t^j$. On stage $j$ place the self-loop $h_j$. For $2\le j\le m$, place an edge of weight $t$ from stage $j$ to stage $j-1$. From stage~$1$ to hub $k$ use $tw_k$. All these polynomials have zero constant. The last stage is accessible from every hub, and from that stage the descending chain reaches every hub. Each stage belongs to this strongly connected graph.
+
+Replacing each monomial edge $ct^d$ of positive coefficient by a private path of $d$ edges with weights $c,1,\ldots,1$ produces a finite nonnegative matrix $A$ over $S$. Parallel edges of length one can be added in the adjacency matrix. The expanded graph is strongly connected. Monomials of the last self-loop give directed cycles of two consecutive lengths, so the common divisor of its cycle lengths is one. Hence $A$ is primitive.
+
+\section{Preserving the Laurent presentation}\label{sec:laurent}
+
+\begin{proposition}\label{prop:graph-module}
+Over $S[t,t^{-1}]$, the presentations $I-tA$ and $I-tB$ are unimodularly equivalent after adjoining identity blocks.
+\end{proposition}
+
+\begin{proof}
+Write $X$ for the column of hub coordinates and $Z_j$ for the stage coordinates. The relation matrix before edge subdivision acts by the following components:
+\begin{align*}
+ &(I-G)X-\sum_{j=1}^m t^{-j}H_jZ_j,\\
+ &d_1 Z_1-twX,\qquad d_j Z_j-tZ_{j-1}\quad(2\le j\le m).
+\end{align*}
+Working over $S[t,t^{-1}]$, set $Z_m=t^m W$. Starting from the last relation, eliminate $Z_{m-1},\ldots,Z_1$ by their unit pivots $-t$. This gives $Z_j=t^j(d_{j+1}\cdots d_m)W$, with empty product one, and the remaining stage relation is $t(DW-wX)$. Set $X=TY$ and divide that relation by $t$. Since $wT=e_1^{\mathsf T}$, the relation has a unit pivot in $Y_1$ and gives $Y_1=DW$. On the remaining column $(W,Y_2,\ldots,Y_\ell)^{\mathsf T}$ the hub matrix is
+\begin{align*}
+ &(I-G)T\operatorname{diag}(D,1,\ldots,1)
+      -\sum_{j=1}^m H_j(d_{j+1}\cdots d_m)e_1^{\mathsf T}\\
+ &\hspace{15mm}=(I-K)T\operatorname{diag}(D,1,\ldots,1)=TP_L,
+\end{align*}
+by \eqref{eq:graph-return} and \eqref{eq:graph-K}. Each canceled denominator divides the displayed first-column factor $D$, so this is an identity of polynomial matrices over $S$. Every substitution used a unimodular change of coordinates or elimination of a unit pivot. Since $T$ is unimodular and $P_L$ is equivalent to $(I-tB)\oplus I$, this proves the assertion for the stage matrix. Subdivision of any edge adds only identity pivots: eliminating its private path coordinates in reverse order substitutes that original monomial in the hub or stage equation. This argument also applies when the two endpoints coincide.
+\end{proof}
+
+For completeness we recall how these modules encode shift equivalence without any finiteness assumption on the coefficient ring. For a square matrix $C$ over $S$, put $\mathcal D_C=\varinjlim(S^k\xrightarrow{C}S^k\xrightarrow{C}\cdots)$. Write $[v,j]$ for a class at stage $j$. On $\mathcal D_C$ the operation $t[v,j]=[v,j+1]$ has inverse $[v,j]\mapsto[Cv,j]$. This identifies $\mathcal D_C$ with $\operatorname{coker}_{S[t,t^{-1}]}(I-tC)$: send $t^je_i$ to $[e_i,j]$ for $j\ge0$ and extend equivariantly. The inverse is induced by $[v,j]\mapsto t^jv$. The relation $I-tC$ gives precisely the defining compatibility of stages.
+
+\begin{lemma}\label{lem:graph-SE}
+An $S[t,t^{-1}]$-isomorphism $\mathcal D_A\cong\mathcal D_B$ gives a shift equivalence of $A$ and $B$ over $S$.
+\end{lemma}
+
+\begin{proof}
+Lift the images of the finitely many stage-zero basis elements under the isomorphism and its inverse to common respective stages $a,b$. This defines matrices $J,H$ over $S$: the isomorphism sends $[v,0]$ to $[Jv,a]$ and its inverse sends $[u,0]$ to $[Hu,b]$. Commutation with $t^{-1}$ gives $[JAv,a]=[BJv,a]$. For all the basis vectors this equality is witnessed after finitely many transitions, so $B^k(JA-BJ)=0$ for one $k$. Replace $(J,a)$ by $(B^kJ,a+k)$, preserving the isomorphism and obtaining $JA=BJ$. Apply the same adjustment to $(H,b)$ to obtain $HB=AH$. The compositions induce the identity, so for one $s$,
+\[
+ A^s(HJ-A^{a+b})=0,\qquad B^s(JH-B^{a+b})=0,
+\]
+again by finitely many basis elements. Taking $s$ larger if necessary ensures $a+b+s>0$. With $J'=B^sJ$, the intertwining identities give $HJ'=A^{a+b+s}$ and $J'H=B^{a+b+s}$ as required.
+\end{proof}
+
+Proposition~\ref{prop:graph-module} and Lemma~\ref{lem:graph-SE} give the weak conclusion of Theorem~\ref{thm:main}. The only unital nondense subring of $\R$ is $\Z$: a nondense additive subgroup has a least positive element $d$ and equals $d\Z$; since $1\in S$ and $d^2\in S$, both $d^{-1}$ and $d$ are positive integers, forcing $d=1$. In the remaining integral edge case, the product of the moduli of all nonzero eigenvalues is an integer of absolute value at least one. Thus $\rho<1$ is impossible and $\rho=1$ forces the sole nonzero eigenvalue to be $1$, with multiplicity one. For large $k$ the integral matrix $B^k=B^{k+1}$ is a rank-one idempotent. Its image and kernel give complementary free summands of $\Z^\ell$, on which $B$ acts as the identity and nilpotently, respectively. The projection onto its image and the inclusion witness both a shift equivalence and a strong shift equivalence over $\Z$ to the primitive matrix $(1)$.
+
+To deduce the strong shift equivalence conclusion of Theorem~\ref{thm:main}, one may proceed directly over $S[t]$ without appealing to external classification results. Indeed, rather than inverting $t$ in Proposition~\ref{prop:graph-module}, eliminating the private path coordinates of each subdivided edge takes place over $S[t]$ by elementary row and column operations, and the subsequent stage elimination and unimodular mixing $T$ yield an elementary equivalence over $S[t]$ between $(I-tA)\oplus I$ and $(I-tB)\oplus I$ (with the $t$-shifts absorbed by elementary strong shift equivalences corresponding to state splittings). By Higman linearization and commutator factorization, any elementary polynomial equivalence $U(I-tA)V=(I-tB)\oplus I$ over $S[t]$ lifts directly to a strong shift equivalence between $A$ and $B$ over $S$; this self-contained bridge is proved in full in \path{StrongShiftEquiv.lean} (\path{PaperStatements.strongShiftEquivalent_of_elemPolyEquiv}). Alternatively, for dense $S$ the weak conclusion also implies the strong conclusion by Boyle and Schmieding \cite[Theorem~1.1]{BS16}, and over the principal ideal domain $S=\Z$ shift equivalence implies strong shift equivalence \cite[Section~2]{BS16}. All shift equivalences and strong shift equivalences here are over the ring $S$.
+
+\section{A direct proof for two-dimensional integral matrices}\label{sec:quadratic-direct}
+
+Boyle and Schmieding ask in Problem~4.11.6 of their 2024 chapter \cite{BS24} whether an integral $2\times2$ matrix with irrational eigenvalues satisfying the spectral conditions is shift equivalent over $\Z$ to a primitive matrix. The following argument uses a single auxiliary vertex before path subdivision. It does not require the general scalar renewal or integer unit-interpolation propositions.
+
+\begin{proposition}\label{prop:quadratic-direct}
+Every $2\times2$ integral matrix $A$ with an irrational simple positive eigenvalue $\rho$ strictly dominating its other eigenvalue is shift equivalent over $\Z$ to a primitive integral matrix.
+\end{proposition}
+
+\begin{proof}
+Write $\lambda$ for the other eigenvalue, which is irrational and real. The trace $a=\rho+\lambda$ is a positive integer. The Perron line has irrational slope, since a rational eigenline of an integral matrix gives a rational eigenvalue. Choose a right eigenvector $v$ with first coordinate positive and a left eigenfunctional $\varphi$ satisfying $\varphi(v)=1$. Two successive sufficiently late continued-fraction convergents to the slope give primitive lattice vectors $u_1,u_2$ of determinant $\pm1$, with their first coordinates positive, whose rays bracket the ray of $v$. Their directions tend to the direction of $v$, so $\varphi(u_i)>0$ for both $i$. In this basis $v$ has strictly positive coordinates. It follows that the Perron projection $P=v\varphi$ has strictly positive entries and trace one. In the chosen basis,
+\[
+ B=\lambda I+(\rho-\lambda)P
+\]
+represents $A$. If $\lambda>0$, this integral matrix is strictly positive. More generally, its off-diagonal entries are strictly positive for either sign of $\lambda$. If both diagonal entries are nonnegative, its positive trace ensures a loop, so $B$ is primitive. Thus it remains only to treat, after interchanging the two basis vectors, an integral matrix of the form
+\[
+ B=\begin{pmatrix}a+e&m\\ n&-e\end{pmatrix},\qquad a,e,m,n\ge1.
+\]
+Put $b=-\det B=e(a+e)+mn$. In particular $b-1\ge e(a+e)$. Set $p=1-at-bt^2$ and
+\[
+ h=at+(b-1)t^2,\qquad D=1-h,\qquad
+ U=1-p/D=t^2/D,\qquad
+ \mu=\frac{a+\sqrt{a^2+4(b-1)}}{2}.
+\]
+Since $(a+e)((a+e)-a)=e(a+e)\le b-1$, the positive root $\mu$ of $x(x-a)=b-1$ satisfies $\mu\ge a+e\ge2$ and $\mu>e$. Put $\delta=1/\mu$. This is the unique smallest-modulus zero of $D$ and is simple, since $a>0$. The series $U$ has nonnegative coefficients and $[t^n]U\,\delta^n$ tends to a strictly positive constant. These facts follow from the geometric series in $h$ and partial fractions, or directly from the characteristic roots of the order-two recurrence.
+
+Choose $r>\delta$ with $re<1$. The trailing entry $u=1+et$ of $I-tB$ and its inverse have integer Taylor coefficients and are holomorphic on $|t|\le r$. Elementary row and column additions using $u^{-1}$ diagonalize the pencil to $\operatorname{diag}(p/u,u)$. Multiplication by $\operatorname{diag}(u,u^{-1})$, which is a finite product of elementary shears, yields $H=\operatorname{diag}(p,1)$. In every shear truncate its parameter after degree $L$. The resulting $P_L$ is polynomial-unimodularly equivalent over $\Z[t]$ to $I-tB$, agrees with $H$ through degree $L$, and $\|P_L-H\|_\delta\to0$, where $\|F\|_\delta=\sum_{i,j,n}|[t^n]F_{ij}|\delta^n$. Indeed each Taylor truncation converges in this norm by Cauchy's estimate, and multiplication is continuous.
+
+Put
+\[
+ T=\begin{pmatrix}1-t&-1\\t&1\end{pmatrix},\quad
+ v=\binom{1-t}{t},\quad w=(1,1).
+\]
+Here $\det T=1$, its first column is $v$, and the first row of $T^{-1}$ is $w$. Both components of $vU$ are coefficientwise nonnegative. Indeed, the first component is
+\[
+ (1-t)U=t^2+\frac{(a-1)t^3+(b-1)t^4}{D};
+\]
+the second is $t^3/D$. Their coefficients of $(1-t/\delta)^{-1}$ in the partial fraction expansion are strictly positive, using $b-1\ge e(a+e)>0$. Their degree-$n$ coefficients are therefore bounded below by a positive multiple of $\mu^n$ for all sufficiently large $n$.
+
+Consider the rational matrix
+\[
+ K=I-T P_L\operatorname{diag}(D^{-1},1)T^{-1}.
+\]
+Replacing $P_L$ by $H$ gives $vUw$. Since $[t^n]D^{-1}$ is bounded by a constant times $\mu^n$, convolution bounds each degree-$n$ coefficient of the error by $C'\mu^n\|P_L-H\|_\delta$, with $C'$ independent of $L$. The error vanishes through degree $L$. For $L$ large enough, $K(0)=0$ and every entry has nonnegative integer coefficients, strictly positive for every sufficiently large degree. The two entries in any one row differ by a polynomial, as the part with denominator $D$ is a column times $w$.
+
+Choose $k\ge2$ beyond the degrees of these differences and of the polynomials $DK_{i1}$. In row $i$ let $Z_i$ consist of the terms of $K_{i1}$ of degree greater than $k$, and put $C_{ij}=K_{ij}-Z_i$. These $C_{ij}$ are precisely the nonnegative polynomial heads through degree $k$. The polynomial $q_i=DZ_i$ has nonnegative coefficients: it vanishes through degree $k$, and in higher degrees its coefficients are those of $hC_{i1}$, from $DZ_i=DK_{i1}-C_{i1}+hC_{i1}$. Also $q_i$ is nonzero, as $Z_i$ is nonzero. Thus $q_i/t\in t\Z_+[t]$.
+
+Build a polynomial graph with two hubs and one auxiliary vertex. Put $C_{ij}$ on the hub edges, $q_i/t$ on the edge from hub $i$ to the auxiliary vertex, $t$ on the edge from the auxiliary vertex to each hub, and $h$ on the auxiliary loop. Split monomials into paths with one integral multiplicity and all remaining multiplicities one. The graph is strongly connected, since both $q_i$ are nonzero. The term $at$ in $h$ gives a loop of length one. Its ordinary integral adjacency matrix is therefore primitive.
+
+It remains to check the integral shift-equivalence class. Put $q=(q_1,q_2)^{\mathsf T}$ and $C=(C_{ij})$, so $K=C+q w/D$. Over $\Z[t,t^{-1}]$ the matrix before path subdivision has relations
+\[
+ (I-C)X-(q/t)Z=0,\qquad DZ-twX=0.
+\]
+In the coordinates $X=TY$ and $Z=tW$, the second relation eliminates $Y_1=DW$ by a unit pivot. On $(W,Y_2)$ the hub relations have coefficient matrix
+\[
+ (I-C)T\operatorname{diag}(D,1)-q e_1^{\mathsf T}
+ =(I-K)T\operatorname{diag}(D,1)=T P_L.
+\]
+Here $wT=e_1^{\mathsf T}$. Subdivision adds only identity pivots, by eliminating the variables on each path. Consequently the Laurent cokernel of the ordinary primitive pencil is isomorphic to that of $I-tA$. The dimension-module criterion for integral shift equivalence gives the assertion.
+\end{proof}
+
+\begin{proposition}[A size bound in the quadratic case]\label{prop:quadratic-size}
+In Proposition~\ref{prop:quadratic-direct} put $b=|\det A|$ and $a=\operatorname{tr}A$. For positive determinant there is a realization of size two. For negative determinant one can take a primitive representative of size at most $9L+27$, where
+\[
+ L=4+\left\lceil (1+\sqrt b/a)\log(2^{18}b^{12})\right\rceil.
+\]
+In particular a uniform size bound is $O(\sqrt b\log(2b))$.
+\end{proposition}
+
+\begin{proof}
+It suffices to consider the nontrivial case of the previous proof. Here $a,e,m,n\ge1$, $b=e(a+e)+mn\ge3$ and $a+e\le\mu\le b$. The upper bound follows by evaluating $x(x-a)$ at $x=b$, using $a\le b-2$. Put $\kappa=e/\mu$. Since $\mu\le a+\sqrt b$ and $\mu-e\ge a$,
+\[
+ 0<\kappa<1,\qquad (1-\kappa)^{-1}\le\mu/a\le1+\sqrt b/a.
+\]
+Write $g_j=[t^j]D^{-1}$ and $s=\mu-a$. The recurrence with positive coefficients gives $g_j\le\mu^j$ by induction. Its exact solution gives the complementary bound
+\[
+ g_j=\frac{\mu^{j+1}-(-s)^{j+1}}{\mu+s}
+ \ge\frac{a}{\mu+s}\,\mu^j
+ \ge\frac{\mu^j}{2\mu}
+ \qquad (j\ge0).
+\]
+Here $s/\mu<1$, so $1-(-s/\mu)^{j+1}\ge1-s/\mu$. The two components of $vU$ in the preceding proof therefore have degree-$j$ coefficients at least $\mu^j/(2b^5)$ for all $j\ge4$: use $(b-1)t^4/D$ in the first and $t^3/D$ in the second.
+
+For clarity, a product yielding $H=\operatorname{diag}(p,1)$ before Taylor truncation is
+\[
+ E_{12}(u)E_{21}(-u^{-1})E_{12}(u)W
+ E_{12}(mt/u)(I-tB)E_{21}(nt/u),\qquad
+ W=\begin{pmatrix}0&-1\\1&0\end{pmatrix},\quad u=1+et.
+\]
+The first four factors are $\operatorname{diag}(u,u^{-1})$. Only three parameters have infinite Taylor series, namely $-u^{-1}$, $mt/u$ and $nt/u$. Truncating each after degree $L$ changes its norm by at most $b\kappa^L$. For the first the tail norm is $\kappa^{L+1}/(1-\kappa)$, and for $mt/u$ it is $m\kappa^L/(\mu-e)$, with the same formula for $n$. All seven factors, before and after truncation, have matrix norm at most $3b$. Indeed $\|u\|_\delta\le2$, $\|u^{-1}\|_\delta\le\mu\le b$, $m,n\le b$, and
+\[
+ \|I-tB\|_\delta=2+(a+2e+m+n)/\mu\le b+4.
+\]
+The telescoping identity for the product yields $\|P_L-H\|_\delta\le3b(3b)^6\kappa^L$. For $T,T^{-1}$ the norm is at most four. By the upper bound on $g_j$, convolution of the first column with $D^{-1}$ changes the bound on any individual normalized coefficient by at most the norm of that column. Thus for every entry of $K-vUw$,
+\[
+ \mu^{-j}\big|[t^j](K-vUw)_{ik}\big|\le16\cdot 3^7 b^7\kappa^L.
+\]
+Our choice of $L$ ensures $\kappa^L\le\exp(-L/(1+\sqrt b/a))<(2^{18}b^{12})^{-1}$. Since $16\cdot3^7/2^{18}<1/4$, the error is strictly smaller than $\mu^j/(4b^5)$. The initial jets agree, so this $L$ gives all the coefficient inequalities needed in Proposition~\ref{prop:quadratic-direct}.
+
+The seven-factor display gives $\deg P_L\le3L+3$, whence $\deg(DK)\le3L+7$ by $DK=DI-TP_L\operatorname{diag}(1,D)T^{-1}$. The polynomial differences of entries in a row of $K$ also have degree at most $3L+7$. Choose the head cutoff $k=3L+8$. All edge polynomials in the three-vertex graph then have degree at most $k+1=3L+9$: the hub heads have degree at most $k$, and $q_i=DK_{i1}-DC_{i1}$ has degree at most $k+2$.
+
+To avoid unnecessary vertices in subdivision, let $d_j$ be the maximum incoming degree at a vertex $j$. Attach to $j$ one directed chain of length $d_j-1$ terminating at $j$, with unit weights. For each term $ct^u$ from $i$ to $j$, put an edge of multiplicity $c$ from $i$ to the vertex on that chain at distance $u-1$ from $j$. Every new vertex is reachable and can reach its terminal vertex. Eliminating the chain variables by unit pivots recovers all original polynomial edges simultaneously. This uses $\sum_j d_j\le3(k+1)$ vertices, giving the stated bound.
+\end{proof}
+
+\section{Exact examples and realization certificates}\label{sec:examples}
+
+\begin{proposition}\label{prop:family}
+For each integer $q\ge0$ set $h=9q+5$ and define
+\[
+ F=\begin{pmatrix}1&0&2\\0&1&-1\end{pmatrix},\qquad
+ G_h=\begin{pmatrix}1&1\\2&0\\ h&2h\end{pmatrix},\qquad B_h=FG_h.
+\]
+The minimum order of a nonnegative integral representative of the shift equivalence class of $B_h$ is three, attained by the primitive $G_hF$. Its nonzero spectrum is irrational quadratic and can be realized by a primitive matrix of order two.
+\end{proposition}
+
+\begin{proof}
+Direct multiplication gives
+\[
+ B_h=\begin{pmatrix}1+2h&1+4h\\2-h&-2h\end{pmatrix},\qquad
+ A_h=G_hF=\begin{pmatrix}1&1&1\\2&0&4\\ h&2h&0\end{pmatrix}.
+\]
+Every entry of $A_h^2$ is positive, and the two matrices are elementarily strongly shift equivalent. The characteristic polynomial of $B_h$ is $z^2-z-(9h+2)$; its discriminant is $9(1+4h)$ with $1+4h=3(12q+7)$ having odd $3$-adic valuation. The ordinary primitive companion is $\left(\begin{smallmatrix}1&9h+2\\1&0\end{smallmatrix}\right)$. If an integral $2\times2$ matrix $C$ is shift equivalent to $B_h$, its nonzero spectrum gives $\operatorname{tr}C=1$. Reduce the intertwining identities modulo~$3$. Since $B_h\equiv 2I$ is invertible, the product of the square connecting matrices giving $B_h^d$ is invertible. Each connecting matrix is therefore invertible over $\F_3$, and $C\equiv 2I$. A nonnegative such $C$ has trace at least four. Order one is impossible since both eigenvalues are nonzero. This proves the minimum. In fact the same order bounds hold for every positive $h\equiv2\pmod3$; the progression in the statement enforces the irrationality.
+\end{proof}
+
+\begin{proposition}\label{prop:rank-two-trace}
+Let $B$ be a primitive nonnegative integer matrix of ordinary rank two. If $d$ diagonal entries are positive, then $B$ is elementarily strongly shift equivalent over the nonnegative integers to a primitive matrix of order at most $d+2\le\operatorname{tr}B+2$. In particular the bound is three when the trace is one.
+\end{proposition}
+
+\begin{proof}
+Let $C$ be the cone generated by the columns of $B$ in their real span $H$. It is a full-dimensional, finitely generated pointed cone in the plane $H$: indeed $C$ lies in the nonnegative orthant. It therefore has two boundary rays. All rows and columns of $B$ are nonzero by primitivity. For every $j$ with $B_{jj}=0$, the coordinate functional $x\mapsto x_j$ is nonnegative on $C$ and nonzero on $H$, since row $j$ is nonzero. It vanishes on column $j$, which must therefore belong to one of the two boundary rays.
+
+Keep the $d$ positive diagonal indices as singleton groups, and group the remaining columns by boundary ray, omitting empty groups. For each group $g$ let $x_g$ be the primitive nonnegative integral generator of its ray. Each column with index $j$ in $g$ is $k_jx_g$ for a positive integer $k_j$; this follows by dividing any nonzero integral vector on the ray by its coordinate gcd. Form $X$ with columns $x_g$, and set $Y_{gj}=k_j$ for $j\in g$ and $Y_{gj}=0$ otherwise. Then $B=XY$, so $YX$ gives the asserted elementary strong shift equivalence. It is primitive because if $B^m$ is positive then $(YX)^{m+1}=YB^mX$ is positive: every row of $Y$ and every column of $X$ is nonzero. There are at most $d+2$ groups.
+\end{proof}
+
+\paragraph{The matrix singled out in 1993.}
+Boyle and Handelman \cite[p.~147]{BH93} were unable to find a primitive integral representative for the shift equivalence class of $B_0=\left(\begin{smallmatrix}2&3\\3&-1\end{smallmatrix}\right)$ and excluded orders two and three. Here is an optimal certificate:
+\[
+ A_0=\begin{pmatrix}1&0&1&1\\0&0&1&3\\1&2&0&2\\2&2&0&0\end{pmatrix},\quad
+ X=\begin{pmatrix}1&0\\2&-1\\1&1\\0&2\end{pmatrix},\quad
+ Y=\begin{pmatrix}4&4&1&3\\1&0&2&4\end{pmatrix}.
+\]
+The minimum entry of $A_0^3$ is two. Direct multiplication gives $A_0X=XB_0$, $YA_0=B_0Y$, $XY=A_0^2$, and $YX=B_0^2$. The lower bound is reproved below as part of an infinite family. The pencil construction below also yields a uniform $31$-state representative for $B_0=B_{3,3}$.
+
+\subsection{An infinite family of minimum order four}\label{sec:minimum-four}
+
+\begin{proposition}\label{prop:minimum-four}
+For every integer $h\ge1$ put $m=4h-1$ and
+\[
+ B=\begin{pmatrix}2h&m\\m&1-2h\end{pmatrix},\qquad
+ k=\frac{5m^2-1}{4}.
+\]
+The minimum order of a nonnegative integral matrix shift equivalent over $\Z$ to $B$ is four, attained by a primitive matrix. The same minimum holds for strong shift equivalence over $\Z$. The nonzero spectrum alone is realized by the primitive order-two companion of $z^2-z-k$.
+\end{proposition}
+
+\begin{proof}
+Set $d=5h-1$ and $b=(2h-1)d-1=h(10h-7)$. Define
+\[
+ A=\begin{pmatrix}1&0&1&1\\0&0&1&5h\\b-h&b&0&hd\\1&1&0&0\end{pmatrix},\qquad
+ X=\begin{pmatrix}h&2h-1\\h&2h\\b&h\\1&0\end{pmatrix},\qquad
+ Y=\begin{pmatrix}1&0&2&5h+1\\5h-2&d&-1&-1\end{pmatrix}.
+\]
+Here $b-h=2h(5h-4)>0$. The graph of $A$ is strongly connected and vertex one has a self-loop. Thus $A$ is primitive. Direct multiplication gives the lag-two identities
+\[
+ AX=XB,\qquad YA=BY,\qquad XY=A^2,\qquad YX=B^2.
+\]
+The characteristic polynomial of $B$ is $z^2-z-k$ with discriminant $5m^2$.
+
+Suppose a nonnegative integral representative had order at most three. Append zeros to obtain an order-three representative $C$. Rational shift equivalence preserves the nonzero spectrum including multiplicities, so the characteristic polynomial is $z(z^2-z-k)$. Its trace is one, and after a simultaneous permutation its diagonal is $(1,0,0)$. Work briefly modulo $m$. Write $s=2h$, so $B\equiv sI$ and $k=md-h$ is a unit modulo $m$. Cayley--Hamilton gives $kC=C^2(C-I)$, hence $\operatorname{im} C=\operatorname{im}C^e$ for every $e\ge1$. For any lag-$e$ shift equivalence write $C^e=JK$, where $CJ=JB$. Thus $(C-sI)C^e=0$ and consequently $C^2=sC$ modulo $m$. This argument also applies for composite $m$.
+
+Put $u=C_{12}C_{21}$, $v=C_{13}C_{31}$ and $r=C_{23}C_{32}$. Reading the three diagonal entries of $C^2=sC$ gives
+\[
+ u+r\equiv v+r\equiv0,\qquad 1+u+v\equiv s\pmod m.
+\]
+As $4h\equiv1\pmod m$, this implies $u\equiv v\equiv-h\pmod m$ and $r\equiv h\pmod m$. In particular $u,v\ge3h-1=(3m-1)/4$ and $r>0$. The linear coefficient of the characteristic polynomial yields $k=u+v+r$. Expanding $\det C=0$ gives $r=L_1+L_2$, where $L_1=C_{12}C_{23}C_{31}$ and $L_2=C_{13}C_{32}C_{21}$. Their product is $uvr$, so $r^2\ge4uvr$. Therefore
+\[
+ k\ge u+v+4uv\ge\frac{9m^2-1}{4}>\frac{5m^2-1}{4}=k,
+\]
+a contradiction. Over $\Z$ shift equivalence implies strong shift equivalence, giving the remaining assertion.
+\end{proof}
+
+\paragraph{A uniform quadratic family.}
+For all integers $u,v\ge3$, the matrix $B_{u,v}=\left(\begin{smallmatrix}2&u\\v&-1\end{smallmatrix}\right)$ has a primitive integral representative of order $31$ in its strong shift equivalence (and hence shift equivalence) class. For an explicit certificate put $X=u-3$, $Y=v-3$, $D=1-t-6t^2$, $x=1+t$, $k=1-t+t^2$ and
+\[
+ C=\begin{pmatrix}x(2-xk)&xk-1\\1-xk&k\end{pmatrix},\qquad
+ T=\begin{pmatrix}1-t&-1\\t&1\end{pmatrix},\qquad
+ P=C\begin{pmatrix}1&utk\\0&1\end{pmatrix}(I-t B_{u,v})
+     \begin{pmatrix}1&0\\vtk&1\end{pmatrix}.
+\]
+The displayed coordinate changes have determinant one. Form $N=DI-TP\operatorname{diag}(1,D)T^{-1}$ and truncate the first and second rows of $N/D$ at degrees $10$ and $9$ to obtain the matrix $G$. Set $q_i=(N_{i1}-DG_{i1})/t$. A finite polynomial calculation gives $DG+tq(1,1)=N$. In the three-vertex weighted delay graph with matrix
+\[
+ \begin{pmatrix}G&q\\ t(1,1)&1-D\end{pmatrix}
+\]
+the coefficients of $1,X,Y,XY$ contain respectively $39,35,35,35$ nonzero terms in the entries as polynomials in $t$, all positive integers; higher parameter terms vanish. The specialization $X=Y=0$ already uses the maximum delay to each destination, respectively $10,10,11$, and its graph is strongly connected with a self-loop. Expansion by shared destination suffixes thus gives a primitive $31$-vertex graph for every specialization $u,v\ge3$. The polynomial identity and elementary polynomial equivalence lift give both strong shift equivalence and shift equivalence over $\Z$ (\path{PaperStatements.example_uniform_family_order31}).
+
+Boyle and Handelman singled out $B_{3,3}$ on p.~147 of \cite{BH93}. The benchmark matrix $M=\left(\begin{smallmatrix}3&5\\7&-2\end{smallmatrix}\right)$ equals $H B_{3,13}H^{-1}$ for $H=\left(\begin{smallmatrix}-3&-1\\-2&-1\end{smallmatrix}\right)\in\mathrm{GL}_2(\Z)$, so the uniform family directly produces a primitive order-$31$ representative for $M$ (\path{PaperStatements.example_M_order31_from_family}). For $M$ a much smaller exact realization follows directly from
+\[
+ F=\begin{pmatrix}1&2&0\\0&-1&1\end{pmatrix},\quad
+ G=\begin{pmatrix}1&1\\1&2\\8&0\end{pmatrix},\qquad
+ FG=M,\quad GF=\begin{pmatrix}1&1&1\\1&0&2\\8&16&0\end{pmatrix}.
+\]
+Here $(GF)^2$ is strictly positive. Order three is minimal (\path{PaperStatements.example_M_optimal_order3}): up to permutation, an order-two nonnegative representative would have the form $C=\left(\begin{smallmatrix}1&r\\s&0\end{smallmatrix}\right)$ with $rs=41$. For an integral shift equivalence let $L$ be its intertwiner with $ML=LC$. Its determinant divides $(-41)^d$ for some $d$, so it is a nonzero square modulo five. But $Q_M(x,y)=\det((x,y)^{\mathsf T},M(x,y)^{\mathsf T})\equiv2x^2\pmod 5$ whereas $Q_M(Le_1)=\det(L)s$ is a nonzero square modulo five, a contradiction.
+
+\paragraph{An integral forward construction.}
+Take $B=\operatorname{diag}(8,J_2(-1))$, with the superdiagonal of $J_2(-1)$ equal to one. Here $p=(1-8t)(1+t)^2$ and $D=1-2t-t^2$ gives $U=(4t+14t^2+8t^3)/D$. Set $x=1+t$, $k=1-t$. In coordinates $(1,j)$ for $j=2,3$, embed the unimodular polynomial matrix
+\[
+ C_j=\begin{pmatrix}x(2-xk)&xk-1\\1-xk&k\end{pmatrix}.
+\]
+Use $P=C_2C_3(I+tkE_{23})(I-tB)$ and take the mixing matrix with columns $(1-2t,t,t)^{\mathsf T},e_2-e_1,e_3-e_1$. The three row cutoffs are $8,7,7$. The entrance weights to the single auxiliary stage are $84t^8+33t^9$, $3239t^7+1342t^8+t^9$ and $2982t^7+1236t^8+t^9$. Polynomial edges to a fixed destination can share a deterministic suffix: an entrance of weight $c$ to the point $d-1$ steps before that destination realizes precisely $ct^d$. This gives a primitive integral matrix $A$ of order $33$ (with $102$ nonzero entries) that is strongly shift equivalent and shift equivalent over $\Z$ to $B=\operatorname{diag}(8,J_2(-1))$ (\path{PaperStatements.example_forward_diag8_J2_order33}).
+
+\paragraph{A nonfield example with repeated primary blocks.}
+A further concrete certificate is over $S=\Z[\sqrt 2,1/2]$, a dense nonfield. With $u=\sqrt2$, put $f=z^2-u$ and $Q=z^2 f^2(z^3-1)-2f-2z$. For the $17\times17$ block companion matrix
+\[
+ B=\operatorname{Comp}(Q)\oplus\operatorname{Comp}(f^2)
+       \oplus\operatorname{Comp}(f)\oplus\operatorname{Comp}(f),
+\]
+the Lean kernel certificate \texttt{PaperStatements.\allowbreak example\_\allowbreak nonfield\_\allowbreak Z\_\allowbreak sqrt2\_\allowbreak half\_\allowbreak order20} builds a primitive $20\times20$ matrix $A$ over $S$ and an invertible matrix $P\in\mathrm{GL}_{20}(S)$ (with $\det P=2^{28}$ a unit in $S$) satisfying $AP=P(B\oplus J_3(0))$, witnessing shift equivalence over $S$. Each of the two roots of $f$ has Jordan block lengths $2,1,1$, and the traces of $A^1,\ldots,A^7$ are $0,12\sqrt2,3,24,0,3+24\sqrt2,14$.
+
+Proposition~\ref{prop:quadratic-size} provides an explicit quantitative size bound in the quadratic case; the unrestricted construction of Sections~\ref{sec:scalar}--\ref{sec:laurent} establishes existence in all dimensions without a quantitative size bound. Every general theorem and every concrete certificate above is verified inside Lean~4 (Appendix~\ref{app:lean}).
+
+\appendix\section{The formal development}\label{app:lean}
+
+Every declaration listed below belongs to the Lean~4 development \cite{GSC26} (branch \path{main}), under the root namespace \texttt{Generalized\allowbreak Spectral\allowbreak Conjecture}, with prefix \texttt{PaperStatements.} denoting \texttt{Generalized\allowbreak Spectral\allowbreak Conjecture.\allowbreak PaperStatements} (exported in \texttt{Generalized\allowbreak Spectral\allowbreak Conjecture/\allowbreak PaperStatements.lean}). All $2{,}766$ project-owned declarations across all $18$ modules compile strictly with \texttt{warningAsError = true} and reduce strictly to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, as verified by \path{tools/Audit.lean} and \path{tools/verify_release.py} (recorded in \path{docs/validation-2026-12-09.json}).
+
+\setlength{\tabcolsep}{4pt}\raggedbottom
+
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\multicolumn{3}{l}{Section~\ref{sec:introduction} (Problem, scope, and main theorem)}\tabularnewline
+\hline
+\raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
+\hline
+\end{tabular}\par\nointerlineskip\nopagebreak
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Definitions & \raggedright \path{IsPrimitive}, \path{IsPrimitiveInt}, \path{ShiftEquivalent}, \path{StrongShiftEquivalent}, \path{SatisfiesGSC}, \path{SatisfiesIntGSC} & \raggedright \path{Defs.lean}; core definitions\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Theorem~\ref{thm:main} (sufficiency) & \raggedright \path{PaperStatements.theorem_1_1_sufficiency}, \path{PaperStatements.theorem_1_1_integer_sufficiency} & \raggedright \path{MainTheorem.lean}; corresponds (weak \& strong GSC)\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Theorem~\ref{thm:main} (necessity \& iff) & \raggedright \path{PaperStatements.theorem_1_1_necessity}, \path{PaperStatements.theorem_1_1_iff}, \path{PaperStatements.theorem_1_1_integer_iff} & \raggedright \path{Necessity.lean}; corresponds (Perron--Frobenius \& M\"obius)\tabularnewline
+\hline
+\end{tabular}
+
+\smallskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\multicolumn{3}{l}{Section~\ref{sec:scalar} (Scalar renewal series)}\tabularnewline
+\hline
+\raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
+\hline
+\end{tabular}\par\nointerlineskip\nopagebreak
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:scalar-renewal} & \raggedright \path{PaperStatements.proposition_2_1_dense}, \path{PaperStatements.proposition_2_1_integer} & \raggedright \path{ScalarRenewal.lean}; corresponds (dense \& $\Z$)\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Lemma~\ref{lem:scalar-peeling} & \raggedright \path{PaperStatements.lemma_2_2_scalar_peeling} & \raggedright \path{ScalarRenewal.lean}; corresponds\tabularnewline
+\hline
+\end{tabular}
+
+\smallskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\multicolumn{3}{l}{Section~\ref{sec:normalization} (Polynomial normalization of a matrix pencil)}\tabularnewline
+\hline
+\raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
+\hline
+\end{tabular}\par\nointerlineskip\nopagebreak
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Subring dichotomy \& $\mathcal A_r(S)$ & \raggedright \path{SubringDichotomy}, \path{HolomorphicRing}, \path{DenseNormalization} & \raggedright support modules (dense case \& Cauchy truncation)\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:polynomial-normalization} & \raggedright \path{PaperStatements.proposition_3_1_polynomial_normalization} & \raggedright \path{IntegerNormalization.lean}; corresponds (dense \& $\Z$)\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Lemma~\ref{lem:integer-unit-interpolation} & \raggedright \path{PaperStatements.lemma_3_2_integer_unit_interpolation} & \raggedright \path{IntegerInterpolation.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Lemma~\ref{lem:integer-two-entry} & \raggedright \path{PaperStatements.lemma_3_3_integer_two_entry} & \raggedright \path{IntegerNormalization.lean}; corresponds\tabularnewline
+\hline
+\end{tabular}
+
+\smallskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\multicolumn{3}{l}{Sections~\ref{sec:mixing}--\ref{sec:laurent} (Mixing, shared auxiliary vertices, and presentation preservation)}\tabularnewline
+\hline
+\raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
+\hline
+\end{tabular}\par\nointerlineskip\nopagebreak
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Lemma~\ref{lem:graph-mixing} & \raggedright \path{PaperStatements.lemma_4_1_graph_mixing} & \raggedright \path{GraphAssembly.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Lemma~\ref{lem:graph-assembly} & \raggedright \path{PaperStatements.lemma_5_1_graph_assembly} & \raggedright \path{GraphAssembly.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:graph-module} & \raggedright \path{PaperStatements.proposition_6_1_graph_module} & \raggedright \path{MainTheorem.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Lemma~\ref{lem:graph-SE} & \raggedright \path{PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule} & \raggedright \path{ShiftEquivAlgebra.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Strong GSC lift & \raggedright \path{PaperStatements.strongShiftEquivalent_of_elemPolyEquiv} & \raggedright \path{StrongShiftEquiv.lean}; self-contained Higman bridge\tabularnewline
+\hline
+\end{tabular}
+
+\smallskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\multicolumn{3}{l}{Section~\ref{sec:quadratic-direct} (Direct quadratic proof and size bound)}\tabularnewline
+\hline
+\raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
+\hline
+\end{tabular}\par\nointerlineskip\nopagebreak
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:quadratic-direct} & \raggedright \path{PaperStatements.proposition_7_1_quadratic_direct} & \raggedright \path{QuadraticDirect.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:quadratic-size} & \raggedright \path{PaperStatements.proposition_7_2_quadratic_size_bound} & \raggedright \path{QuadraticDirect.lean}; corresponds ($\le 9L+27$)\tabularnewline
+\hline
+\end{tabular}
+
+\smallskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\multicolumn{3}{l}{Section~\ref{sec:examples} (Exact examples and realization certificates)}\tabularnewline
+\hline
+\raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
+\hline
+\end{tabular}\par\nointerlineskip\nopagebreak
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:family} & \raggedright \path{PaperStatements.proposition_8_1_order_three_family} & \raggedright \path{Examples.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:rank-two-trace} & \raggedright \path{PaperStatements.proposition_8_2_rank_two_trace_bound} & \raggedright \path{Examples.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright 1993 matrix $B_0$ & \raggedright \path{PaperStatements.example_bh1993_optimal_order4} & \raggedright \path{Examples.lean}; optimal order-$4$ certificate\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Proposition~\ref{prop:minimum-four} & \raggedright \path{PaperStatements.proposition_8_3_minimum_order_four_family} & \raggedright \path{Examples.lean}; corresponds\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Benchmark $M$ (order $3$) & \raggedright \path{PaperStatements.example_M_optimal_order3} & \raggedright \path{Examples.lean}; optimal order-$3$ certificate\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Uniform family $B_{u,v}$ & \raggedright \path{PaperStatements.example_uniform_family_order31}, \path{PaperStatements.example_M_order31_from_family} & \raggedright \path{ConcreteCertificates.lean}; order-$31$ certificates\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Forward $\operatorname{diag}(8,J_2(-1))$ & \raggedright \path{PaperStatements.example_forward_diag8_J2_order33} & \raggedright \path{ConcreteCertificates.lean}; order-$33$ certificate\tabularnewline
+\end{tabular}\par\nointerlineskip
+\noindent\begin{tabular}{p{0.18\textwidth}p{0.50\textwidth}p{0.26\textwidth}}
+\raggedright Nonfield $\Z[\sqrt{2},1/2]$ & \raggedright \path{PaperStatements.example_nonfield_Z_sqrt2_half_order20} & \raggedright \path{ConcreteCertificates.lean}; order-$20$ certificate\tabularnewline
+\hline
+\end{tabular}
+
+\begin{thebibliography}{TMC20}
+
+\bibitem[BH91]{BH91} M.~Boyle and D.~Handelman, \textit{The spectra of nonnegative matrices via symbolic dynamics}, Ann. of Math. (2) \textbf{133} (1991), no.~2, 249--316. \href{https://doi.org/10.2307/2944339}{doi:10.2307/2944339}.
+
+\bibitem[BH93]{BH93} M.~Boyle and D.~Handelman, \textit{Algebraic shift equivalence and primitive matrices}, Trans. Amer. Math. Soc. \textbf{336} (1993), no.~1, 121--149. \href{https://doi.org/10.1090/S0002-9947-1993-1102219-4}{doi:10.1090/S0002-9947-1993-1102219-4}.
+
+\bibitem[BS16]{BS16} M.~Boyle and S.~Schmieding, \textit{Strong shift equivalence and the generalized spectral conjecture for nonnegative matrices}, Linear Algebra Appl. \textbf{498} (2016), 231--243. \href{https://doi.org/10.1016/j.laa.2015.06.004}{doi:10.1016/j.laa.2015.06.004}. \href{https://arxiv.org/abs/1501.04697}{Corrected author version, Theorem~1.1 and Appendix~A}.
+
+\bibitem[BS24]{BS24} M.~Boyle and S.~Schmieding, \textit{Symbolic dynamics and the stable algebra of matrices}, in \textit{Groups and Graphs, Designs and Dynamics}, London Math. Soc. Lecture Note Ser. \textbf{491}, Cambridge Univ. Press, 2024, Sections~4.8--4.11. \href{https://arxiv.org/abs/2006.01051}{arXiv:2006.01051}.
+
+\bibitem[GSC26]{GSC26} {\itshape generalized-spectral-conjecture}, Lean~4 formalization,\newline \url{https://github.com/intern233/generalized-spectral-conjecture}, branch \path{main}.
+
+\bibitem[KOR00]{KOR00} K.~H.~Kim, N.~S.~Ormes, and F.~W.~Roush, \textit{The spectra of nonnegative integer matrices via formal power series}, J. Amer. Math. Soc. \textbf{13} (2000), no.~4, 773--806.
+
+\bibitem[TMC20]{TMC20} The mathlib Community, \textit{The Lean mathematical library}, Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, New York, 2020, pp.~367--381.
+
+\end{thebibliography}
+
+\end{document}

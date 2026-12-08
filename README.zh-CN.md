@@ -1,0 +1,88 @@
+# 实子环上移位等价类的本原矩阵代表
+
+[English](README.md) | **简体中文**
+
+本仓库包含论文 *Primitive representatives of shift equivalence classes over real subrings* 及配套的 Boyle–Handelman 广义谱猜想（Generalized Spectral Conjecture，简称 GSC）的完整、自洽 Lean 4 形式化证明，涵盖任意含幺实子环 $S \subset \mathbb{R}$ 上的弱形式（移位等价）与强形式（强移位等价）。
+
+论文中的全部编号定理、命题、引理与具体实现证书均在 18 个 Lean 4 模块中完成形式化（共 28,394 行 Lean 源码、2,766 条受审计的项目自有声明、27 条规范论文声明集中导出于 [`GeneralizedSpectralConjecture/PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean)）。全库在 `warningAsError = true`（`lake --wfail build`）下零错误、零警告通过编译，词法扫描确认零 `sorry`、`admit`、自定义 `axiom`、`unsafe`、`opaque`、`partial`、`native_decide`、`implemented_by` 或 `extern`，所有声明均严格归约到 Lean 4 三大标准公理 `propext`、`Classical.choice` 与 `Quot.sound`。[形式化状态与验证记录](docs/FORMALIZATION_STATUS.zh-CN.md)
+
+## 问题背景与论文
+
+Boyle 与 Handelman（*The spectra of nonnegative matrices via symbolic dynamics*, *Ann. of Math.* **133** (1991), p. 253）提出了广义谱猜想：刻画含幺实子环 $S \subset \mathbb{R}$ 上有限方阵 $B$ 何时在 $S$ 上移位等价（或强移位等价）于 $S$ 上的本原矩阵。Kim、Ormes 与 Roush（*J. Amer. Math. Soc.* **13** (2000), 773–806）解决了非零谱层面的整数谱猜想；Boyle 与 Schmieding（*Groups and Graphs, Designs and Dynamics*, LMS Lecture Note Ser. 491, 2024, Section 4.11）将弱/强广义谱猜想分列，并将二维整数二次情形单列为 Problem 4.11.6。
+
+论文完整证明了定理 1.1 在任意含幺实子环 $S \subset \mathbb{R}$ 上弱/强移位等价的必要性与充分性，在第 7 节给出了不依赖一般插值引理的二维整数二次直接证明及显式阶数界 $\le 9L + 27$（$O(\sqrt{b}\log(2b))$），并在第 8 节给出区分谱实现与移位等价实现的精确矩阵族与实现证书。
+
+| 文件 | 内容 |
+| --- | --- |
+| [论文 PDF](paper/generalized-spectral-conjecture.pdf) | 含附录 A Lean 对应表的完整英文论文，19 页 |
+| [LaTeX 源码](paper/generalized-spectral-conjecture.tex) | 论文排版源码 |
+
+## 主要命题与范围
+
+下表所有 `PaperStatements.*` 声明均位于命名空间 `GeneralizedSpectralConjecture.PaperStatements`（[`PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean)）。
+
+| 论文条目 | Lean 声明 | 所属模块与范围 |
+| --- | --- | --- |
+| 定理 1.1（充分性） | `PaperStatements.theorem_1_1_sufficiency`、`PaperStatements.theorem_1_1_integer_sufficiency` | [`MainTheorem.lean`](GeneralizedSpectralConjecture/MainTheorem.lean) — 任意含幺 $S \subset \mathbb{R}$ 及 $\mathbb{Z}$ 上的弱/强 GSC 充分性。 |
+| 定理 1.1（必要性与充要等价） | `PaperStatements.theorem_1_1_necessity`、`PaperStatements.theorem_1_1_iff`、`PaperStatements.theorem_1_1_integer_iff` | [`Necessity.lean`](GeneralizedSpectralConjecture/Necessity.lean) — Perron–Frobenius 主特征值与迹/Möbius 反演必要性及完整等价。 |
+| 命题 2.1 | `PaperStatements.proposition_2_1_dense`、`PaperStatements.proposition_2_1_integer` | [`ScalarRenewal.lean`](GeneralizedSpectralConjecture/ScalarRenewal.lean) — 具有单主极点 $\delta$ 的标量有理返回级数 $R_* = 1 - p/D$（稠密情形与整数情形）。 |
+| 引理 2.2 | `PaperStatements.lemma_2_2_scalar_peeling` | [`ScalarRenewal.lean`](GeneralizedSpectralConjecture/ScalarRenewal.lean) — 沿 $D$ 的 $m$ 个因子的有限多项式尾分解。 |
+| 命题 3.1 | `PaperStatements.proposition_3_1_polynomial_normalization` | [`IntegerNormalization.lean`](GeneralizedSpectralConjecture/IntegerNormalization.lean) — 矩阵束的多项式幺模正规化 $P_L = U_L (I - tB) V_L \to \operatorname{diag}(p, 1, \ldots, 1)$。 |
+| 引理 3.2 与 3.3 | `PaperStatements.lemma_3_2_integer_unit_interpolation`、`PaperStatements.lemma_3_3_integer_two_entry` | [`IntegerInterpolation.lean`](GeneralizedSpectralConjecture/IntegerInterpolation.lean)、[`IntegerNormalization.lean`](GeneralizedSpectralConjecture/IntegerNormalization.lean) — 开单位圆盘上无零点整系数全纯函数插值与二元列约化。 |
+| 引理 4.1 与 5.1 | `PaperStatements.lemma_4_1_graph_mixing`、`PaperStatements.lemma_5_1_graph_assembly` | [`GraphAssembly.lean`](GeneralizedSpectralConjecture/GraphAssembly.lean) — 幺模混合矩阵 $T$ 与共享辅助链加权延迟图装配。 |
+| 命题 6.1 与引理 6.2 | `PaperStatements.proposition_6_1_graph_module`、`PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule`、`PaperStatements.strongShiftEquivalent_of_elemPolyEquiv` | [`MainTheorem.lean`](GeneralizedSpectralConjecture/MainTheorem.lean)、[`ShiftEquivAlgebra.lean`](GeneralizedSpectralConjecture/ShiftEquivAlgebra.lean)、[`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) — Laurent/多项式表示保持、维数模判据及自洽 Higman 线性化提升至强移位等价。 |
+| 命题 7.1 与 7.2 | `PaperStatements.proposition_7_1_quadratic_direct`、`PaperStatements.proposition_7_2_quadratic_size_bound` | [`QuadraticDirect.lean`](GeneralizedSpectralConjecture/QuadraticDirect.lean) — 二维整数直接证明（Problem 4.11.6）与显式 $\le 9L + 27$ 阶数上界。 |
+| 命题 8.1、8.2、8.3 与最优见证 | `PaperStatements.proposition_8_1_order_three_family`、`PaperStatements.proposition_8_2_rank_two_trace_bound`、`PaperStatements.example_bh1993_optimal_order4`、`PaperStatements.proposition_8_3_minimum_order_four_family`、`PaperStatements.example_M_optimal_order3` | [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) — 谱实现与移位等价最小阶数分离、秩二迹上界、1993 年 $B_0$ 的 4 阶最优解、最小阶 4 无穷族及基准矩阵 $M$ 的 3 阶最优解。 |
+| 具体内核证书（第 8 节） | `PaperStatements.example_uniform_family_order31`、`PaperStatements.example_M_order31_from_family`、`PaperStatements.example_forward_diag8_J2_order33`、`PaperStatements.example_nonfield_Z_sqrt2_half_order20` | [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) — 一致 31 阶族 $B_{u,v}$（$u,v \ge 3$）、31 阶 $M$、正向 33 阶 $\operatorname{diag}(8, J_2(-1))$ 与 $\mathbb{Z}[\sqrt{2}, 1/2]$ 上 20 阶非域证书。 |
+
+### 自洽强移位等价证明
+
+在 Lean 形式化中，任意含幺实子环 $S \subset \mathbb{R}$ 上的强移位等价结论完全自洽，不依赖外部比较定理：图装配直接给出 $(I - tA) \oplus I$ 与 $(I - tB) \oplus I$ 在 $S[t]$ 上的初等多项式等价，[`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) 中的 `strongShiftEquivalent_of_elemPolyEquiv` 通过 Higman 线性化与换位子分解直接将其提升为 $S$ 上的强移位等价。
+
+## 模块结构
+
+| 模块 | 行数 | 功能说明 |
+| --- | ---: | --- |
+| [`GeneralizedSpectralConjecture.lean`](GeneralizedSpectralConjecture.lean) | 30 | 根入口模块，汇总导入全部 17 个子模块 |
+| [`Defs.lean`](GeneralizedSpectralConjecture/Defs.lean) | 345 | 核心定义（`IsPrimitive`、`ShiftEquivalent`、`StrongShiftEquivalent`、`SatisfiesGSC`） |
+| [`SubringDichotomy.lean`](GeneralizedSpectralConjecture/SubringDichotomy.lean) | 672 | 含幺实子环二分法（$S = \mathbb{Z}$ 或在 $\mathbb{R}$ 中稠密）与 $\rho = 1$ 幂等边界情形 |
+| [`ShiftEquivAlgebra.lean`](GeneralizedSpectralConjecture/ShiftEquivAlgebra.lean) | 1,228 | 维数模 $\mathcal{D}_C$ 构造与引理 6.2 |
+| [`WeightedSeries.lean`](GeneralizedSpectralConjecture/WeightedSeries.lean) | 1,132 | 加权幂级数范数 $\|\cdot\|_\beta$ 与部分分式系数界 |
+| [`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) | 2,047 | 初等多项式等价与强移位等价的 Higman 线性化桥梁 |
+| [`ScalarRenewal.lean`](GeneralizedSpectralConjecture/ScalarRenewal.lean) | 2,756 | 命题 2.1（稠密情形与整数情形）与引理 2.2（标量剥离） |
+| [`HolomorphicRing.lean`](GeneralizedSpectralConjecture/HolomorphicRing.lean) | 1,335 | 解析环 $\mathcal{A}_r(S)$、Cauchy 截断与矩阵束范数收敛 |
+| [`DenseNormalization.lean`](GeneralizedSpectralConjecture/DenseNormalization.lean) | 1,800 | 实分块三角化、$\mathrm{SL}_\ell(S)$ 稠密逼近与 Schur 补对角化 |
+| [`IntegerInterpolation.lean`](GeneralizedSpectralConjecture/IntegerInterpolation.lean) | 3,162 | 引理 3.2（开单位圆盘上无零点整系数全纯单位插值） |
+| [`IntegerNormalization.lean`](GeneralizedSpectralConjecture/IntegerNormalization.lean) | 2,189 | 引理 3.3（二元列约化）、整系数矩阵束正规化与命题 3.1 |
+| [`GraphAssembly.lean`](GeneralizedSpectralConjecture/GraphAssembly.lean) | 2,032 | 引理 4.1 与 5.1、加权延迟图装配、路径细分与本原性证明 |
+| [`MainTheorem.lean`](GeneralizedSpectralConjecture/MainTheorem.lean) | 1,817 | 命题 6.1 与定理 1.1 充分性（任意含幺 $S \subset \mathbb{R}$ 及 $\mathbb{Z}$ 上的弱/强 GSC） |
+| [`Necessity.lean`](GeneralizedSpectralConjecture/Necessity.lean) | 1,689 | Perron–Frobenius 谱支配、闭路 Möbius 反演与定理 1.1 必要性及充要等价 |
+| [`QuadraticDirect.lean`](GeneralizedSpectralConjecture/QuadraticDirect.lean) | 2,830 | 命题 7.1 与 7.2（二维整数直接证明与 $\le 9L + 27$ 显式阶数界） |
+| [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) | 1,294 | 命题 8.1、8.2、8.3，1993 年 $B_0$ 的 4 阶最优解与 $M$ 的 3 阶最优解 |
+| [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) | 1,923 | 内核检验的 31 阶（$B_{u,v}$、$M$）、33 阶（$\operatorname{diag}(8, J_2(-1))$）及 20 阶（$\mathbb{Z}[\sqrt{2}, 1/2]$）证书 |
+| [`PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean) | 113 | 与论文附录 A 一一对应的 27 条规范导出声明 |
+| **合计（18 个模块）** | **28,394** | **2,766 条受审计的项目自有声明** |
+
+## 复现编译与审计
+
+环境在 [`lean-toolchain`](lean-toolchain) 与 [`lake-manifest.json`](lake-manifest.json) 中固定为 Lean `4.33.1`（`leanprover/lean4:v4.33.1`，编译器提交 `819816b2e0a3bf405af45ae5c7af2491d8f5bee6`）及 Mathlib 提交 `0df444a360eaa60ab8c11dca51a86af692955474`。
+
+```bash
+git clone https://github.com/intern233/generalized-spectral-conjecture.git
+cd generalized-spectral-conjecture
+elan toolchain install leanprover/lean4:v4.33.1
+lake exe cache get
+python3 tools/verify_release.py
+```
+
+[`tools/verify_release.py`](tools/verify_release.py) 自动执行四项门禁校验：
+1. **源码清单与导入闭包预检**：对照 [`source_inventory.json`](source_inventory.json) 逐项校验 18 个模块的 SHA-256 哈希、字节数/行数，以及工具链、`lakefile.toml`、`lake-manifest.json` 和 `tools/Audit.lean` 哈希。
+2. **去注释/去字符串词法扫描**：确认全部 18 个 `.lean` 源码中 `sorry`、`admit`、`axiom`、`unsafe`、`opaque`、`partial`、`native_decide`、`implemented_by`、`extern`、`sorryAx`、`ofReduceBool`、`trustCompiler` 均为 0 命中。
+3. **严格构建**：在 [`lakefile.toml`](lakefile.toml) 启用 `warningAsError = true` 条件下执行 `lake --wfail build`。
+4. **模块归属三大公理审计**：执行 `lake env lean -DwarningAsError=true tools/Audit.lean`，核验全部 18 个模块的 2,766 条项目自有声明与 27 条 `PaperStatements.*` 声明仅依赖 `[propext, Classical.choice, Quot.sound]`。
+
+服务器端完整验证回执保存在 [`docs/validation-2026-12-09.json`](docs/validation-2026-12-09.json)。
+
+## 许可协议
+
+本项目采用 [Apache 2.0 许可协议](LICENSE)发布。第三方依赖保留各自许可协议。

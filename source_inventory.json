@@ -1,0 +1,239 @@
+{
+  "entrypoint": "GeneralizedSpectralConjecture",
+  "toolchain": "leanprover/lean4:v4.33.1",
+  "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474",
+  "module_count": 18,
+  "total_source_bytes": 1671059,
+  "total_source_lines": 28394,
+  "audit_lean_sha256": "b6a76aaa3e994764ddeeb4e2cecfe24adc247f568333912c50a938e0e77a3e9b",
+  "lakefile_toml_sha256": "02c3865310438f4c0392966f7cb26ab2227b178ea0fd440c5a984976756a699d",
+  "lake_manifest_sha256": "219ad1b8fc5f80900320df469abaa3795ba62eaea8783dbf208fd39dff096842",
+  "sources": [
+    {
+      "path": "GeneralizedSpectralConjecture.lean",
+      "module": "GeneralizedSpectralConjecture",
+      "bytes": 1453,
+      "lines": 30,
+      "sha256": "fef682a0a0b85d7b777b6b7c2a36bce06c7401cb4ad842d5d6890798a9ab732f",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.SubringDichotomy",
+        "GeneralizedSpectralConjecture.ShiftEquivAlgebra",
+        "GeneralizedSpectralConjecture.WeightedSeries",
+        "GeneralizedSpectralConjecture.StrongShiftEquiv",
+        "GeneralizedSpectralConjecture.ScalarRenewal",
+        "GeneralizedSpectralConjecture.HolomorphicRing",
+        "GeneralizedSpectralConjecture.DenseNormalization",
+        "GeneralizedSpectralConjecture.IntegerInterpolation",
+        "GeneralizedSpectralConjecture.IntegerNormalization",
+        "GeneralizedSpectralConjecture.GraphAssembly",
+        "GeneralizedSpectralConjecture.MainTheorem",
+        "GeneralizedSpectralConjecture.Necessity",
+        "GeneralizedSpectralConjecture.QuadraticDirect",
+        "GeneralizedSpectralConjecture.Examples",
+        "GeneralizedSpectralConjecture.ConcreteCertificates",
+        "GeneralizedSpectralConjecture.PaperStatements"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/ConcreteCertificates.lean",
+      "module": "GeneralizedSpectralConjecture.ConcreteCertificates",
+      "bytes": 129315,
+      "lines": 1923,
+      "sha256": "69e39e68b1525e875342d8bfbc6143066e6cc3275f1c3cf9c0e98015eedef415",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.QuadraticDirect"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/Defs.lean",
+      "module": "GeneralizedSpectralConjecture.Defs",
+      "bytes": 17046,
+      "lines": 345,
+      "sha256": "f096f90c1ca4c8a0c9823f95768eb71d057f7cf0623aa75efaa039c9e64b12e4",
+      "project_imports": []
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/DenseNormalization.lean",
+      "module": "GeneralizedSpectralConjecture.DenseNormalization",
+      "bytes": 104720,
+      "lines": 1800,
+      "sha256": "93234d39f2e8431308773cb4816dee5c8899a5a931f26cdc4dd570db1d0e1780",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.SubringDichotomy",
+        "GeneralizedSpectralConjecture.HolomorphicRing"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/Examples.lean",
+      "module": "GeneralizedSpectralConjecture.Examples",
+      "bytes": 74904,
+      "lines": 1294,
+      "sha256": "b20dae5a711bf30626eb1549afde83a62138afa59c56a777c2cae01fc41f96cf",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.ShiftEquivAlgebra",
+        "GeneralizedSpectralConjecture.Necessity"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/GraphAssembly.lean",
+      "module": "GeneralizedSpectralConjecture.GraphAssembly",
+      "bytes": 117478,
+      "lines": 2032,
+      "sha256": "1961a75f5503bb78d0505f149718159f88619af3c13a9653b0d78df0479cd71d",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.SubringDichotomy",
+        "GeneralizedSpectralConjecture.WeightedSeries",
+        "GeneralizedSpectralConjecture.StrongShiftEquiv",
+        "GeneralizedSpectralConjecture.ScalarRenewal",
+        "GeneralizedSpectralConjecture.HolomorphicRing",
+        "GeneralizedSpectralConjecture.IntegerNormalization"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/HolomorphicRing.lean",
+      "module": "GeneralizedSpectralConjecture.HolomorphicRing",
+      "bytes": 76438,
+      "lines": 1335,
+      "sha256": "6776cc4ce37447804b2d5c00484cf4e61bed7f8f51bef18d6918f55482486e4b",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.WeightedSeries",
+        "GeneralizedSpectralConjecture.StrongShiftEquiv",
+        "GeneralizedSpectralConjecture.ScalarRenewal"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/IntegerInterpolation.lean",
+      "module": "GeneralizedSpectralConjecture.IntegerInterpolation",
+      "bytes": 200830,
+      "lines": 3162,
+      "sha256": "9d269d24713b0e052e1a56d82c81a2f4ef94079fad57cf1280e3b5ffa4e61b76",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.DenseNormalization"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/IntegerNormalization.lean",
+      "module": "GeneralizedSpectralConjecture.IntegerNormalization",
+      "bytes": 130380,
+      "lines": 2189,
+      "sha256": "a0511189cbbbe6b4f2ee57a88d57a88ca8d117b9f9448f9edaedd11422025a7e",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.IntegerInterpolation"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/MainTheorem.lean",
+      "module": "GeneralizedSpectralConjecture.MainTheorem",
+      "bytes": 107782,
+      "lines": 1817,
+      "sha256": "bc3364dedcc8d5025d72da0d5959962dc85c5985a06121d17cc2111a35e2a369",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.SubringDichotomy",
+        "GeneralizedSpectralConjecture.ShiftEquivAlgebra",
+        "GeneralizedSpectralConjecture.WeightedSeries",
+        "GeneralizedSpectralConjecture.StrongShiftEquiv",
+        "GeneralizedSpectralConjecture.ScalarRenewal",
+        "GeneralizedSpectralConjecture.HolomorphicRing",
+        "GeneralizedSpectralConjecture.IntegerNormalization",
+        "GeneralizedSpectralConjecture.GraphAssembly"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/Necessity.lean",
+      "module": "GeneralizedSpectralConjecture.Necessity",
+      "bytes": 95728,
+      "lines": 1689,
+      "sha256": "7c3eff2e5c62a92e08bd868f8ab1f27a0245c1ba1a22c0062cb657781a0f51bc",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.SubringDichotomy",
+        "GeneralizedSpectralConjecture.MainTheorem"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/PaperStatements.lean",
+      "module": "GeneralizedSpectralConjecture.PaperStatements",
+      "bytes": 6046,
+      "lines": 113,
+      "sha256": "6c4c70183874b7ca9a363831274a526c6cef2e48df566580f05260598da97e75",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Necessity",
+        "GeneralizedSpectralConjecture.Examples",
+        "GeneralizedSpectralConjecture.ConcreteCertificates"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/QuadraticDirect.lean",
+      "module": "GeneralizedSpectralConjecture.QuadraticDirect",
+      "bytes": 184314,
+      "lines": 2830,
+      "sha256": "d6ea226e324b2b0827fe8986f8613c8736ebe8e1532ce7b2f9479c0350879b56",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.WeightedSeries",
+        "GeneralizedSpectralConjecture.StrongShiftEquiv",
+        "GeneralizedSpectralConjecture.HolomorphicRing",
+        "GeneralizedSpectralConjecture.GraphAssembly",
+        "GeneralizedSpectralConjecture.MainTheorem",
+        "GeneralizedSpectralConjecture.Necessity"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/ScalarRenewal.lean",
+      "module": "GeneralizedSpectralConjecture.ScalarRenewal",
+      "bytes": 152870,
+      "lines": 2756,
+      "sha256": "35b2ec038c41b501e481c869b3ab74521e986b212a6dad83e8bf2aca1ac24e84",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.WeightedSeries"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/ShiftEquivAlgebra.lean",
+      "module": "GeneralizedSpectralConjecture.ShiftEquivAlgebra",
+      "bytes": 66751,
+      "lines": 1228,
+      "sha256": "1fa166df706e6c43c2b1391fc8555da0f9feb3fd4e06782fdc0d516b745c5e62",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs",
+        "GeneralizedSpectralConjecture.SubringDichotomy"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/StrongShiftEquiv.lean",
+      "module": "GeneralizedSpectralConjecture.StrongShiftEquiv",
+      "bytes": 107640,
+      "lines": 2047,
+      "sha256": "d042aa0e73163eeb78042befcb16e9c2c9a632676edd231c08ea97ad81b060ea",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/SubringDichotomy.lean",
+      "module": "GeneralizedSpectralConjecture.SubringDichotomy",
+      "bytes": 35597,
+      "lines": 672,
+      "sha256": "205853c4161a26c9bce282716d48bafefa1c6346201e610b6a50c3d196fc17b2",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.Defs"
+      ]
+    },
+    {
+      "path": "GeneralizedSpectralConjecture/WeightedSeries.lean",
+      "module": "GeneralizedSpectralConjecture.WeightedSeries",
+      "bytes": 61767,
+      "lines": 1132,
+      "sha256": "67f75ca12f0b8388636fde6ac377118381c9bb77a233cfbfebff72d293fe2402",
+      "project_imports": [
+        "GeneralizedSpectralConjecture.SubringDichotomy"
+      ]
+    }
+  ]
+}

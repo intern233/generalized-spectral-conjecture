@@ -1,0 +1,94 @@
+{
+  "start_utc": "2026-12-08T22:06:02Z",
+  "source_root": ".",
+  "skip_build": false,
+  "checks": [
+    {
+      "name": "LeanVersion",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "--version"
+      ],
+      "exit_code": 0,
+      "seconds": 0.94,
+      "status": "passed"
+    },
+    {
+      "name": "StrictBuild",
+      "command": [
+        "lake",
+        "--wfail",
+        "build"
+      ],
+      "exit_code": 0,
+      "seconds": 14.16,
+      "status": "passed"
+    },
+    {
+      "name": "ThreeAxiomAudit",
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-DwarningAsError=true",
+        "tools/Audit.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 7.68,
+      "status": "passed"
+    }
+  ],
+  "sources": {
+    "module_count": 18,
+    "total_source_bytes": 1671059,
+    "total_source_lines": 28394,
+    "inventory_sha256": "bbc131088968127e5a6b81319a44ae8cf79daf76a734307beb2128e6ec793c35",
+    "audit_lean_sha256": "b6a76aaa3e994764ddeeb4e2cecfe24adc247f568333912c50a938e0e77a3e9b",
+    "toolchain": "leanprover/lean4:v4.33.1",
+    "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474"
+  },
+  "lexical_scan": {
+    "files_scanned": 18,
+    "forbidden_hits": []
+  },
+  "lean_version": "Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)",
+  "audit_summary": {
+    "paper_declarations": [
+      "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_sufficiency : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_integer_sufficiency : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_necessity : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_iff : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_integer_iff : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_dense : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_integer : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_2_2_scalar_peeling : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_7_1_quadratic_direct : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_size_bound : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_family : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_8_2_rank_two_trace_bound : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_bh1993_optimal_order4 : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_8_3_minimum_order_four_family : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_M_optimal_order3 : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_uniform_family_order31 : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_M_order31_from_family : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_forward_diag8_J2_order33 : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20 : [propext, Classical.choice, Quot.sound]"
+    ],
+    "audited_modules": 18,
+    "audited_owned_declarations": 2766,
+    "audited_paper_declarations": 27
+  },
+  "finished_utc": "2026-12-08T22:06:27Z",
+  "status": "passed",
+  "exit_code": 0
+}
