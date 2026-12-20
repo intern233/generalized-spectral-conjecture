@@ -2382,32 +2382,47 @@ lemma iteratedDeriv_evalDisk_zero {r : ℝ} {S : Subring ℝ} (u : DiskRing r S)
     nsmul_eq_mul, ← iteratedDeriv_eq_iteratedFDeriv] at hfs
   simpa [diskFMSeries] using hfs.symm
 
-/-- **Lemma 3.2 (`lem:integer-unit-interpolation`)**:
-Given `0 < r < 1`, a monic real polynomial `g` whose complex roots all lie in `0 < ‖z‖ < 1`,
-a real polynomial `h` nonzero at every complex root of `g` and strictly positive at every real
-root of `g`, and `N ≥ 1`, there is a unit `u ∈ DiskRing r ⊥` with `u(0) = 1`, `u = 1 + O(t^N)`,
-and `evalDisk u` matching `h` to order `g_ℂ.rootMultiplicity z` at every complex root `z` of `g`. -/
-lemma lemma_3_2_integer_unit_interpolation {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+/-- **Lemma 3.2 (`lem:integer-unit-interpolation`, exact open-unit-disk statement)**:
+Given a monic real polynomial `g` whose complex roots all lie in `0 < ‖z‖ < 1`, a real polynomial
+`h` nonzero at every complex root of `g` and strictly positive at every real root of `g`, and
+`N ≥ 1`, there exists a single holomorphic zero-free function `U : ℂ → ℂ` on the ENTIRE open unit
+disk `Metric.ball 0 1` with integer Taylor series `c : PowerSeries ℤ` at zero such that:
+1. `DifferentiableOn ℂ U (Metric.ball 0 1)` and `∀ w ∈ Metric.ball 0 1, U w ≠ 0`,
+2. `∀ w ∈ Metric.ball 0 1, HasSum (fun n => (PowerSeries.coeff n c : ℂ) * w ^ n) (U w)`,
+3. `c.constantCoeff = 1` and `∀ 1 ≤ j < N, coeff j c = 0` (`U = 1 + O(t^N)`),
+4. `U` matches `h` to order `g_ℂ.rootMultiplicity z` at every complex root `z` of `g`. -/
+lemma lemma_3_2_integer_unit_interpolation_openUnitDisk
     {g h : ℝ[X]} (hg_mon : g.Monic)
     (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
     (hroots_ne0 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → z ≠ 0)
     (hh_ne : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → (h.map Complex.ofRealHom).eval z ≠ 0)
     (hh_pos : ∀ x : ℝ, g.IsRoot x → 0 < h.eval x)
     {N : ℕ} (hN : 1 ≤ N) :
-    ∃ u : DiskRing r ⊥,
-      IsUnit u ∧
-      u.val.constantCoeff = 1 ∧
-      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j u.val = 0) ∧
+    ∃ (U : ℂ → ℂ) (c : PowerSeries ℤ),
+      DifferentiableOn ℂ U (Metric.ball 0 1) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1, U w ≠ 0) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1,
+        HasSum (fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n) (U w)) ∧
+      PowerSeries.constantCoeff c = 1 ∧
+      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j c = 0) ∧
       (∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z →
         ((g.map Complex.ofRealHom).rootMultiplicity z : ℕ∞) ≤
-          analyticOrderAt (fun w => evalDisk u w - (h.map Complex.ofRealHom).eval w) z) := by
+          analyticOrderAt (fun w => U w - (h.map Complex.ofRealHom).eval w) z) := by
   by_cases hg0 : g.natDegree = 0
-  · refine ⟨1, isUnit_one, by simp, fun j hj1 _ => ?_, fun z hz => ?_⟩
-    · have : (1 : DiskRing r ⊥).val = 1 := rfl
-      rw [this, PowerSeries.coeff_one, if_neg (by omega)]
+  · refine ⟨fun _ => 1, 1, differentiableOn_const 1, fun _ _ => one_ne_zero,
+      fun w _ => ?_, by simp, fun j hj1 _ => ?_, fun z hz => ?_⟩
+    · have h0 : (fun n : ℕ => ((PowerSeries.coeff n (1 : PowerSeries ℤ) : ℤ) : ℂ) * w ^ n) =
+          fun n => if n = 0 then (1 : ℂ) else 0 := by
+        ext n; by_cases hn : n = 0 <;> simp [hn, PowerSeries.coeff_one]
+      rw [h0]
+      simpa using hasSum_ite_eq (0 : ℕ) (1 : ℂ)
+    · rw [PowerSeries.coeff_one, if_neg (by omega)]
     · have hg1 : g = 1 := Polynomial.eq_one_of_monic_natDegree_zero hg_mon hg0
       rw [hg1, Polynomial.map_one] at hz; simp [Polynomial.IsRoot] at hz
-  · let d := g.natDegree
+  · let r : ℝ := 1 / 2
+    have hr0 : 0 < r := by norm_num
+    have hr1 : r < 1 := by norm_num
+    let d := g.natDegree
     have hd : 1 ≤ d := by omega
     -- Step 1: Real polynomial logarithm `b` of `h` modulo `g`.
     rcases exists_real_poly_log d g h le_rfl hg_mon hh_ne hh_pos with ⟨b, hb_log⟩
@@ -3029,99 +3044,67 @@ lemma lemma_3_2_integer_unit_interpolation {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
       rw [iteratedDeriv_fun_sub (hU_an.contDiffAt.of_le (by exact_mod_cast le_top))
         (huM_an.contDiffAt.of_le (by exact_mod_cast le_top))] at h0
       exact sub_eq_zero.mp h0
-    -- Step 7: Build the power series `u_ps : PowerSeries (⊥ : Subring ℝ)` and prove `u ∈ DiskRing r ⊥`.
-    -- Choose `R₁, R₂` strictly above both `r` and all complex roots of `g` (all lie in `ball 0 1`).
-    have hrmax : ∃ r_max : ℝ, r ≤ r_max ∧ r_max < 1 ∧
-        ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ ≤ r_max := by
-      let gC := g.map Complex.ofRealHom
-      have hgC_mon : gC.Monic := hg_mon.map Complex.ofRealHom
-      let S : Finset ℂ := gC.roots.toFinset
-      by_cases hS : S.Nonempty
-      · let m := S.sup' hS (fun z => ‖z‖)
-        have hm1 : m < 1 := by
-          rw [Finset.sup'_lt_iff]
-          intro z hz
-          exact hroots_lt1 z ((Polynomial.mem_roots hgC_mon.ne_zero).mp (Multiset.mem_toFinset.mp hz))
-        refine ⟨max r m, le_max_left _ _, max_lt hr1 hm1, fun z hz => ?_⟩
-        have hmem : z ∈ S := Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hgC_mon.ne_zero).mpr hz)
-        exact (Finset.le_sup' (f := fun z => ‖z‖) hmem).trans (le_max_right _ _)
-      · refine ⟨r, le_rfl, hr1, fun z hz => ?_⟩
-        exfalso; exact hS ⟨z, Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hgC_mon.ne_zero).mpr hz)⟩
-    rcases hrmax with ⟨r_max, hr_le_max, hrmax_lt1, hroots_le_max⟩
-    let u_ps : PowerSeries (⊥ : Subring ℝ) := PowerSeries.mk fun n => PowerSeries.coeff n (u_M n).val
-    let R₁ : ℝ := (r_max + 1) / 2
-    let R₂ : ℝ := (R₁ + 1) / 2
-    have hR₁_gt : max r 0 < R₁ := by
-      rw [max_eq_left (le_of_lt hr0)]; dsimp [R₁]; linarith
-    have hR₁0 : 0 < R₁ := lt_of_lt_of_le hr0 (le_of_lt (by dsimp [R₁]; linarith))
-    have hR₁_lt : R₁ < R₂ := by dsimp [R₁, R₂]; linarith
-    have hR₂_lt1 : R₂ < 1 := by dsimp [R₁, R₂]; linarith
-    have hR₂0 : 0 < R₂ := lt_trans hR₁0 hR₁_lt
-    -- Cauchy power series of `U` on `ball 0 R₂`.
-    let R₁nn : ℝ≥0 := ⟨R₁, le_of_lt hR₁0⟩
-    let R₂nn : ℝ≥0 := ⟨R₂, le_of_lt hR₂0⟩
-    have hR₂nn_pos : (0 : ℝ≥0) < R₂nn := hR₂0
-    have hU_cont_cl : ContinuousOn U (Metric.closedBall 0 (R₂nn : ℝ)) :=
-      hU_diff.continuousOn.mono (Metric.closedBall_subset_ball hR₂_lt1)
-    have hps_U : HasFPowerSeriesOnBall U (cauchyPowerSeries U 0 R₂nn) 0 (R₂nn : ℝ≥0∞) :=
-      Complex.hasFPowerSeriesOnBall_of_differentiable_off_countable (s := (∅ : Set ℂ))
-        Set.countable_empty hU_cont_cl
-        (fun w hw => (hU_diff w (Metric.ball_subset_ball (le_of_lt hR₂_lt1) hw.1)).differentiableAt
-          (Metric.isOpen_ball.mem_nhds (Metric.ball_subset_ball (le_of_lt hR₂_lt1) hw.1)))
-        hR₂nn_pos
-    have hcoeff_U : ∀ n : ℕ, cauchyPowerSeries U 0 R₂nn n (fun _ => 1) =
-        ((PowerSeries.coeff n u_ps : (⊥ : Subring ℝ)) : ℂ) := by
+    -- Step 7: Package integer Taylor series `c : PowerSeries ℤ` converging to `U` on ALL of `Metric.ball 0 1`.
+    let c : PowerSeries ℤ := PowerSeries.mk fun n => subringBotEquivInt (PowerSeries.coeff n (u_M n).val)
+    have hc_coe : ∀ n : ℕ, ((PowerSeries.coeff n c : ℤ) : ℂ) =
+        ((PowerSeries.coeff n (u_M n).val : (⊥ : Subring ℝ)) : ℂ) := by
       intro n
-      have hfs := hps_U.factorial_smul (n := n) (1 : ℂ)
-      simp only [FormalMultilinearSeries.apply_eq_prod_smul_coeff, Finset.prod_const, Finset.card_univ,
-        Fintype.card_fin, one_pow, one_mul, smul_eq_mul, nsmul_eq_mul,
-        ← iteratedDeriv_eq_iteratedFDeriv] at hfs
-      have hd1 : iteratedDeriv n U 0 = (n.factorial : ℂ) * cauchyPowerSeries U 0 R₂nn n (fun _ => 1) := by
-        have h1 : cauchyPowerSeries U 0 R₂nn n (fun _ => 1) = (cauchyPowerSeries U 0 R₂nn).coeff n := by
-          simp [FormalMultilinearSeries.apply_eq_prod_smul_coeff]
-        rw [h1]; exact hfs.symm
-      have hd2 := iteratedDeriv_evalDisk_zero (u_M n) n
-      have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-      have heq : (n.factorial : ℂ) * cauchyPowerSeries U 0 R₂nn n (fun _ => 1) =
-          (n.factorial : ℂ) * ((PowerSeries.coeff n (u_M n).val : (⊥ : Subring ℝ)) : ℂ) := by
-        rw [← hd1, hderiv_U_eq n, hd2]
-      have hres := mul_left_cancel₀ hfac heq
-      simpa [u_ps] using hres
-    have hu_wn : HasWeightedNorm R₁ (u_ps.map (⊥ : Subring ℝ).subtype) := by
-      have hrad : (R₁nn : ℝ≥0∞) < (cauchyPowerSeries U 0 R₂nn).radius :=
-        lt_of_lt_of_le (ENNReal.coe_lt_coe.mpr (show R₁nn < R₂nn from hR₁_lt)) hps_U.r_le
-      have hsum := (cauchyPowerSeries U 0 R₂nn).summable_norm_mul_pow hrad
-      refine hsum.congr fun n => ?_
-      have hnorm : ‖cauchyPowerSeries U 0 R₂nn n‖ = |PowerSeries.coeff n (u_ps.map (⊥ : Subring ℝ).subtype)| := by
-        have h1 : ‖cauchyPowerSeries U 0 R₂nn n (fun _ => 1)‖ = ‖cauchyPowerSeries U 0 R₂nn n‖ := by
-          have hle := (cauchyPowerSeries U 0 R₂nn n).le_opNorm (fun _ => (1 : ℂ))
-          simp only [norm_one, Finset.prod_const_one, mul_one] at hle
-          refine le_antisymm hle ?_
-          refine ContinuousMultilinearMap.opNorm_le_bound (norm_nonneg _) fun v => ?_
-          have hv : cauchyPowerSeries U 0 R₂nn n v =
-              (∏ i : Fin n, v i) * cauchyPowerSeries U 0 R₂nn n (fun _ => 1) := by
-            have := (cauchyPowerSeries U 0 R₂nn n).map_smul_univ (fun i => v i) (fun _ => (1 : ℂ))
-            simp
-          rw [hv, norm_mul, norm_prod, mul_comm]
-        rw [← h1, hcoeff_U n]
-        simp [Complex.norm_real]
-      rw [hnorm]; rfl
-    let u : DiskRing r ⊥ := ⟨u_ps, ⟨R₁, hR₁_gt, hu_wn⟩⟩
-    have hu_eval : ∀ w ∈ Metric.ball (0 : ℂ) R₂, evalDisk u w = U w := by
+      have h1 : (PowerSeries.coeff n c : ℤ) = subringBotEquivInt (PowerSeries.coeff n (u_M n).val) := by
+        simp [c]
+      rw [h1]
+      have h2 := congrArg (fun x : (⊥ : Subring ℝ) => (x : ℝ))
+        (subringBotEquivInt.symm_apply_apply (PowerSeries.coeff n (u_M n).val))
+      have h3 : ((subringBotEquivInt (PowerSeries.coeff n (u_M n).val) : ℤ) : ℝ) =
+          ((PowerSeries.coeff n (u_M n).val : (⊥ : Subring ℝ)) : ℝ) := by
+        simpa [subringBotEquivInt] using h2
+      rw [← Complex.ofReal_intCast, h3]
+    have hU_hasSum : ∀ w ∈ Metric.ball (0 : ℂ) 1,
+        HasSum (fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n) (U w) := by
       intro w hw
+      have hw1 : ‖w‖ < 1 := by simpa [Metric.mem_ball] using hw
+      let R₂ : ℝ := (‖w‖ + 1) / 2
+      have hR₂0 : 0 < R₂ := by dsimp [R₂]; linarith [norm_nonneg w]
+      have hR₂_lt1 : R₂ < 1 := by dsimp [R₂]; linarith
+      have hw_lt : ‖w‖ < R₂ := by dsimp [R₂]; linarith
+      let R₂nn : ℝ≥0 := ⟨R₂, le_of_lt hR₂0⟩
+      have hR₂nn_pos : (0 : ℝ≥0) < R₂nn := hR₂0
+      have hU_cont_cl : ContinuousOn U (Metric.closedBall 0 (R₂nn : ℝ)) :=
+        hU_diff.continuousOn.mono (Metric.closedBall_subset_ball hR₂_lt1)
+      have hps_U : HasFPowerSeriesOnBall U (cauchyPowerSeries U 0 R₂nn) 0 (R₂nn : ℝ≥0∞) :=
+        Complex.hasFPowerSeriesOnBall_of_differentiable_off_countable (s := (∅ : Set ℂ))
+          Set.countable_empty hU_cont_cl
+          (fun z hz => (hU_diff z (Metric.ball_subset_ball (le_of_lt hR₂_lt1) hz.1)).differentiableAt
+            (Metric.isOpen_ball.mem_nhds (Metric.ball_subset_ball (le_of_lt hR₂_lt1) hz.1)))
+          hR₂nn_pos
+      have hcoeff_U : ∀ n : ℕ, cauchyPowerSeries U 0 R₂nn n (fun _ => 1) =
+          ((PowerSeries.coeff n c : ℤ) : ℂ) := by
+        intro n
+        have hfs := hps_U.factorial_smul (n := n) (1 : ℂ)
+        simp only [FormalMultilinearSeries.apply_eq_prod_smul_coeff, Finset.prod_const, Finset.card_univ,
+          Fintype.card_fin, one_pow, one_mul, smul_eq_mul, nsmul_eq_mul,
+          ← iteratedDeriv_eq_iteratedFDeriv] at hfs
+        have hd1 : iteratedDeriv n U 0 = (n.factorial : ℂ) * cauchyPowerSeries U 0 R₂nn n (fun _ => 1) := by
+          have h1 : cauchyPowerSeries U 0 R₂nn n (fun _ => 1) = (cauchyPowerSeries U 0 R₂nn).coeff n := by
+            simp [FormalMultilinearSeries.apply_eq_prod_smul_coeff]
+          rw [h1]; exact hfs.symm
+        have hd2 := iteratedDeriv_evalDisk_zero (u_M n) n
+        have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+        have heq : (n.factorial : ℂ) * cauchyPowerSeries U 0 R₂nn n (fun _ => 1) =
+            (n.factorial : ℂ) * ((PowerSeries.coeff n (u_M n).val : (⊥ : Subring ℝ)) : ℂ) := by
+          rw [← hd1, hderiv_U_eq n, hd2]
+        rw [hc_coe n]
+        exact mul_left_cancel₀ hfac heq
       have hw_eb : w ∈ Metric.eball (0 : ℂ) (R₂nn : ℝ≥0∞) := by
         rw [Metric.mem_eball, edist_dist, dist_zero_right, ← ENNReal.ofReal_coe_nnreal]
-        exact (ENNReal.ofReal_lt_ofReal_iff hR₂0).mpr (by simpa [Metric.mem_ball] using hw)
+        exact (ENNReal.ofReal_lt_ofReal_iff hR₂0).mpr hw_lt
       have hsum := hps_U.hasSum (by simpa using hw_eb)
       have hterm_eq : ∀ n : ℕ, cauchyPowerSeries U 0 R₂nn n (fun _ => w) =
-          ((PowerSeries.coeff n u.val : (⊥ : Subring ℝ)) : ℂ) * w ^ n := by
+          ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n := by
         intro n
         have hv := (cauchyPowerSeries U 0 R₂nn n).map_smul_univ (fun _ => w) (fun _ => (1 : ℂ))
         simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hv
         rw [hv, hcoeff_U n, mul_comm]
-      have hsum' : HasSum (fun n : ℕ => ((PowerSeries.coeff n u.val : (⊥ : Subring ℝ)) : ℂ) * w ^ n) (U w) := by
-        simpa [hterm_eq] using hsum
-      exact hsum'.tsum_eq
+      simpa [hterm_eq] using hsum
     have hu_n_eq_one : ∀ n < n₀, u_M n = 1 := by
       intro n hn
       dsimp [u_M]
@@ -3130,33 +3113,118 @@ lemma lemma_3_2_integer_unit_interpolation {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
       by_cases hk0 : k = 0
       · rw [if_pos hk0]
       · rw [if_neg hk0, he_lt k hklt, zpow_zero]; rfl
-    have hu_const : u.val.constantCoeff = 1 := by
-      have h0 : PowerSeries.coeff 0 u.val = PowerSeries.coeff 0 (u_M 0).val := by
-        simp [u, u_ps]
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, h0, hu_n_eq_one 0 (by omega)]
+    have hc_const : PowerSeries.constantCoeff c = 1 := by
+      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+      have h0 : PowerSeries.coeff 0 c = subringBotEquivInt (PowerSeries.coeff 0 (u_M 0).val) := by
+        simp [c]
+      rw [h0, hu_n_eq_one 0 (by omega)]
       simp
-    have hu_vanish : ∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j u.val = 0 := by
+    have hc_vanish : ∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j c = 0 := by
       intro j hj1 hjN
-      have hj : PowerSeries.coeff j u.val = PowerSeries.coeff j (u_M j).val := by
-        simp [u, u_ps]
+      have hj : PowerSeries.coeff j c = subringBotEquivInt (PowerSeries.coeff j (u_M j).val) := by
+        simp [c]
       rw [hj, hu_n_eq_one j (by omega)]
-      change PowerSeries.coeff j (1 : PowerSeries (⊥ : Subring ℝ)) = 0
-      rw [PowerSeries.coeff_one, if_neg (by omega)]
-    have hu_unit : IsUnit u := by
-      refine isUnit_iff_exists_inv.mpr (disk_inv_of_ne_zero hr0 u (1 : (⊥ : Subring ℝ)ˣ) (by simpa using hu_const) fun w hw => ?_)
-      have hw_ball : w ∈ Metric.ball (0 : ℂ) R₂ :=
-        Metric.closedBall_subset_ball (lt_trans (by dsimp [R₁]; linarith) hR₁_lt) hw
-      rw [hu_eval w hw_ball]
-      exact Complex.exp_ne_zero _
-    refine ⟨u, hu_unit, hu_const, hu_vanish, fun z hz => ?_⟩
-    have hz_ball : z ∈ Metric.ball (0 : ℂ) R₂ := by
-      rw [Metric.mem_ball, dist_zero_right]
-      exact (hroots_le_max z hz).trans_lt (lt_trans (by dsimp [R₁]; linarith) hR₁_lt)
-    have hev : (fun w => evalDisk u w - (h.map Complex.ofRealHom).eval w) =ᶠ[𝓝 z]
-        (fun w => U w - (h.map Complex.ofRealHom).eval w) := by
-      filter_upwards [Metric.isOpen_ball.mem_nhds hz_ball] with w hw
-      rw [hu_eval w hw]
-    rw [analyticOrderAt_congr hev]
-    exact hU_matches_h z hz
+      change subringBotEquivInt (PowerSeries.coeff j (1 : PowerSeries (⊥ : Subring ℝ))) = 0
+      rw [PowerSeries.coeff_one, if_neg (by omega), map_zero]
+    exact ⟨U, c, hU_diff, fun _ _ => Complex.exp_ne_zero _, hU_hasSum, hc_const, hc_vanish, hU_matches_h⟩
+
+/-- **Lemma 3.2 (`lem:integer-unit-interpolation`, `DiskRing r ⊥` restriction)**:
+Corollary of `lemma_3_2_integer_unit_interpolation_openUnitDisk` restricting the open-unit-disk
+holomorphic unit `U` to `DiskRing r ⊥` for any `0 < r < 1`. -/
+lemma lemma_3_2_integer_unit_interpolation {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    {g h : ℝ[X]} (hg_mon : g.Monic)
+    (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
+    (hroots_ne0 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → z ≠ 0)
+    (hh_ne : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → (h.map Complex.ofRealHom).eval z ≠ 0)
+    (hh_pos : ∀ x : ℝ, g.IsRoot x → 0 < h.eval x)
+    {N : ℕ} (hN : 1 ≤ N) :
+    ∃ u : DiskRing r ⊥,
+      IsUnit u ∧
+      u.val.constantCoeff = 1 ∧
+      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j u.val = 0) ∧
+      (∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z →
+        ((g.map Complex.ofRealHom).rootMultiplicity z : ℕ∞) ≤
+          analyticOrderAt (fun w => evalDisk u w - (h.map Complex.ofRealHom).eval w) z) := by
+  rcases lemma_3_2_integer_unit_interpolation_openUnitDisk hg_mon hroots_lt1 hroots_ne0 hh_ne hh_pos hN with
+    ⟨U, c, _hU_diff, hU_ne0, hU_hasSum, hc_const, hc_vanish, hU_matches⟩
+  let u_ps : PowerSeries (⊥ : Subring ℝ) := c.map (Int.castRingHom (⊥ : Subring ℝ))
+  let R₁ : ℝ := (r + 1) / 2
+  let R₂ : ℝ := (R₁ + 1) / 2
+  have hR₁_gt : max r 0 < R₁ := by rw [max_eq_left (le_of_lt hr0)]; dsimp [R₁]; linarith
+  have hR₁0 : 0 < R₁ := by dsimp [R₁]; linarith
+  have hR₁_lt : R₁ < R₂ := by dsimp [R₁, R₂]; linarith
+  have hR₂0 : 0 < R₂ := lt_trans hR₁0 hR₁_lt
+  have hR₂_lt1 : R₂ < 1 := by dsimp [R₁, R₂]; linarith
+  have hsum_R₂ : Summable (fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * (R₂ : ℂ) ^ n) :=
+    (hU_hasSum (R₂ : ℂ) (by rw [Metric.mem_ball, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg (le_of_lt hR₂0)]; exact hR₂_lt1)).summable
+  have hbd_R₂ : ∃ M : ℝ, 0 ≤ M ∧ ∀ n : ℕ, |((PowerSeries.coeff n c : ℤ) : ℝ)| * R₂ ^ n ≤ M := by
+    have htend : Filter.Tendsto (fun n : ℕ => ‖((PowerSeries.coeff n c : ℤ) : ℂ) * (R₂ : ℂ) ^ n‖)
+        Filter.atTop (nhds 0) := by
+      have h1 := hsum_R₂.tendsto_cofinite_zero.norm
+      rw [Nat.cofinite_eq_atTop, norm_zero] at h1
+      exact h1
+    rcases (Metric.tendsto_atTop.mp htend) 1 zero_lt_one with ⟨K, hK⟩
+    by_cases hK0 : K = 0
+    · refine ⟨1, zero_le_one, fun n => ?_⟩
+      have h1 := hK n (by omega)
+      rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _), norm_mul, norm_pow,
+        Complex.norm_intCast, Complex.norm_real, Real.norm_of_nonneg (le_of_lt hR₂0)] at h1
+      exact le_of_lt h1
+    · have hKne : (Finset.range K).Nonempty := ⟨0, Finset.mem_range.mpr (Nat.pos_of_ne_zero hK0)⟩
+      let M' : ℝ := max 1 ((Finset.range K).sup' hKne fun n => |((PowerSeries.coeff n c : ℤ) : ℝ)| * R₂ ^ n)
+      refine ⟨M', le_trans zero_le_one (le_max_left _ _), fun n => ?_⟩
+      by_cases hn : n < K
+      · exact (Finset.le_sup' (f := fun n => |((PowerSeries.coeff n c : ℤ) : ℝ)| * R₂ ^ n)
+          (Finset.mem_range.mpr hn)).trans (le_max_right _ _)
+      · have h1 := hK n (by omega)
+        rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _), norm_mul, norm_pow,
+          Complex.norm_intCast, Complex.norm_real, Real.norm_of_nonneg (le_of_lt hR₂0)] at h1
+        exact (le_of_lt h1).trans (le_max_left _ _)
+  rcases hbd_R₂ with ⟨M, _hM0, hM⟩
+  have hu_wn : HasWeightedNorm R₁ (u_ps.map (⊥ : Subring ℝ).subtype) := by
+    have hq0 : 0 ≤ R₁ / R₂ := div_nonneg (le_of_lt hR₁0) (le_of_lt hR₂0)
+    have hq1 : R₁ / R₂ < 1 := (div_lt_one hR₂0).mpr hR₁_lt
+    refine Summable.of_nonneg_of_le (fun _ => mul_nonneg (abs_nonneg _) (pow_nonneg (le_of_lt hR₁0) _))
+      (fun n => ?_) ((summable_geometric_of_lt_one hq0 hq1).mul_left M)
+    have hcoeff_eq : PowerSeries.coeff n (u_ps.map (⊥ : Subring ℝ).subtype) = ((PowerSeries.coeff n c : ℤ) : ℝ) := by
+      simp [u_ps, PowerSeries.coeff_map]
+    rw [hcoeff_eq]
+    calc |((PowerSeries.coeff n c : ℤ) : ℝ)| * R₁ ^ n
+        = (|((PowerSeries.coeff n c : ℤ) : ℝ)| * R₂ ^ n) * (R₁ / R₂) ^ n := by
+          rw [mul_assoc, ← mul_pow, mul_div_cancel₀ _ (ne_of_gt hR₂0)]
+      _ ≤ M * (R₁ / R₂) ^ n := mul_le_mul_of_nonneg_right (hM n) (pow_nonneg hq0 n)
+  let u : DiskRing r ⊥ := ⟨u_ps, ⟨R₁, hR₁_gt, hu_wn⟩⟩
+  have hu_eval : ∀ w ∈ Metric.ball (0 : ℂ) 1, evalDisk u w = U w := by
+    intro w hw
+    have hsum := hU_hasSum w hw
+    have hterm : (fun n : ℕ => ((PowerSeries.coeff n u.val : (⊥ : Subring ℝ)) : ℂ) * w ^ n) =
+        fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n := by
+      ext n
+      simp [u, u_ps, PowerSeries.coeff_map]
+    unfold evalDisk
+    rw [hterm]
+    exact hsum.tsum_eq
+  have hu_const : u.val.constantCoeff = 1 := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    change PowerSeries.coeff 0 (c.map (Int.castRingHom (⊥ : Subring ℝ))) = 1
+    rw [PowerSeries.coeff_map, PowerSeries.coeff_zero_eq_constantCoeff_apply, hc_const, map_one]
+  have hu_vanish : ∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j u.val = 0 := by
+    intro j hj1 hjN
+    change PowerSeries.coeff j (c.map (Int.castRingHom (⊥ : Subring ℝ))) = 0
+    rw [PowerSeries.coeff_map, hc_vanish j hj1 hjN, map_zero]
+  have hu_unit : IsUnit u := by
+    refine isUnit_iff_exists_inv.mpr (disk_inv_of_ne_zero hr0 u (1 : (⊥ : Subring ℝ)ˣ) (by simpa using hu_const) fun w hw => ?_)
+    have hw1 : w ∈ Metric.ball (0 : ℂ) 1 := Metric.closedBall_subset_ball hr1 hw
+    rw [hu_eval w hw1]
+    exact hU_ne0 w hw1
+  refine ⟨u, hu_unit, hu_const, hu_vanish, fun z hz => ?_⟩
+  have hz1 : z ∈ Metric.ball (0 : ℂ) 1 := by
+    rw [Metric.mem_ball, dist_zero_right]; exact hroots_lt1 z hz
+  have hev : (fun w => evalDisk u w - (h.map Complex.ofRealHom).eval w) =ᶠ[𝓝 z]
+      (fun w => U w - (h.map Complex.ofRealHom).eval w) := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds hz1] with w hw
+    rw [hu_eval w hw]
+  rw [analyticOrderAt_congr hev]
+  exact hU_matches z hz
 
 end GeneralizedSpectralConjecture

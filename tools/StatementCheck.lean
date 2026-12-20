@@ -1,0 +1,405 @@
+/-
+Copyright (c) 2026. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GeneralizedSpectralConjecture.PaperStatements
+
+/-!
+# Rigid Statement-Type Verification (`tools/StatementCheck.lean`)
+
+Typechecks the exact verbatim mathematical statement of all 30 canonical declarations exported in
+`GeneralizedSpectralConjecture.PaperStatements` under `-DwarningAsError=true`. Any silent
+weakening of conclusions, strengthening of hypotheses, or signature drift fails compilation.
+-/
+
+open scoped Polynomial LaurentPolynomial Matrix
+open GeneralizedSpectralConjecture
+
+namespace GeneralizedSpectralConjecture.StatementCheck
+
+/-! ### Section 1: Theorem 1.1 (Weak & Strong GSC, Sufficiency, Necessity, and Equivalence) -/
+
+example {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) {ρ : ℝ}
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (htr_dense : Dense (S : Set ℝ) → DenseTraceCondition B)
+    (htr_int : S = ⊥ → SubringIntegerTraceCondition B) :
+    ∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) S),
+      IsPrimitive A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
+  PaperStatements.theorem_1_1_sufficiency B hdom htr_dense htr_int
+
+example {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) {ρ : ℝ}
+    (hdom : HasDominantSimplePositiveEigenvalueInt B ρ)
+    (htr : IntegerTraceCondition B) :
+    ∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) ℤ),
+      IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
+  PaperStatements.theorem_1_1_integer_sufficiency B hdom htr
+
+example {S : Subring ℝ} {l N : ℕ}
+    {B : Matrix (Fin l) (Fin l) S} {A : Matrix (Fin N) (Fin N) S}
+    (hprim : IsPrimitive A) (hSE : ShiftEquivalent A B) :
+    (∃ ρ : ℝ, HasDominantSimplePositiveEigenvalue B ρ) ∧
+    DenseTraceCondition B ∧
+    (S = ⊥ → SubringIntegerTraceCondition B) :=
+  PaperStatements.theorem_1_1_necessity hprim hSE
+
+example {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) :
+    ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) S), IsPrimitive A ∧ StrongShiftEquivalent A B) ↔
+      ((∃ ρ : ℝ, HasDominantSimplePositiveEigenvalue B ρ) ∧
+        (Dense (S : Set ℝ) → DenseTraceCondition B) ∧
+        (S = ⊥ → SubringIntegerTraceCondition B))) ∧
+    ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) S), IsPrimitive A ∧ ShiftEquivalent A B) ↔
+      ((∃ ρ : ℝ, HasDominantSimplePositiveEigenvalue B ρ) ∧
+        (Dense (S : Set ℝ) → DenseTraceCondition B) ∧
+        (S = ⊥ → SubringIntegerTraceCondition B))) :=
+  PaperStatements.theorem_1_1_iff B
+
+example {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) :
+    ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) ℤ), IsPrimitiveInt A ∧ StrongShiftEquivalent A B) ↔
+      ((∃ ρ : ℝ, HasDominantSimplePositiveEigenvalueInt B ρ) ∧ IntegerTraceCondition B)) ∧
+    ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) ℤ), IsPrimitiveInt A ∧ ShiftEquivalent A B) ↔
+      ((∃ ρ : ℝ, HasDominantSimplePositiveEigenvalueInt B ρ) ∧ IntegerTraceCondition B)) :=
+  PaperStatements.theorem_1_1_integer_iff B
+
+/-! ### Section 2: Proposition 2.1 and Lemma 2.2 -/
+
+example {S : Subring ℝ} (hdense : Dense (S : Set ℝ)) {l : ℕ}
+    (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ}
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hB_tr : DenseTraceCondition B)
+    (hβ_pos : 0 < β) (hβ_lt1 : β < 1)
+    (hβ_gt : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ / ρ < β)
+    (N₀ : ℕ) :
+    Nonempty (ScalarRenewalData S B ρ β N₀) :=
+  PaperStatements.proposition_2_1_dense hdense B hdom hB_tr hβ_pos hβ_lt1 hβ_gt N₀
+
+example {l : ℕ} (B : Matrix (Fin l) (Fin l) (⊥ : Subring ℝ)) {ρ β : ℝ}
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hρ1 : 1 < ρ)
+    (hB_tr : SubringIntegerTraceCondition B)
+    (hβ_lt1 : β < 1)
+    (hβ_sqrt : Real.sqrt ρ⁻¹ < β)
+    (hβ_gt : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ / ρ < β)
+    (N₀ : ℕ) :
+    Nonempty (ScalarRenewalData (⊥ : Subring ℝ) B ρ β N₀) :=
+  PaperStatements.proposition_2_1_integer B hdom hρ1 hB_tr hβ_lt1 hβ_sqrt hβ_gt N₀
+
+example {S : Subring ℝ} {m : ℕ} (hm : 1 ≤ m)
+    (h : Fin m → S[X])
+    (hh0 : ∀ i, (h i).eval 0 = 0)
+    (hh_nn : ∀ i n, (0 : ℝ) ≤ ((h i).coeff n : ℝ))
+    (d₀ : ℕ) (U : PowerSeries S)
+    (hU_van : ∀ n ≤ d₀, PowerSeries.coeff n U = 0)
+    (hU_nn : ∀ n, (0 : ℝ) ≤ ((PowerSeries.coeff n U : S) : ℝ))
+    (hpoly : ∃ Q : S[X], (Q : PowerSeries S) = (prefixProd h m : PowerSeries S) * U)
+    (hpos : ∀ j : ℕ, j < m → ∃ K : ℕ, ∀ n ≥ K,
+      (0 : ℝ) < ((PowerSeries.coeff n ((prefixProd h j : PowerSeries S) * U) : S) : ℝ)) :
+    ∃ P : Fin (m + 1) → S[X],
+      (∀ i n, (0 : ℝ) ≤ ((P i).coeff n : ℝ)) ∧
+      (∀ n ≤ d₀, (P 0).coeff n = 0) ∧
+      (∀ i : Fin m, ∀ n ≤ i.val + 1, (P i.succ).coeff n = 0) ∧
+      P (Fin.last m) ≠ 0 ∧
+      U = (P 0 : PowerSeries S) +
+        ∑ i : Fin m, (P i.succ : PowerSeries S) * polyInvOne (prefixProd h (i.val + 1)) :=
+  PaperStatements.lemma_2_2_scalar_peeling hm h hh0 hh_nn d₀ U hU_van hU_nn hpoly hpos
+
+/-! ### Section 3: Proposition 3.1, Lemma 3.2, and Lemma 3.3 -/
+
+example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ σ δ : ℝ}
+    (hσ0 : 0 ≤ σ) (hδ0 : 0 < δ) (hδσ : δ * σ < 1)
+    (hδ_int : S = ⊥ → δ < 1)
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ) :
+    ∃ U_seq V_seq : ℕ → Matrix (Fin l) (Fin l) S[X],
+      (∀ L, IsElemPoly (U_seq L) ∧ IsElemPoly (V_seq L)) ∧
+      (∀ L, (U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L).det =
+        revCharPoly B) ∧
+      (∀ L i j, ∀ n ≤ L,
+        ((U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L) i j).coeff n =
+          (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
+      Filter.Tendsto (fun L =>
+        matWeightedNorm δ
+          (polyMatToRealPS (U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L) -
+            polyMatToRealPS (diagTargetPoly (revCharPoly B))))
+        Filter.atTop (nhds 0) :=
+  PaperStatements.proposition_3_1_polynomial_normalization_seq hl B hσ0 hδ0 hδσ hδ_int hdom hsub
+
+example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ σ δ : ℝ}
+    (hσ0 : 0 ≤ σ) (hδ0 : 0 < δ) (hδσ : δ * σ < 1)
+    (hδ_int : S = ⊥ → δ < 1)
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ)
+    {ε : ℝ} (hε : 0 < ε) (L₀ : ℕ) :
+    ∃ L ≥ L₀, ∃ U_L V_L : Matrix (Fin l) (Fin l) S[X],
+      IsElemPoly U_L ∧ IsElemPoly V_L ∧
+      let P : Matrix (Fin l) (Fin l) S[X] :=
+        U_L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_L
+      P.det = revCharPoly B ∧
+      (∀ i j : Fin l, ∀ n ≤ L, (P i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
+      matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε :=
+  PaperStatements.proposition_3_1_polynomial_normalization hl B hσ0 hδ0 hδσ hδ_int hdom hsub hε L₀
+
+example {g h : ℝ[X]} (hg_mon : g.Monic)
+    (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
+    (hroots_ne0 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → z ≠ 0)
+    (hh_ne : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → (h.map Complex.ofRealHom).eval z ≠ 0)
+    (hh_pos : ∀ x : ℝ, g.IsRoot x → 0 < h.eval x)
+    {N : ℕ} (hN : 1 ≤ N) :
+    ∃ (U : ℂ → ℂ) (c : PowerSeries ℤ),
+      DifferentiableOn ℂ U (Metric.ball 0 1) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1, U w ≠ 0) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1,
+        HasSum (fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n) (U w)) ∧
+      PowerSeries.constantCoeff c = 1 ∧
+      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j c = 0) ∧
+      (∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z →
+        ((g.map Complex.ofRealHom).rootMultiplicity z : ℕ∞) ≤
+          analyticOrderAt (fun w => U w - (h.map Complex.ofRealHom).eval w) z) :=
+  PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk hg_mon hroots_lt1 hroots_ne0 hh_ne hh_pos hN
+
+example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+    {g h : ℝ[X]} (hg_mon : g.Monic)
+    (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
+    (hroots_ne0 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → z ≠ 0)
+    (hh_ne : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → (h.map Complex.ofRealHom).eval z ≠ 0)
+    (hh_pos : ∀ x : ℝ, g.IsRoot x → 0 < h.eval x)
+    {N : ℕ} (hN : 1 ≤ N) :
+    ∃ u : DiskRing r ⊥,
+      IsUnit u ∧
+      u.val.constantCoeff = 1 ∧
+      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j u.val = 0) ∧
+      (∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z →
+        ((g.map Complex.ofRealHom).rootMultiplicity z : ℕ∞) ≤
+          analyticOrderAt (fun w => evalDisk u w - (h.map Complex.ofRealHom).eval w) z) :=
+  PaperStatements.lemma_3_2_integer_unit_interpolation hr0 hr1 hg_mon hroots_lt1 hroots_ne0 hh_ne hh_pos hN
+
+example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+    ∀ (k : ℕ) (f g : DiskRing r ⊥),
+      IsUnit f.val.constantCoeff →
+      (∀ z ∈ Metric.closedBall (0 : ℂ) r, evalDisk f z = 0 → evalDisk g z ≠ 0) →
+      ({x : ℝ | x ∈ Set.Icc (-r) r ∧ evalDiskR f x = 0}).ncard ≤ k →
+      ∃ E : Matrix (Fin 2) (Fin 2) (DiskRing r ⊥),
+        IsElemDisk r ⊥ E ∧ E.det = 1 ∧ IsUnit ((E *ᵥ ![f, g]) 0) :=
+  PaperStatements.lemma_3_3_integer_two_entry hr0 hr1
+
+/-! ### Sections 4–6: Graph Mixing, Shared Assembly, Laurent Presentation, and Higman Bridge -/
+
+example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ σ β : ℝ} {N₀ : ℕ}
+    (hσ0 : 0 ≤ σ)
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ)
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (hδσ : rd.δ * σ < 1)
+    (hδ_int : S = ⊥ → rd.δ < 1) :
+    Nonempty (GraphMixingData S hl B rd) :=
+  PaperStatements.lemma_4_1_graph_mixing hl B hσ0 hdom hsub rd hδσ hδ_int
+
+example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ} {N₀ : ℕ}
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (gm : GraphMixingData S hl B rd) :
+    Nonempty (GraphAssemblyData S hl B rd gm) :=
+  PaperStatements.lemma_5_1_graph_assembly hl B hdom rd gm
+
+example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    let W := stageDelayGraph ga
+    let N := expandOrder W
+    let A := expandMat W
+    ∃ (hNl : l ≤ N) (U V : (Matrix (Fin (N + 0)) (Fin (N + 0)) S[T;T⁻¹])ˣ),
+      U.val *
+        ((Matrix.fromBlocks (DimensionModule.laurentPencil A) 0 0 (1 : Matrix (Fin 0) (Fin 0) S[T;T⁻¹])).reindex
+          finSumFinEquiv finSumFinEquiv) * V.val =
+      ((Matrix.fromBlocks (DimensionModule.laurentPencil B) 0 0 (1 : Matrix (Fin (N - l)) (Fin (N - l)) S[T;T⁻¹])).reindex
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) :=
+  PaperStatements.proposition_6_1_graph_module ga
+
+example {R : Type*} [CommRing R] {m n : ℕ}
+    {A : Matrix (Fin m) (Fin m) R} {B : Matrix (Fin n) (Fin n) R}
+    (e : DimensionModule A ≃ₗ[R[T;T⁻¹]] DimensionModule B) :
+    ShiftEquivalent A B :=
+  PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule e
+
+example {R : Type*} [CommRing R] {m n p q : ℕ}
+    {A : Matrix (Fin m) (Fin m) R} {B : Matrix (Fin n) (Fin n) R}
+    (hsz : m + p = n + q)
+    {U V : Matrix (Fin (m + p)) (Fin (m + p)) R[X]}
+    (hU : IsElemPoly U) (hV : IsElemPoly V)
+    (hUV : U *
+      ((Matrix.fromBlocks
+        ((1 : Matrix (Fin m) (Fin m) R[X]) - (Polynomial.X : R[X]) • A.map Polynomial.C)
+        0 0 (1 : Matrix (Fin p) (Fin p) R[X])).reindex finSumFinEquiv finSumFinEquiv) * V =
+      ((Matrix.fromBlocks
+        ((1 : Matrix (Fin n) (Fin n) R[X]) - (Polynomial.X : R[X]) • B.map Polynomial.C)
+        0 0 (1 : Matrix (Fin q) (Fin q) R[X])).reindex
+        (finSumFinEquiv.trans (finCongr hsz.symm))
+        (finSumFinEquiv.trans (finCongr hsz.symm)))) :
+    StrongShiftEquivalent A B :=
+  PaperStatements.strongShiftEquivalent_of_elemPolyEquiv hsz hU hV hUV
+
+/-! ### Section 7: Direct Quadratic Proof and Size Bound -/
+
+example (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
+    (hdom : HasDominantSimplePositiveEigenvalueInt A ρ) (hirr : Irrational ρ) :
+    ∃ (N : ℕ) (C : Matrix (Fin N) (Fin N) ℤ),
+      IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A :=
+  PaperStatements.proposition_7_1_quadratic_direct A hdom hirr
+
+example (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
+    (hdom : HasDominantSimplePositiveEigenvalueInt A ρ) (hirr : Irrational ρ) :
+    let a : ℤ := A.trace
+    let b : ℤ := |A.det|
+    let L : ℕ := 4 + Nat.ceil ((1 + Real.sqrt (b : ℝ) / (a : ℝ)) * Real.log ((2 : ℝ) ^ 18 * (b : ℝ) ^ 12))
+    (0 < A.det → ∃ C : Matrix (Fin 2) (Fin 2) ℤ,
+      IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A) ∧
+    (A.det < 0 → ∃ (N : ℕ) (C : Matrix (Fin N) (Fin N) ℤ),
+      N ≤ 9 * L + 27 ∧ IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A) :=
+  PaperStatements.proposition_7_2_quadratic_size_bound A hdom hirr
+
+/-! ### Section 8: Exact Examples, Obstructions, and Realization Certificates -/
+
+example (q : ℕ) :
+    let h : ℤ := 9 * (q : ℤ) + 5
+    let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 0, 2; 0, 1, -1]
+    let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 2, 0; h, 2 * h]
+    let B : Matrix (Fin 2) (Fin 2) ℤ := F * G
+    let A : Matrix (Fin 3) (Fin 3) ℤ := G * F
+    let C₂ : Matrix (Fin 2) (Fin 2) ℤ := !![1, 9 * h + 2; 1, 0]
+    let ρ : ℝ := (1 + Real.sqrt (9 * (1 + 4 * (h : ℝ)))) / 2
+    IsPrimitiveInt A ∧
+    ElemStrongShiftEquivalent A B ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B ∧
+    (∀ (N : ℕ), N ≤ 2 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B) ∧
+    HasDominantSimplePositiveEigenvalueInt B ρ ∧
+    Irrational ρ ∧
+    IsPrimitiveInt C₂ ∧
+    revCharPoly C₂ = revCharPoly B :=
+  PaperStatements.proposition_8_1_order_three_family q
+
+example {N : ℕ} (B : Matrix (Fin N) (Fin N) ℤ)
+    (hprim : IsPrimitiveInt B) (hrank : (B.map (Int.castRingHom ℝ)).rank = 2) :
+    let d : ℕ := (Finset.univ.filter fun i : Fin N => 0 < B i i).card
+    ∃ (M : ℕ) (A : Matrix (Fin M) (Fin M) ℤ),
+      M ≤ d + 2 ∧ M ≤ B.trace.toNat + 2 ∧
+      IsPrimitiveInt A ∧ ElemStrongShiftEquivalentNonnegInt B A :=
+  PaperStatements.proposition_8_2_rank_two_trace_bound B hprim hrank
+
+example :
+    let B₀ : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
+    let A₀ : Matrix (Fin 4) (Fin 4) ℤ := !![1, 0, 1, 1; 0, 0, 1, 3; 1, 2, 0, 2; 2, 2, 0, 0]
+    let X : Matrix (Fin 4) (Fin 2) ℤ := !![1, 0; 2, -1; 1, 1; 0, 2]
+    let Y : Matrix (Fin 2) (Fin 4) ℤ := !![4, 4, 1, 3; 1, 0, 2, 4]
+    (∀ i j, 2 ≤ (A₀ ^ 3) i j) ∧
+    IsPrimitiveInt A₀ ∧
+    A₀ * X = X * B₀ ∧ Y * A₀ = B₀ * Y ∧ X * Y = A₀ ^ 2 ∧ Y * X = B₀ ^ 2 ∧
+    ShiftEquivalent A₀ B₀ ∧
+    StrongShiftEquivalent A₀ B₀ ∧
+    (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B₀) ∧
+    (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B₀) :=
+  PaperStatements.example_bh1993_optimal_order4
+
+example (h : ℕ) (hh : 1 ≤ h) :
+    let m : ℤ := 4 * (h : ℤ) - 1
+    let B : Matrix (Fin 2) (Fin 2) ℤ := !![2 * (h : ℤ), m; m, 1 - 2 * (h : ℤ)]
+    let k : ℤ := 20 * (h : ℤ) ^ 2 - 10 * (h : ℤ) + 1
+    let d : ℤ := 5 * (h : ℤ) - 1
+    let b : ℤ := (h : ℤ) * (10 * (h : ℤ) - 7)
+    let A : Matrix (Fin 4) (Fin 4) ℤ :=
+      !![1, 0, 1, 1; 0, 0, 1, 5 * (h : ℤ); b - (h : ℤ), b, 0, (h : ℤ) * d; 1, 1, 0, 0]
+    let C₂ : Matrix (Fin 2) (Fin 2) ℤ := !![0, k; 1, 1]
+    4 * k = 5 * m ^ 2 - 1 ∧
+    IsPrimitiveInt A ∧
+    ShiftEquivalent A B ∧
+    StrongShiftEquivalent A B ∧
+    (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B) ∧
+    (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B) ∧
+    IsPrimitiveInt C₂ ∧
+    revCharPoly C₂ = revCharPoly B :=
+  PaperStatements.proposition_8_3_minimum_order_four_family h hh
+
+example :
+    let M : Matrix (Fin 2) (Fin 2) ℤ := !![3, 5; 7, -2]
+    let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 2, 0; 0, -1, 1]
+    let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 1, 2; 8, 0]
+    let A : Matrix (Fin 3) (Fin 3) ℤ := G * F
+    M = F * G ∧
+    IsPrimitiveInt A ∧
+    ElemStrongShiftEquivalent A M ∧
+    StrongShiftEquivalent A M ∧
+    ShiftEquivalent A M ∧
+    (∀ (N : ℕ), N ≤ 2 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C M) :=
+  PaperStatements.example_M_optimal_order3
+
+example (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
+    let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, u; v, -1]
+    ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
+      IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
+  PaperStatements.example_uniform_family_order31 u v hu hv
+
+example :
+    let M : Matrix (Fin 2) (Fin 2) ℤ := !![3, 5; 7, -2]
+    ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
+      IsPrimitiveInt A ∧ StrongShiftEquivalent A M ∧ ShiftEquivalent A M :=
+  PaperStatements.example_M_order31_from_family
+
+example :
+    let B : Matrix (Fin 3) (Fin 3) ℤ := !![8, 0, 0; 0, -1, 1; 0, 0, -1]
+    ∃ A : Matrix (Fin 33) (Fin 33) ℤ,
+      IsPrimitiveInt A ∧
+      (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 ∧
+      revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 ∧
+      A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 ∧
+      StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
+  PaperStatements.example_forward_diag8_J2_order33
+
+example :
+    subringZSqrt2Half ≠ ⊥ ∧
+    ¬ IsField subringZSqrt2Half ∧
+    ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half),
+      IsPrimitive A ∧
+      StrongShiftEquivalent A nonfield_B ∧
+      ShiftEquivalent A nonfield_B ∧
+      (∃ (X : Matrix (Fin 20) (Fin 17) subringZSqrt2Half)
+         (Y : Matrix (Fin 17) (Fin 20) subringZSqrt2Half),
+        A * X = X * nonfield_B ∧ Y * A = nonfield_B * Y ∧
+        X * Y = A ^ 3 ∧ Y * X = nonfield_B ^ 3) ∧
+      (∃ P P_inv : Matrix (Fin 20) (Fin 20) subringZSqrt2Half,
+        P * P_inv = 1 ∧ P_inv * P = 1 ∧
+        (P.det : ℝ) = (2 : ℝ) ^ 28 ∧
+        A * P = P * Matrix.reindex finSumFinEquiv finSumFinEquiv
+          (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0])) ∧
+      ((A ^ 1).trace : ℝ) = 0 ∧
+      ((A ^ 2).trace : ℝ) = 12 * Real.sqrt 2 ∧
+      ((A ^ 3).trace : ℝ) = 3 ∧
+      ((A ^ 4).trace : ℝ) = 24 ∧
+      ((A ^ 5).trace : ℝ) = 0 ∧
+      ((A ^ 6).trace : ℝ) = 3 + 24 * Real.sqrt 2 ∧
+      ((A ^ 7).trace : ℝ) = 14 :=
+  PaperStatements.example_nonfield_Z_sqrt2_half_order20
+
+example :
+    IsPrimitiveInt adj23 ∧
+    (∃ U_sub V_sub : Matrix (Fin 23) (Fin 23) ℤ[X],
+      U_sub.det = 1 ∧ V_sub.det = 1 ∧
+      U_sub * ((1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C) * V_sub =
+        (Matrix.fromBlocks
+          ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly) 0 0 (1 : Matrix (Fin 19) (Fin 19) ℤ[X])).reindex
+          finSumFinEquiv finSumFinEquiv) ∧
+    (∃ L R : Matrix (Fin 4) (Fin 4) ℤ[T;T⁻¹],
+      L.det = LaurentPolynomial.T (-2) ∧
+      R.det = LaurentPolynomial.T 2 ∧
+      L * (((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly).map (Polynomial.toLaurent (R := ℤ))) * R =
+        (Matrix.fromBlocks
+          ((change23 * pencil23).map (Polynomial.toLaurent (R := ℤ))) 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[T;T⁻¹])).reindex
+          finSumFinEquiv finSumFinEquiv) ∧
+    revCharPoly adj23 = pencil23.det :=
+  PaperStatements.example_laurent_two_hub_two_stage_order23
+
+end GeneralizedSpectralConjecture.StatementCheck

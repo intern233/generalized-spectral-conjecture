@@ -850,36 +850,6 @@ theorem proposition_8_2_rank_two_trace_bound {N : ℕ} (B : Matrix (Fin N) (Fin 
     linarith
   exact ⟨M, A, hG_le, by omega, hprim_A, ⟨X, Y, hX_nn, hY_nn, hXY, rfl⟩⟩
 
-/-! ### Part 3: Historical 1993 Example (Boyle–Handelman p. 147) -/
-
-/-- **Historical 1993 example (`example_bh1993_optimal_order4`)**:
-For Boyle–Handelman's 1993 matrix `B₀ = !![2, 3; 3, -1]`, the explicit `4 × 4` matrix `A₀`
-satisfies `A₀^3 ≥ 2` entrywise (hence `IsPrimitiveInt A₀`), exact lag-2 shift-equivalence
-identities with `X, Y`, and `StrongShiftEquivalent A₀ B₀`. -/
-theorem example_bh1993_optimal_order4 :
-    let B₀ : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
-    let A₀ : Matrix (Fin 4) (Fin 4) ℤ := !![1, 0, 1, 1; 0, 0, 1, 3; 1, 2, 0, 2; 2, 2, 0, 0]
-    let X : Matrix (Fin 4) (Fin 2) ℤ := !![1, 0; 2, -1; 1, 1; 0, 2]
-    let Y : Matrix (Fin 2) (Fin 4) ℤ := !![4, 4, 1, 3; 1, 0, 2, 4]
-    (∀ i j, 2 ≤ (A₀ ^ 3) i j) ∧
-    IsPrimitiveInt A₀ ∧
-    A₀ * X = X * B₀ ∧ Y * A₀ = B₀ * Y ∧ X * Y = A₀ ^ 2 ∧ Y * X = B₀ ^ 2 ∧
-    ShiftEquivalent A₀ B₀ ∧
-    StrongShiftEquivalent A₀ B₀ := by
-  intro B₀ A₀ X Y
-  have hA3 : ∀ i j, 2 ≤ (A₀ ^ 3) i j := by
-    intro i j; fin_cases i <;> fin_cases j <;> simp [A₀, pow_succ, Matrix.mul_apply, Fin.sum_univ_four]
-  have hnn : ∀ i j, 0 ≤ A₀ i j := by
-    intro i j; fin_cases i <;> fin_cases j <;> simp [A₀]
-  have h1 : A₀ * X = X * B₀ := by decide
-  have h2 : Y * A₀ = B₀ * Y := by decide
-  have h3 : X * Y = A₀ ^ 2 := by decide
-  have h4 : Y * X = B₀ ^ 2 := by decide
-  have hprim : IsPrimitiveInt A₀ :=
-    ⟨by omega, hnn, 3, by omega, fun i j => by have := hA3 i j; omega⟩
-  have hSE : ShiftEquivalent A₀ B₀ := ⟨2, by omega, X, Y, h1, h2, h3, h4⟩
-  exact ⟨hA3, hprim, h1, h2, h3, h4, hSE, strongShiftEquivalent_of_shiftEquivalent_int hSE⟩
-
 /-! ### Part 4: Proposition 8.3 (Infinite Family of Minimum Order Four) -/
 
 set_option maxHeartbeats 600000 in
@@ -1155,6 +1125,50 @@ theorem proposition_8_3_minimum_order_four_family (h : ℕ) (hh : 1 ≤ h) :
   have hmin_SSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B :=
     fun N hN C hnn hSSE => hmin_SE N hN C hnn hSSE.toShiftEquivalent
   exact ⟨hk_rel, hprim_A, hSE_A, hSSE_A, hmin_SE, hmin_SSE, hprim_C2, hrev_C2⟩
+
+/-! ### Part 4b: Historical 1993 Example (Boyle–Handelman p. 147, Optimal Order 4) -/
+
+/-- **Historical 1993 example (`example_bh1993_optimal_order4`)**:
+For Boyle–Handelman's 1993 matrix `B₀ = !![2, 3; 3, -1]`:
+1. The explicit `4 × 4` matrix `A₀` satisfies `A₀^3 ≥ 2` entrywise (hence `IsPrimitiveInt A₀`),
+   exact lag-2 shift-equivalence identities with `X, Y`, and `StrongShiftEquivalent A₀ B₀`.
+2. No nonnegative integral matrix of order `≤ 3` is shift equivalent or strongly shift equivalent
+   over `ℤ` to `B₀` (so order `4` is minimal, matching `h = 1` of Proposition 8.3). -/
+theorem example_bh1993_optimal_order4 :
+    let B₀ : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
+    let A₀ : Matrix (Fin 4) (Fin 4) ℤ := !![1, 0, 1, 1; 0, 0, 1, 3; 1, 2, 0, 2; 2, 2, 0, 0]
+    let X : Matrix (Fin 4) (Fin 2) ℤ := !![1, 0; 2, -1; 1, 1; 0, 2]
+    let Y : Matrix (Fin 2) (Fin 4) ℤ := !![4, 4, 1, 3; 1, 0, 2, 4]
+    (∀ i j, 2 ≤ (A₀ ^ 3) i j) ∧
+    IsPrimitiveInt A₀ ∧
+    A₀ * X = X * B₀ ∧ Y * A₀ = B₀ * Y ∧ X * Y = A₀ ^ 2 ∧ Y * X = B₀ ^ 2 ∧
+    ShiftEquivalent A₀ B₀ ∧
+    StrongShiftEquivalent A₀ B₀ ∧
+    (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B₀) ∧
+    (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B₀) := by
+  intro B₀ A₀ X Y
+  have hA3 : ∀ i j, 2 ≤ (A₀ ^ 3) i j := by
+    intro i j; fin_cases i <;> fin_cases j <;> simp [A₀, pow_succ, Matrix.mul_apply, Fin.sum_univ_four]
+  have hnn : ∀ i j, 0 ≤ A₀ i j := by
+    intro i j; fin_cases i <;> fin_cases j <;> simp [A₀]
+  have h1 : A₀ * X = X * B₀ := by decide
+  have h2 : Y * A₀ = B₀ * Y := by decide
+  have h3 : X * Y = A₀ ^ 2 := by decide
+  have h4 : Y * X = B₀ ^ 2 := by decide
+  have hprim : IsPrimitiveInt A₀ :=
+    ⟨by omega, hnn, 3, by omega, fun i j => by have := hA3 i j; omega⟩
+  have hSE : ShiftEquivalent A₀ B₀ := ⟨2, by omega, X, Y, h1, h2, h3, h4⟩
+  have h83 := proposition_8_3_minimum_order_four_family 1 le_rfl
+  have hB_eq : (!![2 * ((1 : ℕ) : ℤ), 4 * ((1 : ℕ) : ℤ) - 1;
+      4 * ((1 : ℕ) : ℤ) - 1, 1 - 2 * ((1 : ℕ) : ℤ)] : Matrix (Fin 2) (Fin 2) ℤ) = B₀ := by
+    decide
+  have hnoSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ,
+      (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B₀ := by
+    simpa [hB_eq] using h83.2.2.2.2.1
+  have hnoSSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ,
+      (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B₀ := by
+    simpa [hB_eq] using h83.2.2.2.2.2.1
+  exact ⟨hA3, hprim, h1, h2, h3, h4, hSE, strongShiftEquivalent_of_shiftEquivalent_int hSE, hnoSE, hnoSSE⟩
 
 /-! ### Part 5: Benchmark Matrix `M = !![3, 5; 7, -2]` (Optimal Order 3) -/
 

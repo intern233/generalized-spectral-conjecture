@@ -11,7 +11,7 @@ import GeneralizedSpectralConjecture.ConcreteCertificates
 
 This module re-exports every numbered theorem, proposition, lemma, and concrete certificate from
 the paper under canonical `PaperStatements.*` aliases, matching Appendix A of the accompanying
-paper one-to-one.
+paper one-to-one (30 canonical declarations).
 -/
 
 namespace GeneralizedSpectralConjecture.PaperStatements
@@ -46,10 +46,16 @@ abbrev lemma_2_2_scalar_peeling := @GeneralizedSpectralConjecture.lemma_2_2_scal
 
 /-! ### Section 3: Polynomial Normalization of a Matrix Pencil -/
 
-/-- **Proposition 3.1 (Polynomial normalization of a matrix pencil)**. -/
+/-- **Proposition 3.1 (Exact `Tendsto` sequence form: `U_L (I - tB) V_L → diag(p, 1, ..., 1)`)**. -/
+abbrev proposition_3_1_polynomial_normalization_seq := @GeneralizedSpectralConjecture.proposition_3_1_polynomial_normalization_seq
+
+/-- **Proposition 3.1 (Quantitative `ε`-approximation form)**. -/
 abbrev proposition_3_1_polynomial_normalization := @GeneralizedSpectralConjecture.proposition_3_1_polynomial_normalization
 
-/-- **Lemma 3.2 (Integer unit interpolation on a disk)**. -/
+/-- **Lemma 3.2 (Exact open-unit-disk form: zero-free holomorphic integer series on `Metric.ball 0 1`)**. -/
+abbrev lemma_3_2_integer_unit_interpolation_openUnitDisk := @GeneralizedSpectralConjecture.lemma_3_2_integer_unit_interpolation_openUnitDisk
+
+/-- **Lemma 3.2 (Closed-subdisk `DiskRing r ⊥` corollary)**. -/
 abbrev lemma_3_2_integer_unit_interpolation := @GeneralizedSpectralConjecture.lemma_3_2_integer_unit_interpolation
 
 /-- **Lemma 3.3 (Integer two-entry normalization)**. -/
@@ -89,7 +95,7 @@ abbrev proposition_8_1_order_three_family := @GeneralizedSpectralConjecture.prop
 /-- **Proposition 8.2 (Rank-two trace bound `≤ d + 2 ≤ tr B + 2`)**. -/
 abbrev proposition_8_2_rank_two_trace_bound := @GeneralizedSpectralConjecture.proposition_8_2_rank_two_trace_bound
 
-/-- **Historical 1993 example (`B₀ = !![2, 3; 3, -1]`, optimal order 4)**. -/
+/-- **Historical 1993 example (`B₀ = !![2, 3; 3, -1]`, optimal order 4 with minimality lower bounds)**. -/
 abbrev example_bh1993_optimal_order4 := @GeneralizedSpectralConjecture.example_bh1993_optimal_order4
 
 /-- **Proposition 8.3 (Infinite family of minimum order 4)**. -/
@@ -104,10 +110,13 @@ abbrev example_uniform_family_order31 := @GeneralizedSpectralConjecture.example_
 /-- **Order-31 realization of benchmark `M` via `SL_2(ℤ)` conjugacy**. -/
 abbrev example_M_order31_from_family := @GeneralizedSpectralConjecture.example_M_order31_from_family
 
-/-- **Forward order-33 example (`diag(8, J_2(-1))`)**. -/
+/-- **Forward order-33 example (`diag(8, J_2(-1))`, 102 nnz, exact `revCharPoly` and `charpoly`)**. -/
 abbrev example_forward_diag8_J2_order33 := @GeneralizedSpectralConjecture.example_forward_diag8_J2_order33
 
-/-- **Nonfield order-20 example over `ℤ[√2, 1/2]`**. -/
+/-- **Nonfield order-20 example over `ℤ[√2, 1/2]` (`¬ IsField`, explicit `nonfield_B`, `det P = 2^28`, SSE & lag-3 SE)**. -/
 abbrev example_nonfield_Z_sqrt2_half_order20 := @GeneralizedSpectralConjecture.example_nonfield_Z_sqrt2_half_order20
+
+/-- **Two-hub, two-stage 23-vertex Laurent chain certificate (`adj23`, exact `SL_{23}(ℤ[X])` private-path elimination & Laurent multipliers)**. -/
+abbrev example_laurent_two_hub_two_stage_order23 := @GeneralizedSpectralConjecture.example_laurent_two_hub_two_stage_order23
 
 end GeneralizedSpectralConjecture.PaperStatements

@@ -151,6 +151,7 @@ def build_inventory_dict(root: Path) -> dict:
         total_bytes += len(raw)
         total_lines += lines
     audit_path = root / "tools" / "Audit.lean"
+    stmt_path = root / "tools" / "StatementCheck.lean"
     return {
         "entrypoint": PROJECT_PREFIX,
         "toolchain": TOOLCHAIN,
@@ -159,6 +160,7 @@ def build_inventory_dict(root: Path) -> dict:
         "total_source_bytes": total_bytes,
         "total_source_lines": total_lines,
         "audit_lean_sha256": sha256(audit_path),
+        "statement_check_lean_sha256": sha256(stmt_path),
         "lakefile_toml_sha256": sha256(root / "lakefile.toml"),
         "lake_manifest_sha256": sha256(root / "lake-manifest.json"),
         "sources": entries,
@@ -168,7 +170,7 @@ def build_inventory_dict(root: Path) -> dict:
 def lexical_scan(root: Path) -> dict:
     pattern = re.compile(r"\b(" + "|".join(FORBIDDEN_IDENTIFIERS) + r")\b")
     hits: list[dict] = []
-    files = collect_project_lean_files(root)
+    files = collect_project_lean_files(root) + [root / "tools" / "StatementCheck.lean"]
     for f in files:
         rel = f.relative_to(root).as_posix()
         cleaned = strip_lean_comments_and_strings(f.read_text(encoding="utf-8"))
@@ -206,6 +208,7 @@ def verify_inventory(root: Path) -> dict:
         "total_source_lines": actual["total_source_lines"],
         "inventory_sha256": sha256(inv_path),
         "audit_lean_sha256": actual["audit_lean_sha256"],
+        "statement_check_lean_sha256": actual["statement_check_lean_sha256"],
         "toolchain": TOOLCHAIN,
         "mathlib_revision": MATHLIB_REV,
     }
@@ -278,6 +281,10 @@ def main() -> int:
         receipt["lean_version"] = ver_out.strip()
         if not args.skip_build:
             run_cmd("StrictBuild", ["lake", "--wfail", "build"])
+        run_cmd(
+            "StatementCheck",
+            ["lake", "env", "lean", "-DwarningAsError=true", "tools/StatementCheck.lean"],
+        )
         audit_out = run_cmd(
             "ThreeAxiomAudit",
             ["lake", "env", "lean", "-DwarningAsError=true", "tools/Audit.lean"],

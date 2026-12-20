@@ -12,7 +12,7 @@ Audits every module in the `GeneralizedSpectralConjecture` package:
 1. Verifies exact module inventory (all 18 project modules imported, none missing or extra).
 2. Inspects every declaration owned by any project module: forbids `axiom`, `opaque`, `unsafe`,
    and verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
-3. Explicitly checks all 27 canonical paper declarations in `PaperStatements`.
+3. Explicitly checks all 30 canonical paper declarations in `PaperStatements`.
 -/
 
 open Lean
@@ -52,7 +52,9 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_dense
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_integer
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_2_2_scalar_peeling
+  , `GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization_seq
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization
+  , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing
@@ -71,6 +73,7 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.example_M_order31_from_family
   , `GeneralizedSpectralConjecture.PaperStatements.example_forward_diag8_J2_order33
   , `GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20
+  , `GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23
   ]
 
 def isProjectModule (modName : Name) : Bool :=
@@ -116,9 +119,10 @@ def runAudit : MetaM Unit := do
     | none => pure ()
 
   if !badDecls.isEmpty then
-    throwError "Audit failures:\n{String.intercalate "\n" badDecls.reverse}"
+    throwError "Audit failures:
+{String.intercalate "\n" badDecls.reverse}"
 
-  -- 3. Verify all 27 canonical paper declarations and print their exact axiom sets
+  -- 3. Verify all 30 canonical paper declarations and print their exact axiom sets
   for decl in paperDeclarations do
     let some _ := env.find? decl
       | throwError "Missing PaperStatements declaration: {decl}"

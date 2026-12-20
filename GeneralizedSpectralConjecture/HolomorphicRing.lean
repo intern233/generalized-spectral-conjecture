@@ -1149,27 +1149,31 @@ lemma IsElemDisk.exists_poly_truncation {r : ℝ} {S : Subring ℝ} {l : ℕ}
 noncomputable def diagTargetPoly {S : Subring ℝ} {l : ℕ} (p : S[X]) : Matrix (Fin l) (Fin l) S[X] :=
   Matrix.diagonal fun i : Fin l => if i.val = 0 then p else 1
 
-/-- **Common Truncation Theorem** (Section 3 bridge):
-Given an exact elementary equivalence `U * (I - t B) * V = diag(revCharPoly B, 1, ..., 1)`
-over `DiskRing r S`, for every `δ ∈ [0, r]`, `ε > 0`, and `L₀ : ℕ`, there exist `L ≥ L₀` and
-`U_L, V_L` with `IsElemPoly U_L ∧ IsElemPoly V_L` such that `P = U_L * (I - t B) * V_L` satisfies:
-1. `P.det = revCharPoly B`,
-2. `P ≡ diagTargetPoly (revCharPoly B) (mod t^{L+1})`,
-3. `matWeightedNorm δ (P - diagTargetPoly (revCharPoly B)) < ε`. -/
-theorem truncation_approx_of_elem_disk_equiv {r : ℝ} {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+/-- **Sequence form of polynomial truncation approximation**:
+Given an elementary analytic equivalence `U (I - t B) V = diag(p, 1, ..., 1)` over `DiskRing r S`,
+Taylor truncation yields sequences `U_seq, V_seq : ℕ → M_l(S[t])` of elementary polynomial matrices
+such that for EVERY `L : ℕ`, `P_L = U_seq L * (I - t B) * V_seq L` has `det P_L = p`, agrees with
+`diag(p, 1, ..., 1)` through degree `L`, and satisfies `‖P_L - diag(p, 1, ..., 1)‖_δ → 0` as
+`L → ∞`. -/
+theorem truncation_seq_of_elem_disk_equiv {r : ℝ} {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S)
     {U V : Matrix (Fin l) (Fin l) (DiskRing r S)}
     (hU : IsElemDisk r S U) (hV : IsElemDisk r S V)
     (hUV : U * (((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C).map (polyToDisk r S)) * V =
       (diagTargetPoly (revCharPoly B)).map (polyToDisk r S))
-    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδr : δ ≤ r) {ε : ℝ} (hε : 0 < ε) (L₀ : ℕ) :
-    ∃ L ≥ L₀, ∃ U_L V_L : Matrix (Fin l) (Fin l) S[X],
-      IsElemPoly U_L ∧ IsElemPoly V_L ∧
-      let P : Matrix (Fin l) (Fin l) S[X] :=
-        U_L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_L
-      P.det = revCharPoly B ∧
-      (∀ i j : Fin l, ∀ n ≤ L, (P i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
-      matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε := by
+    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδr : δ ≤ r) :
+    ∃ U_seq V_seq : ℕ → Matrix (Fin l) (Fin l) S[X],
+      (∀ L, IsElemPoly (U_seq L) ∧ IsElemPoly (V_seq L)) ∧
+      (∀ L, (U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L).det =
+        revCharPoly B) ∧
+      (∀ L i j, ∀ n ≤ L,
+        ((U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L) i j).coeff n =
+          (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
+      Filter.Tendsto (fun L =>
+        matWeightedNorm δ
+          (polyMatToRealPS (U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L) -
+            polyMatToRealPS (diagTargetPoly (revCharPoly B))))
+        Filter.atTop (nhds 0) := by
   let M : Matrix (Fin l) (Fin l) S[X] := (1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C
   let Md : Matrix (Fin l) (Fin l) (DiskRing r S) := M.map (polyToDisk r S)
   let H : Matrix (Fin l) (Fin l) S[X] := diagTargetPoly (revCharPoly B)
@@ -1301,14 +1305,13 @@ theorem truncation_approx_of_elem_disk_equiv {r : ℝ} {S : Subring ℝ} {l : �
           ((tendsto_const_nhds (x := matWeightedNorm δ (diskMatToRealPS U * diskMatToRealPS Md))).mul
             (hV_lim δ hδ0 hδr)))
     exact squeeze_zero (fun L => matWeightedNorm_nonneg hδ0 _) hbound htop
-  rcases (Metric.tendsto_atTop.mp hlim) ε hε with ⟨L₁, hL₁⟩
-  let L := max L₀ L₁
-  refine ⟨L, le_max_left _ _, U_seq L, V_seq L, hU_el L, hV_el L, ?_, ?_, ?_⟩
-  · change (U_seq L * M * V_seq L).det = revCharPoly B
+  refine ⟨U_seq, V_seq, fun L => ⟨hU_el L, hV_el L⟩, ?_, ?_, hlim⟩
+  · intro L
+    change (U_seq L * M * V_seq L).det = revCharPoly B
     rw [Matrix.det_mul, Matrix.det_mul, hU_det L, hV_det L]
     have hMdet : M.det = revCharPoly B := rfl
     rw [hMdet, mul_comm _ (revCharPoly B), mul_assoc, ← map_mul, hUV_det0, map_one, mul_one]
-  · intro i j n hn
+  · intro L i j n hn
     have h1 : PowerSeries.coeff n ((((U_seq L * M * V_seq L) i j : S[X]) : PowerSeries S)) =
         PowerSeries.coeff n ((U * Md * V) i j).val := by
       have hmul_mod : ∀ (A₁ B₁ : Matrix (Fin l) (Fin l) S[X]) (A₂ B₂ : Matrix (Fin l) (Fin l) (DiskRing r S)),
@@ -1328,8 +1331,28 @@ theorem truncation_approx_of_elem_disk_equiv {r : ℝ} {S : Subring ℝ} {l : �
       exact hmul_mod (U_seq L * M) (V_seq L) (U * Md) V hUM (hV_mod L) i j n hn
     rw [hUV] at h1
     simpa [Hd, polyToDisk, Polynomial.coeff_coe] using h1
-  · have hlt := hL₁ L (le_max_right _ _)
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (matWeightedNorm_nonneg hδ0 _)] at hlt
-    exact hlt
+
+theorem truncation_approx_of_elem_disk_equiv {r : ℝ} {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S)
+    {U V : Matrix (Fin l) (Fin l) (DiskRing r S)}
+    (hU : IsElemDisk r S U) (hV : IsElemDisk r S V)
+    (hUV : U * (((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C).map (polyToDisk r S)) * V =
+      (diagTargetPoly (revCharPoly B)).map (polyToDisk r S))
+    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδr : δ ≤ r) {ε : ℝ} (hε : 0 < ε) (L₀ : ℕ) :
+    ∃ L ≥ L₀, ∃ U_L V_L : Matrix (Fin l) (Fin l) S[X],
+      IsElemPoly U_L ∧ IsElemPoly V_L ∧
+      let P : Matrix (Fin l) (Fin l) S[X] :=
+        U_L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_L
+      P.det = revCharPoly B ∧
+      (∀ i j : Fin l, ∀ n ≤ L, (P i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
+      matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε := by
+  rcases truncation_seq_of_elem_disk_equiv hl B hU hV hUV hδ0 hδr with
+    ⟨U_seq, V_seq, hUV_el, hdet, hmod, hlim⟩
+  rcases (Metric.tendsto_atTop.mp hlim) ε hε with ⟨L₁, hL₁⟩
+  let L := max L₀ L₁
+  refine ⟨L, le_max_left _ _, U_seq L, V_seq L, (hUV_el L).1, (hUV_el L).2, hdet L, hmod L, ?_⟩
+  have hlt := hL₁ L (le_max_right _ _)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (matWeightedNorm_nonneg hδ0 _)] at hlt
+  exact hlt
 
 end GeneralizedSpectralConjecture

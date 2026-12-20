@@ -2123,33 +2123,33 @@ theorem integer_disk_normalization {l : ℕ} (hl : 1 ≤ l) (B : Matrix (Fin l) 
 
 /-! ### Part 3: Unified Proposition 3.1 (`proposition_3_1_polynomial_normalization`) -/
 
-/-- **Proposition 3.1 (`prop:polynomial-normalization`)**:
-Let `S` be ANY unital subring of `ℝ`, `B ∈ M_l(S)` (`l ≥ 1`) with a simple positive eigenvalue `ρ`
-strictly dominating all other eigenvalues (bounded by `σ ≥ 0`), and let `δ > 0` satisfy
-`δ * σ < 1` (and `δ < 1` when `S = ⊥`). Then for every `ε > 0` and `L₀ : ℕ`, there exist `L ≥ L₀`
-and elementary polynomial matrices `U_L, V_L` (`IsElemPoly U_L ∧ IsElemPoly V_L`) such that
-`P = U_L * (I - t B) * V_L` satisfies:
-1. `P.det = revCharPoly B`,
-2. `P ≡ diag(revCharPoly B, 1, ..., 1) (mod t^{L+1})`,
-3. `matWeightedNorm δ (P - diag(revCharPoly B, 1, ..., 1)) < ε`. -/
-theorem proposition_3_1_polynomial_normalization {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+/-- **Proposition 3.1 (`prop:polynomial-normalization`, exact literal sequence form)**:
+There exist sequences `U_seq, V_seq : ℕ → M_l(S[t])` of elementary polynomial matrices (hence in
+`GL_l(S[t])`) such that, setting `P_L = U_seq L * (I - t B) * V_seq L`, for every `L : ℕ`:
+1. `P_L.det = revCharPoly B`,
+2. `P_L ≡ diag(revCharPoly B, 1, ..., 1) (mod t^{L+1})`,
+3. `lim_{L → ∞} ‖P_L - diag(revCharPoly B, 1, ..., 1)‖_δ = 0`. -/
+theorem proposition_3_1_polynomial_normalization_seq {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ σ δ : ℝ}
     (hσ0 : 0 ≤ σ) (hδ0 : 0 < δ) (hδσ : δ * σ < 1)
     (hδ_int : S = ⊥ → δ < 1)
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
-    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ)
-    {ε : ℝ} (hε : 0 < ε) (L₀ : ℕ) :
-    ∃ L ≥ L₀, ∃ U_L V_L : Matrix (Fin l) (Fin l) S[X],
-      IsElemPoly U_L ∧ IsElemPoly V_L ∧
-      let P : Matrix (Fin l) (Fin l) S[X] :=
-        U_L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_L
-      P.det = revCharPoly B ∧
-      (∀ i j : Fin l, ∀ n ≤ L, (P i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
-      matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε := by
+    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ) :
+    ∃ U_seq V_seq : ℕ → Matrix (Fin l) (Fin l) S[X],
+      (∀ L, IsElemPoly (U_seq L) ∧ IsElemPoly (V_seq L)) ∧
+      (∀ L, (U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L).det =
+        revCharPoly B) ∧
+      (∀ L i j, ∀ n ≤ L,
+        ((U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L) i j).coeff n =
+          (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
+      Filter.Tendsto (fun L =>
+        matWeightedNorm δ
+          (polyMatToRealPS (U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L) -
+            polyMatToRealPS (diagTargetPoly (revCharPoly B))))
+        Filter.atTop (nhds 0) := by
   rcases subring_eq_bot_or_dense S with hbot | hdense
   · subst hbot
     have hδ1 : δ < 1 := hδ_int rfl
-    -- Choose `r` with `δ < r < 1` and `r * σ < 1`.
     have hr_ex : ∃ r : ℝ, δ < r ∧ r < 1 ∧ r * σ < 1 := by
       by_cases hσ_eq0 : σ = 0
       · refine ⟨(δ + 1) / 2, by linarith, by linarith, by rw [hσ_eq0, mul_zero]; exact zero_lt_one⟩
@@ -2167,9 +2167,8 @@ theorem proposition_3_1_polynomial_normalization {S : Subring ℝ} {l : ℕ} (hl
     rcases hr_ex with ⟨r, hδr, hr1, hrσ⟩
     have hr0 : 0 < r := lt_trans hδ0 hδr
     rcases integer_disk_normalization hl B hσ0 hr0 hr1 hrσ hdom hsub with ⟨U, V, hU, hV, hUV⟩
-    exact truncation_approx_of_elem_disk_equiv hl B hU hV hUV (le_of_lt hδ0) (le_of_lt hδr) hε L₀
-  · -- Dense subring case: choose `r > δ` with `r * σ < 1`.
-    have hr_ex : ∃ r : ℝ, δ < r ∧ r * σ < 1 := by
+    exact truncation_seq_of_elem_disk_equiv hl B hU hV hUV (le_of_lt hδ0) (le_of_lt hδr)
+  · have hr_ex : ∃ r : ℝ, δ < r ∧ r * σ < 1 := by
       by_cases hσ_eq0 : σ = 0
       · exact ⟨δ + 1, by linarith, by rw [hσ_eq0, mul_zero]; exact zero_lt_one⟩
       · have hσ_pos : 0 < σ := lt_of_le_of_ne hσ0 (Ne.symm hσ_eq0)
@@ -2184,6 +2183,29 @@ theorem proposition_3_1_polynomial_normalization {S : Subring ℝ} {l : ℕ} (hl
     rcases hr_ex with ⟨r, hδr, hrσ⟩
     have hr0 : 0 < r := lt_trans hδ0 hδr
     rcases dense_disk_normalization hdense hl B hσ0 hr0 hrσ hdom hsub with ⟨U, V, hU, hV, hUV⟩
-    exact truncation_approx_of_elem_disk_equiv hl B hU hV hUV (le_of_lt hδ0) (le_of_lt hδr) hε L₀
+    exact truncation_seq_of_elem_disk_equiv hl B hU hV hUV (le_of_lt hδ0) (le_of_lt hδr)
+
+theorem proposition_3_1_polynomial_normalization {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ σ δ : ℝ}
+    (hσ0 : 0 ≤ σ) (hδ0 : 0 < δ) (hδσ : δ * σ < 1)
+    (hδ_int : S = ⊥ → δ < 1)
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ)
+    {ε : ℝ} (hε : 0 < ε) (L₀ : ℕ) :
+    ∃ L ≥ L₀, ∃ U_L V_L : Matrix (Fin l) (Fin l) S[X],
+      IsElemPoly U_L ∧ IsElemPoly V_L ∧
+      let P : Matrix (Fin l) (Fin l) S[X] :=
+        U_L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_L
+      P.det = revCharPoly B ∧
+      (∀ i j : Fin l, ∀ n ≤ L, (P i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
+      matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε := by
+  rcases proposition_3_1_polynomial_normalization_seq hl B hσ0 hδ0 hδσ hδ_int hdom hsub with
+    ⟨U_seq, V_seq, hUV_el, hdet, hmod, hlim⟩
+  rcases (Metric.tendsto_atTop.mp hlim) ε hε with ⟨L₁, hL₁⟩
+  let L := max L₀ L₁
+  refine ⟨L, le_max_left _ _, U_seq L, V_seq L, (hUV_el L).1, (hUV_el L).2, hdet L, hmod L, ?_⟩
+  have hlt := hL₁ L (le_max_right _ _)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (matWeightedNorm_nonneg (le_of_lt hδ0) _)] at hlt
+  exact hlt
 
 end GeneralizedSpectralConjecture

@@ -3,9 +3,10 @@
   "toolchain": "leanprover/lean4:v4.33.1",
   "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474",
   "module_count": 18,
-  "total_source_bytes": 1671059,
-  "total_source_lines": 28394,
-  "audit_lean_sha256": "b6a76aaa3e994764ddeeb4e2cecfe24adc247f568333912c50a938e0e77a3e9b",
+  "total_source_bytes": 1766164,
+  "total_source_lines": 29968,
+  "audit_lean_sha256": "8c70e3093fdf8792956dd88812a54d6664fa7048e78e2855766c510d20df8267",
+  "statement_check_lean_sha256": "e2522ef7ff27779b8ef777d7960ba9add69312f0821e3953361cbd01e9d49edd",
   "lakefile_toml_sha256": "02c3865310438f4c0392966f7cb26ab2227b178ea0fd440c5a984976756a699d",
   "lake_manifest_sha256": "219ad1b8fc5f80900320df469abaa3795ba62eaea8783dbf208fd39dff096842",
   "sources": [
@@ -38,9 +39,9 @@
     {
       "path": "GeneralizedSpectralConjecture/ConcreteCertificates.lean",
       "module": "GeneralizedSpectralConjecture.ConcreteCertificates",
-      "bytes": 129315,
-      "lines": 1923,
-      "sha256": "69e39e68b1525e875342d8bfbc6143066e6cc3275f1c3cf9c0e98015eedef415",
+      "bytes": 215263,
+      "lines": 3361,
+      "sha256": "16bb4a24157fa57f88f99a61b99ec111eca3d6836ff1de47f79b2250f9fc3ad1",
       "project_imports": [
         "GeneralizedSpectralConjecture.QuadraticDirect"
       ]
@@ -68,9 +69,9 @@
     {
       "path": "GeneralizedSpectralConjecture/Examples.lean",
       "module": "GeneralizedSpectralConjecture.Examples",
-      "bytes": 74904,
-      "lines": 1294,
-      "sha256": "b20dae5a711bf30626eb1549afde83a62138afa59c56a777c2cae01fc41f96cf",
+      "bytes": 76008,
+      "lines": 1308,
+      "sha256": "e4da0a5feeead025815ef55f7f269241f5825e58cbffeaa166eb2d5056a12055",
       "project_imports": [
         "GeneralizedSpectralConjecture.Defs",
         "GeneralizedSpectralConjecture.ShiftEquivAlgebra",
@@ -96,9 +97,9 @@
     {
       "path": "GeneralizedSpectralConjecture/HolomorphicRing.lean",
       "module": "GeneralizedSpectralConjecture.HolomorphicRing",
-      "bytes": 76438,
-      "lines": 1335,
-      "sha256": "6776cc4ce37447804b2d5c00484cf4e61bed7f8f51bef18d6918f55482486e4b",
+      "bytes": 77896,
+      "lines": 1358,
+      "sha256": "ae1220eee8fdff656dae36ca23b0b764eb43f1f8c648d9fc2b5f408e05111243",
       "project_imports": [
         "GeneralizedSpectralConjecture.Defs",
         "GeneralizedSpectralConjecture.WeightedSeries",
@@ -109,9 +110,9 @@
     {
       "path": "GeneralizedSpectralConjecture/IntegerInterpolation.lean",
       "module": "GeneralizedSpectralConjecture.IntegerInterpolation",
-      "bytes": 200830,
-      "lines": 3162,
-      "sha256": "9d269d24713b0e052e1a56d82c81a2f4ef94079fad57cf1280e3b5ffa4e61b76",
+      "bytes": 205170,
+      "lines": 3230,
+      "sha256": "8e5334ee4c948ee03e6301648161e89219f7d5f2291e9e6b5001de07ea304d17",
       "project_imports": [
         "GeneralizedSpectralConjecture.DenseNormalization"
       ]
@@ -119,9 +120,9 @@
     {
       "path": "GeneralizedSpectralConjecture/IntegerNormalization.lean",
       "module": "GeneralizedSpectralConjecture.IntegerNormalization",
-      "bytes": 130380,
-      "lines": 2189,
-      "sha256": "a0511189cbbbe6b4f2ee57a88d57a88ca8d117b9f9448f9edaedd11422025a7e",
+      "bytes": 131704,
+      "lines": 2211,
+      "sha256": "ae58b5daadf81221afdb130307901eac03e616943591c8bad50c9a4953c43d57",
       "project_imports": [
         "GeneralizedSpectralConjecture.IntegerInterpolation"
       ]
@@ -159,9 +160,9 @@
     {
       "path": "GeneralizedSpectralConjecture/PaperStatements.lean",
       "module": "GeneralizedSpectralConjecture.PaperStatements",
-      "bytes": 6046,
-      "lines": 113,
-      "sha256": "6c4c70183874b7ca9a363831274a526c6cef2e48df566580f05260598da97e75",
+      "bytes": 6977,
+      "lines": 122,
+      "sha256": "77fd07c3b2118f39e740bd20298c8819adf2663b1193aef25ec18b5998db7759",
       "project_imports": [
         "GeneralizedSpectralConjecture.Necessity",
         "GeneralizedSpectralConjecture.Examples",

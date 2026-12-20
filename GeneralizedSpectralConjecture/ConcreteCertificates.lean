@@ -824,15 +824,93 @@ private def fwdTPl : Matrix (Fin 3) (Fin 3) (List ℤ) :=
 private lemma hfwd_prod_eq : ∀ i j : Fin 3,
     pEq (pmMul3 (pmMul3 fwdTl (pmMul3 (pmMul3 fwdR1l fwdR2l) fwdEll)) fwdEBl i j) (fwdTPl i j) = true := by decide
 
-set_option maxHeartbeats 400000 in
 /-- **Forward order-33 example (`example_forward_diag8_J2_order33`)**:
 For the non-diagonalizable `3 × 3` integral matrix `B = diag(8, J_2(-1))`, the shared
 destination-suffix expansion of the `4 × 4` delay graph `W_fwd` (column degrees `(8, 8, 8, 9)`)
 produces an explicit primitive `33 × 33` integral matrix strongly shift equivalent over `ℤ` to `B`. -/
+private lemma charpoly_eq_of_revCharPoly_diag8_J2 {N : ℕ} (hN : 3 ≤ N)
+    (A : Matrix (Fin N) (Fin N) ℤ)
+    (hrev : revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2) :
+    A.charpoly = Polynomial.X ^ (N - 3) * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 := by
+  let fC : ℤ →+* ℂ := Int.castRingHom ℂ
+  have hfC_inj : Function.Injective fC := Int.cast_injective
+  apply Polynomial.map_injective fC hfC_inj
+  let AC : Matrix (Fin N) (Fin N) ℂ := A.map fC
+  let lhs : ℂ[X] := A.charpoly.map fC
+  let rhs : ℂ[X] := ((Polynomial.X ^ (N - 3) * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 : ℤ[X])).map fC
+  change lhs = rhs
+  have hdiff_zero : lhs - rhs = 0 := by
+    by_contra hne
+    have hinf : (Set.univ \ {(0 : ℂ)}).Infinite :=
+      Set.infinite_univ.sdiff (Set.finite_singleton 0)
+    have hsub : (Set.univ \ {(0 : ℂ)}) ⊆ ((lhs - rhs).roots.toFinset : Set ℂ) := by
+      intro z hz
+      have hz0 : z ≠ 0 := by simpa using hz
+      simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hne, Polynomial.IsRoot,
+        Polynomial.eval_sub]
+      apply sub_eq_zero.mpr
+      have hlhs : lhs.eval z = AC.charpoly.eval z := by
+        dsimp [lhs, AC]
+        rw [← Matrix.charpoly_map]
+      have hchar_eval : AC.charpoly.eval z =
+          (z • (1 : Matrix (Fin N) (Fin N) ℂ) - AC).det := by
+        rw [Matrix.charpoly, ← Polynomial.coe_evalRingHom, RingHom.map_det]
+        congr 1; ext i j
+        by_cases hij : i = j <;> simp [Matrix.charmatrix, hij, Matrix.diagonal]
+      have hrev_eval : (revCharPoly AC).eval z⁻¹ =
+          ((1 : Matrix (Fin N) (Fin N) ℂ) - z⁻¹ • AC).det := by
+        rw [revCharPoly, ← Polynomial.coe_evalRingHom, RingHom.map_det]
+        congr 1; ext i j
+        by_cases hij : i = j <;> (simp [hij]; ring)
+      have hmat_scale : z • (1 : Matrix (Fin N) (Fin N) ℂ) - AC =
+          z • ((1 : Matrix (Fin N) (Fin N) ℂ) - z⁻¹ • AC) := by
+        ext i j
+        simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+        rw [mul_sub, ← mul_assoc, mul_inv_cancel₀ hz0, one_mul]
+      have hrevC : revCharPoly AC = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 := by
+        have h1 : revCharPoly AC = (revCharPoly A).map fC := (revCharPoly_map fC A).symm
+        rw [h1, hrev]
+        simp
+      have hlhs_val : lhs.eval z = z ^ N * ((1 - 8 * z⁻¹) * (1 + z⁻¹) ^ 2) := by
+        rw [hlhs, hchar_eval, hmat_scale, Matrix.det_smul, Fintype.card_fin, ← hrev_eval, hrevC]
+        simp
+      have hrhs_val : rhs.eval z = z ^ (N - 3) * (z - 8) * (z + 1) ^ 2 := by
+        dsimp [rhs]
+        simp
+      rw [hlhs_val, hrhs_val]
+      have hpow : z ^ N = z ^ (N - 3) * z ^ 3 := by rw [← pow_add, Nat.sub_add_cancel hN]
+      rw [hpow]
+      field_simp [hz0]
+    exact hinf (((lhs - rhs).roots.toFinset.finite_toSet).subset hsub)
+  exact sub_eq_zero.mp hdiff_zero
+
+private def fwdListMat : Fin 4 → Fin 4 → List ℤ
+  | 0, 0 => fwdH00 | 0, 1 => fwdH01 | 0, 2 => fwdH02 | 0, 3 => fwdE0
+  | 1, 0 => fwdH10 | 1, 1 => fwdH11 | 1, 2 => fwdH12 | 1, 3 => fwdE1
+  | 2, 0 => fwdH20 | 2, 1 => fwdH21 | 2, 2 => fwdH22 | 2, 3 => fwdE2
+  | 3, 0 => [0, 1] | 3, 1 => [0, 1] | 3, 2 => [0, 1] | 3, 3 => [0, 2, 1]
+
+private def fwdDeg (v : Fin 4) : ℕ :=
+  match v with | 0 => 8 | 1 => 8 | 2 => 8 | 3 => 9
+
+private lemma fwd_nnz_poly_count :
+    (∑ u : Fin 4, ∑ v : Fin 4,
+      ((Finset.range (fwdDeg v)).filter fun k => (fwdListMat u v).getD (k + 1) 0 ≠ 0).card) = 73 := by
+  decide
+
+private lemma W_fwd_eq_mkPoly (u v : Fin 4) : W_fwd u v = mkPoly (fwdListMat u v) := by
+  fin_cases u <;> fin_cases v <;>
+    first | (simp [W_fwd, fwdListMat, mkPoly]; done) | (simp [W_fwd, fwdListMat, mkPoly]; ring)
+
+set_option maxHeartbeats 600000 in
 theorem example_forward_diag8_J2_order33 :
     let B : Matrix (Fin 3) (Fin 3) ℤ := !![8, 0, 0; 0, -1, 1; 0, 0, -1]
     ∃ A : Matrix (Fin 33) (Fin 33) ℤ,
-      IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B := by
+      IsPrimitiveInt A ∧
+      (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 ∧
+      revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 ∧
+      A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 ∧
+      StrongShiftEquivalent A B ∧ ShiftEquivalent A B := by
   intro B
   have hW_nn : ∀ i j n, 0 ≤ (W_fwd i j).coeff n := by
     intro i j n
@@ -1108,7 +1186,156 @@ theorem example_forward_diag8_J2_order33 :
   have hprim_A : IsPrimitiveInt A := isPrimitiveInt_reindex (finCongr hord) hprim_W
   have hSSE_A : StrongShiftEquivalent A B :=
     (StrongShiftEquivalent.of_equiv (finCongr hord) (expandMat W_fwd)).symm.trans hSSE_W
-  exact ⟨A, hprim_A, hSSE_A, hSSE_A.toShiftEquivalent⟩
+  have hSE_A : ShiftEquivalent A B := hSSE_A.toShiftEquivalent
+  have hrev_B : revCharPoly B = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 := by
+    have hup : ((1 : Matrix (Fin 3) (Fin 3) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C).IsUpperTriangular := by
+      intro i j hij
+      fin_cases i <;> fin_cases j <;> simp_all [B]
+    unfold revCharPoly
+    rw [Matrix.det_of_isUpperTriangular hup, Fin.prod_univ_three]
+    simp [B]
+    ring
+  have hrev_A : revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 := by
+    rw [shiftEquivalent_revCharPoly_eq_int hSE_A, hrev_B]
+  have hchar_A : A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 := by
+    simpa using charpoly_eq_of_revCharPoly_diag8_J2 (by omega) A hrev_A
+  -- Exact count of nonzero entries: 29 deterministic suffix edges + 73 polynomial term edges = 102!
+  have hnnz_A : (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 := by
+    let e : ExpandVert W_fwd ≃ Fin 33 := (expandEquiv W_fwd).trans (finCongr hord)
+    have hA_eq : ∀ p : Fin 33 × Fin 33, A p.1 p.2 = expandMatSigma W_fwd (e.symm p.1) (e.symm p.2) := by
+      intro p; rfl
+    have hbij : (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card =
+        (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+          expandMatSigma W_fwd q.1 q.2 ≠ 0).card := by
+      refine Finset.card_bij (fun p _ => (e.symm p.1, e.symm p.2)) ?_ ?_ ?_
+      · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢; rwa [← hA_eq]
+      · intro p1 _ p2 _ h
+        exact Prod.ext (e.symm.injective (congrArg Prod.fst h)) (e.symm.injective (congrArg Prod.snd h))
+      · intro q hq; refine ⟨(e q.1, e q.2), ?_, by simp⟩
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+        rw [hA_eq (e q.1, e q.2)]; simpa using hq
+    rw [hbij]
+    have hsplit : (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+          expandMatSigma W_fwd q.1 q.2 ≠ 0).card =
+        (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+          q.1.2.val = 0 ∧ expandMatSigma W_fwd q.1 q.2 ≠ 0).card +
+        (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+          q.1.2.val ≠ 0 ∧ expandMatSigma W_fwd q.1 q.2 ≠ 0).card := by
+      rw [← Finset.card_union_of_disjoint]
+      · congr 1; ext q; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨fun h => by by_cases h0 : q.1.2.val = 0; exact Or.inl ⟨h0, h⟩; exact Or.inr ⟨h0, h⟩,
+          fun h => h.elim (fun h1 => h1.2) (fun h2 => h2.2)⟩
+      · rw [Finset.disjoint_left]; intro q h1 h2
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+        exact h2.1 h1.1
+    rw [hsplit]
+    have hdeg_eq : ∀ v : Fin 4, inDeg W_fwd v = fwdDeg v := fun v => by
+      fin_cases v <;> simp [fwdDeg, hin0, hin1, hin2, hin3]
+    -- Part 1: hub/stage source edges (`q.1.2.val = 0`), count = 73.
+    have hpart1 : (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+          q.1.2.val = 0 ∧ expandMatSigma W_fwd q.1 q.2 ≠ 0).card = 73 := by
+      rw [← fwd_nnz_poly_count]
+      have hbi : (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+            q.1.2.val = 0 ∧ expandMatSigma W_fwd q.1 q.2 ≠ 0).card =
+          ∑ u : Fin 4, ∑ v : Fin 4,
+            ((Finset.range (fwdDeg v)).filter fun k => (fwdListMat u v).getD (k + 1) 0 ≠ 0).card := by
+        simp_rw [← Finset.card_sigma]
+        refine Finset.card_bij
+          (fun q _ => (⟨q.1.1, ⟨q.2.1, q.2.2.val⟩⟩ : Σ _ : Fin 4, Σ _ : Fin 4, ℕ)) ?_ ?_ ?_
+        · intro q hq
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+          simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, Finset.mem_range, true_and]
+          refine ⟨by rw [← hdeg_eq q.2.1]; exact q.2.2.isLt, ?_⟩
+          have hval : expandMatSigma W_fwd q.1 q.2 = (W_fwd q.1.1 q.2.1).coeff (q.2.2.val + 1) := by
+            simp [expandMatSigma, hq.1]
+          rw [hval, W_fwd_eq_mkPoly, coeff_mkPoly] at hq
+          exact hq.2
+        · rintro ⟨⟨u1, k1⟩, ⟨v1, m1⟩⟩ hq1 ⟨⟨u2, k2⟩, ⟨v2, m2⟩⟩ hq2 heq
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq1 hq2
+          have h1 : u1 = u2 := congrArg Sigma.fst heq
+          subst h1
+          have hsnd : (⟨v1, m1.val⟩ : Σ _ : Fin 4, ℕ) = ⟨v2, m2.val⟩ :=
+            eq_of_heq (Sigma.ext_iff.mp heq).2
+          have h2 : v1 = v2 := congrArg Sigma.fst hsnd
+          subst h2
+          have h2v : m1.val = m2.val := eq_of_heq (Sigma.ext_iff.mp hsnd).2
+          have hk : k1 = k2 := Fin.ext (hq1.1.trans hq2.1.symm)
+          have hm : m1 = m2 := Fin.ext h2v
+          subst hk; subst hm; rfl
+        · rintro ⟨u, v, k⟩ ht
+          simp only [Finset.mem_sigma, Finset.mem_univ, Finset.mem_filter, Finset.mem_range, true_and] at ht
+          have hlt_u : 0 < inDeg W_fwd u := by
+            rw [hdeg_eq u]; fin_cases u <;> simp [fwdDeg]
+          have hlt_v : k < inDeg W_fwd v := by rw [hdeg_eq v]; exact ht.1
+          refine ⟨(⟨u, ⟨0, hlt_u⟩⟩, ⟨v, ⟨k, hlt_v⟩⟩), ?_, rfl⟩
+          rw [Finset.mem_filter]
+          refine ⟨Finset.mem_univ _, rfl, ?_⟩
+          simp only [expandMatSigma, Matrix.of_apply, ↓reduceIte]
+          rw [W_fwd_eq_mkPoly, coeff_mkPoly]
+          exact ht.2
+      exact hbi
+    -- Part 2: deterministic suffix edges (`q.1.2.val ≠ 0`), count = (8-1)+(8-1)+(8-1)+(9-1) = 29.
+    have hpart2 : (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+          q.1.2.val ≠ 0 ∧ expandMatSigma W_fwd q.1 q.2 ≠ 0).card = 29 := by
+      have hbi : (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
+            q.1.2.val ≠ 0 ∧ expandMatSigma W_fwd q.1 q.2 ≠ 0).card =
+          (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val ≠ 0).card := by
+        refine Finset.card_bij (fun q _ => q.1) ?_ ?_ ?_
+        · intro q hq; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢; exact hq.1
+        · rintro ⟨⟨u1, k1⟩, ⟨v1, m1⟩⟩ hq1 ⟨⟨u2, k2⟩, ⟨v2, m2⟩⟩ hq2 heq
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq1 hq2
+          have hc1 : u1 = v1 ∧ m1.val + 1 = k1.val := by
+            by_contra hc
+            have : expandMatSigma W_fwd ⟨u1, k1⟩ ⟨v1, m1⟩ = 0 := by simp [expandMatSigma, hq1.1, hc]
+            exact hq1.2 this
+          have hc2 : u2 = v2 ∧ m2.val + 1 = k2.val := by
+            by_contra hc
+            have : expandMatSigma W_fwd ⟨u2, k2⟩ ⟨v2, m2⟩ = 0 := by simp [expandMatSigma, hq2.1, hc]
+            exact hq2.2 this
+          have hu : u1 = u2 := congrArg Sigma.fst heq
+          subst hu
+          have hk : k1 = k2 := eq_of_heq (Sigma.ext_iff.mp heq).2
+          subst hk
+          have hv : v1 = v2 := hc1.1.symm.trans hc2.1
+          subst hv
+          have hm : m1 = m2 := Fin.ext (by omega)
+          subst hm; rfl
+        · intro x hx
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+          let y : ExpandVert W_fwd := ⟨x.1, ⟨x.2.val - 1, by omega⟩⟩
+          refine ⟨(x, y), ?_, rfl⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          refine ⟨hx, ?_⟩
+          have hy : x.1 = y.1 ∧ y.2.val + 1 = x.2.val := ⟨rfl, by dsimp [y]; omega⟩
+          simp only [expandMatSigma, Matrix.of_apply, if_neg hx, if_pos hy]
+          exact one_ne_zero
+      rw [hbi]
+      have htot : (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val ≠ 0).card +
+          (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val = 0).card = 33 := by
+        rw [← Finset.card_union_of_disjoint]
+        · have huniv : (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val ≠ 0) ∪
+              (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val = 0) = Finset.univ := by
+            ext x; by_cases hx : x.2.val = 0 <;> simp [hx]
+          rw [huniv, Finset.card_univ]; exact hord
+        · rw [Finset.disjoint_left]; intro x h1 h2
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2; exact h1 h2
+      have h0card : (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val = 0).card = 4 := by
+        have hbi0 : (Finset.univ.filter fun x : ExpandVert W_fwd => x.2.val = 0).card =
+            (Finset.univ : Finset (Fin 4)).card := by
+          refine Finset.card_bij (fun x _ => x.1) ?_ ?_ ?_
+          · intro x _; exact Finset.mem_univ _
+          · rintro ⟨u1, k1⟩ hx1 ⟨u2, k2⟩ hx2 h
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx1 hx2
+            dsimp only at h; subst h
+            have hk : k1 = k2 := Fin.ext (hx1.trans hx2.symm)
+            subst hk; rfl
+          · intro u _
+            have hpos : 0 < inDeg W_fwd u := by rw [hdeg_eq u]; fin_cases u <;> simp [fwdDeg]
+            exact ⟨⟨u, ⟨0, hpos⟩⟩, by simp, rfl⟩
+        rw [hbi0, Finset.card_univ, Fintype.card_fin]
+      omega
+    omega
+  exact ⟨A, hprim_A, hnnz_A, hrev_A, hchar_A, hSSE_A, hSE_A⟩
 
 /-! ### Part 3: Nonfield Order-20 Example Over `ℤ[√2, 1/2]` -/
 
@@ -1723,22 +1950,605 @@ private lemma hSz_block :
         convert this using 2; exact Fin.ext (by dsimp; omega)
       rw [hsi, hsj]; rfl
 
+private def rows_L276 : List (List ZSqrt2) := [
+  [⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨552, 0⟩, ⟨-1656, 0⟩, ⟨552, 1104⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨0, -552⟩, ⟨276, 2208⟩, ⟨-3312, -828⟩, ⟨-276, -552⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨552, 0⟩, ⟨-2208, -552⟩, ⟨2208, 1932⟩, ⟨552, 552⟩, ⟨1104, -1104⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨552, 0⟩, ⟨-2208, -552⟩, ⟨2208, 1932⟩, ⟨828, 552⟩, ⟨552, -552⟩, ⟨-1794, -1311⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨0, -552⟩, ⟨552, 2208⟩, ⟨-3312, -1380⟩, ⟨-552, -552⟩, ⟨828, -552⟩, ⟨2070, 1380⟩, ⟨-360, -348⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨1104, 0⟩, ⟨-3864, -552⟩, ⟨2760, 2898⟩, ⟨828, 552⟩, ⟨1656, -1104⟩, ⟨-3174, -2415⟩, ⟨756, 372⟩, ⟨-138, -276⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨276, 0⟩, ⟨-552, 0⟩, ⟨276, 552⟩, ⟨276, 0⟩, ⟨-552, 276⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-966, -552⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨0, -552⟩, ⟨552, 2208⟩, ⟨-3312, -828⟩, ⟨-552, -552⟩, ⟨1104, -552⟩, ⟨552, 276⟩, 0, 0, 0, ⟨-1104, -828⟩, ⟨504, -120⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0, 0],
+  [⟨-552, 0⟩, ⟨2208, 276⟩, ⟨-1104, -1656⟩, ⟨-552, -276⟩, ⟨-552, 552⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-1104, -552⟩, ⟨1176, -648⟩, ⟨644, 0⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, 0],
+  [⟨276, 0⟩, ⟨-552, 0⟩, ⟨276, 552⟩, ⟨276, 0⟩, ⟨-552, 276⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-690, -552⟩, ⟨-516, 504⟩, ⟨0, 276⟩, 0, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0],
+  [0, 0, ⟨276, 0⟩, 0, 0, 0, 0, 0, 0, ⟨552, 0⟩, ⟨-1920, 1272⟩, ⟨-920, 276⟩, ⟨552, 0⟩, ⟨0, -552⟩, ⟨276, 0⟩, 0, 0, 0, 0, 0],
+  [⟨276, 0⟩, ⟨-552, 0⟩, ⟨276, 552⟩, ⟨276, 0⟩, ⟨-552, 276⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-690, -552⟩, ⟨-516, 504⟩, ⟨0, 276⟩, 0, 0, 0, ⟨276, 0⟩, 0, 0, 0, 0],
+  [⟨-552, 0⟩, ⟨2208, 276⟩, ⟨-1104, -1656⟩, ⟨-552, -276⟩, ⟨-552, 552⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-1104, -552⟩, ⟨840, -384⟩, ⟨460, 0⟩, ⟨-276, 0⟩, ⟨0, 276⟩, ⟨-276, 0⟩, ⟨0, -276⟩, ⟨276, 0⟩, 0, 0, 0],
+  [⟨276, 0⟩, ⟨-552, 0⟩, ⟨276, 552⟩, ⟨276, 0⟩, ⟨-552, 276⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-690, -552⟩, ⟨-516, 504⟩, ⟨0, 276⟩, 0, 0, 0, 0, 0, ⟨276, 0⟩, 0, 0],
+  [⟨-552, 0⟩, ⟨2208, 276⟩, ⟨-1104, -1656⟩, ⟨-552, -276⟩, ⟨-552, 552⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-1104, -552⟩, ⟨840, -384⟩, ⟨460, 0⟩, ⟨-276, 0⟩, ⟨0, 276⟩, 0, ⟨0, 276⟩, 0, 0, ⟨276, 0⟩, 0],
+  [⟨-552, 0⟩, ⟨2208, 276⟩, ⟨-1104, -1656⟩, ⟨-552, -276⟩, ⟨-552, 552⟩, ⟨276, 276⟩, 0, 0, 0, ⟨-1104, -552⟩, ⟨840, -384⟩, ⟨460, 0⟩, ⟨-276, 0⟩, ⟨0, 276⟩, 0, ⟨0, 276⟩, ⟨-276, 0⟩, 0, 0, ⟨276, 0⟩]
+]
+private def rows_U138 : List (List ZSqrt2) := [
+  [⟨138, 0⟩, ⟨552, 0⟩, ⟨276, -276⟩, ⟨138, -276⟩, ⟨828, 0⟩, ⟨552, -276⟩, ⟨138, -552⟩, ⟨1104, 0⟩, ⟨1380, -276⟩, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨-138, 0⟩, 0],
+  [0, ⟨138, 0⟩, ⟨276, 0⟩, ⟨276, 0⟩, ⟨138, 276⟩, ⟨552, 552⟩, ⟨1104, 0⟩, ⟨1794, 552⟩, ⟨828, 1656⟩, ⟨-552, 0⟩, ⟨-828, 0⟩, ⟨0, -552⟩, ⟨0, -1104⟩, ⟨-138, 0⟩, 0, ⟨-138, 0⟩, 0, 0, 0, 0],
+  [0, 0, ⟨0, 138⟩, ⟨0, 276⟩, ⟨0, 276⟩, ⟨552, 138⟩, ⟨1104, 552⟩, ⟨0, 1104⟩, ⟨1104, 1794⟩, ⟨-552, 0⟩, ⟨0, -552⟩, ⟨0, -828⟩, ⟨-1104, 0⟩, 0, ⟨0, -138⟩, 0, ⟨0, -138⟩, 0, 0, 0],
+  [0, 0, 0, ⟨-552, 0⟩, ⟨-2208, 1104⟩, ⟨1104, 1104⟩, ⟨552, -4416⟩, ⟨1104, 2208⟩, ⟨-12144, 3312⟩, ⟨-2208, 2208⟩, ⟨-552, 1104⟩, ⟨6624, -1656⟩, ⟨2208, -2208⟩, ⟨-828, 0⟩, ⟨1104, 276⟩, ⟨-828, 0⟩, ⟨1104, 276⟩, 0, ⟨276, 0⟩, ⟨138, 0⟩],
+  [0, 0, 0, 0, ⟨-552, 0⟩, ⟨3312, 2760⟩, ⟨-3312, -2208⟩, ⟨6072, 4416⟩, ⟨-2208, -1656⟩, ⟨552, 552⟩, ⟨1380, 0⟩, ⟨3864, 2208⟩, ⟨-2208, 0⟩, ⟨-690, -552⟩, ⟨1380, 828⟩, ⟨-690, -552⟩, ⟨1380, 828⟩, ⟨-138, 0⟩, ⟨276, 276⟩, ⟨138, 276⟩],
+  [0, 0, 0, 0, 0, ⟨2208, -1104⟩, ⟨5520, -4416⟩, ⟨1104, 0⟩, ⟨-13248, 8832⟩, ⟨-2208, 2760⟩, ⟨-7728, 7176⟩, ⟨4968, -1104⟩, ⟨17664, -9936⟩, ⟨-1104, 828⟩, ⟨-276, 552⟩, ⟨-1104, 828⟩, ⟨-276, 552⟩, ⟨552, -552⟩, ⟨828, -552⟩, ⟨1380, -828⟩],
+  [0, 0, 0, 0, 0, 0, ⟨552, -1380⟩, ⟨552, -1380⟩, ⟨-3864, 1104⟩, ⟨10764, 8004⟩, ⟨13524, 13248⟩, ⟨19044, 13662⟩, ⟨31464, 16008⟩, ⟨1242, 1242⟩, ⟨1518, 1449⟩, ⟨1242, 1242⟩, ⟨1518, 1449⟩, ⟨-1242, -1242⟩, ⟨138, -207⟩, ⟨1518, 621⟩],
+  [0, 0, 0, 0, 0, 0, 0, ⟨-1104, -1104⟩, ⟨1056, 432⟩, ⟨22632, 15456⟩, ⟨32556, 23016⟩, ⟨37488, 27480⟩, ⟨54912, 39024⟩, ⟨3234, 2220⟩, ⟨3288, 2424⟩, ⟨3234, 2220⟩, ⟨3288, 2424⟩, ⟨-2958, -2082⟩, ⟨-66, -96⟩, ⟨2442, 1758⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, ⟨-384, 144⟩, ⟨10764, 7728⟩, ⟨15222, 11628⟩, ⟨18936, 13392⟩, ⟨27504, 17976⟩, ⟨1377, 1062⟩, ⟨1740, 1314⟩, ⟨1377, 1062⟩, ⟨1740, 1314⟩, ⟨-1377, -993⟩, ⟨93, 60⟩, ⟨1113, 747⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨552, 0⟩, ⟨1656, 0⟩, ⟨0, 552⟩, ⟨0, 2208⟩, ⟨138, 0⟩, 0, ⟨138, 0⟩, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨3036, 1932⟩, ⟨-552, -276⟩, ⟨5520, 4416⟩, ⟨207, 138⟩, ⟨-276, -138⟩, ⟨207, 138⟩, ⟨-276, -138⟩, ⟨276, 138⟩, ⟨138, 0⟩, ⟨-138, -138⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨216, -288⟩, ⟨384, -144⟩, ⟨18, -24⟩, ⟨108, -144⟩, ⟨18, -24⟩, ⟨108, -144⟩, ⟨168, 144⟩, ⟨-252, 60⟩, ⟨-144, -84⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨184, 0⟩, ⟨0, 92⟩, 0, ⟨0, 92⟩, 0, ⟨-644, 0⟩, ⟨0, 184⟩, ⟨138, 322⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨138, 0⟩, 0, 0, 0, ⟨0, -276⟩, ⟨276, 0⟩, ⟨276, 0⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨0, -138⟩, ⟨0, -276⟩, ⟨0, -138⟩, ⟨1104, 0⟩, 0, ⟨-276, -552⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨138, 0⟩, 0, ⟨0, -276⟩, ⟨276, 0⟩, ⟨276, 0⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨0, -138⟩, 0, ⟨0, 276⟩, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨0, -276⟩, ⟨276, 0⟩, ⟨276, 0⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨0, -276⟩, ⟨276, 0⟩],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ⟨276, 0⟩]
+]
+-- perm = [7, 8, 9, 3, 6, 4, 1, 2, 0, 12, 10, 5, 11, 16, 13, 18, 17, 14, 15, 19]
+-- transps = [(0, 7), (1, 8), (2, 9), (4, 6), (5, 6), (6, 8), (7, 9), (8, 9), (9, 12), (11, 12), (13, 16), (14, 16), (15, 18), (16, 17)]
+
+private def L276z : Matrix (Fin 20) (Fin 20) ZSqrt2 := matOfZ rows_L276
+private def U138z : Matrix (Fin 20) (Fin 20) ZSqrt2 := matOfZ rows_U138
+
+private def permNonfield : Equiv.Perm (Fin 20) :=
+  Equiv.swap (0 : Fin 20) 7 * Equiv.swap 1 8 * Equiv.swap 2 9 *
+  Equiv.swap 4 6 * Equiv.swap 5 6 * Equiv.swap 6 8 * Equiv.swap 7 9 *
+  Equiv.swap 8 9 * Equiv.swap 9 12 * Equiv.swap 11 12 * Equiv.swap 13 16 *
+  Equiv.swap 14 16 * Equiv.swap 15 18 * Equiv.swap 16 17
+
+private lemma permNonfield_sign : Equiv.Perm.sign permNonfield = 1 := by
+  dsimp [permNonfield]
+  simp only [map_mul, Equiv.Perm.sign_swap (by decide : (0 : Fin 20) ≠ 7),
+    Equiv.Perm.sign_swap (by decide : (1 : Fin 20) ≠ 8),
+    Equiv.Perm.sign_swap (by decide : (2 : Fin 20) ≠ 9),
+    Equiv.Perm.sign_swap (by decide : (4 : Fin 20) ≠ 6),
+    Equiv.Perm.sign_swap (by decide : (5 : Fin 20) ≠ 6),
+    Equiv.Perm.sign_swap (by decide : (6 : Fin 20) ≠ 8),
+    Equiv.Perm.sign_swap (by decide : (7 : Fin 20) ≠ 9),
+    Equiv.Perm.sign_swap (by decide : (8 : Fin 20) ≠ 9),
+    Equiv.Perm.sign_swap (by decide : (9 : Fin 20) ≠ 12),
+    Equiv.Perm.sign_swap (by decide : (11 : Fin 20) ≠ 12),
+    Equiv.Perm.sign_swap (by decide : (13 : Fin 20) ≠ 16),
+    Equiv.Perm.sign_swap (by decide : (14 : Fin 20) ≠ 16),
+    Equiv.Perm.sign_swap (by decide : (15 : Fin 20) ≠ 18),
+    Equiv.Perm.sign_swap (by decide : (16 : Fin 20) ≠ 17)]
+  decide
+
+private def PzPerm : Matrix (Fin 20) (Fin 20) ZSqrt2 :=
+  fun i j => Pz (permNonfield i) j
+
+private lemma hPLU_eq : L276z * U138z = matScaleZ ⟨38088, 0⟩ PzPerm := by
+  rw [← matMulZ_eq]; exact matEqZ_true (by decide)
+
+private lemma hL276_lower : L276z.IsLowerTriangular := by
+  intro i j hij
+  have hlt : i.val < j.val := hij
+  have hbool : ((List.finRange 20).all fun a => (List.finRange 20).all fun b =>
+      if a.val < b.val then decide (L276z a b = 0) else true) = true := by decide
+  rw [List.all_eq_true] at hbool
+  have ha := hbool i (List.mem_finRange i)
+  rw [List.all_eq_true] at ha
+  have hb := ha j (List.mem_finRange j)
+  rw [if_pos hlt] at hb
+  exact of_decide_eq_true hb
+
+private lemma hU138_upper : U138z.IsUpperTriangular := by
+  intro i j hij
+  have hlt : j.val < i.val := hij
+  have hbool : ((List.finRange 20).all fun a => (List.finRange 20).all fun b =>
+      if b.val < a.val then decide (U138z a b = 0) else true) = true := by decide
+  rw [List.all_eq_true] at hbool
+  have ha := hbool i (List.mem_finRange i)
+  rw [List.all_eq_true] at ha
+  have hb := ha j (List.mem_finRange j)
+  rw [if_pos hlt] at hb
+  exact of_decide_eq_true hb
+
+private lemma hL276_diag : ∀ i : Fin 20, L276z i i = ⟨276, 0⟩ := fun i => by
+  have hbool : ((List.finRange 20).all fun a => decide (L276z a a = ⟨276, 0⟩)) = true := by decide
+  rw [List.all_eq_true] at hbool
+  exact of_decide_eq_true (hbool i (List.mem_finRange i))
+
+private lemma hU138_diag_prod : (∏ i : Fin 20, U138z i i) = ⟨(138 : ℤ) ^ 20 * (2 : ℤ) ^ 28, 0⟩ := by
+  decide
+
+/-- The dense real subring `ℤ[√2, 1/2]` is NOT a field (`3` has no inverse in `ℤ[√2, 1/2]`). -/
+theorem subringZSqrt2Half_not_isField : ¬ IsField subringZSqrt2Half := by
+  -- Every element of `ℤ[√2, 1/2]` has the dyadic form `(a + b √2) / 2^k`.
+  let S₀ : Subring ℝ :=
+    { carrier := {x : ℝ | ∃ (a b : ℤ) (k : ℕ), x = ((a : ℝ) + (b : ℝ) * Real.sqrt 2) / (2 : ℝ) ^ k}
+      mul_mem' := by
+        rintro x y ⟨a1, b1, k1, rfl⟩ ⟨a2, b2, k2, rfl⟩
+        refine ⟨a1 * a2 + 2 * b1 * b2, a1 * b2 + b1 * a2, k1 + k2, ?_⟩
+        have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+        push_cast
+        rw [div_mul_div_comm, ← pow_add]
+        congr 1
+        linear_combination (b1 : ℝ) * (b2 : ℝ) * hsq
+      one_mem' := ⟨1, 0, 0, by norm_num⟩
+      add_mem' := by
+        rintro x y ⟨a1, b1, k1, rfl⟩ ⟨a2, b2, k2, rfl⟩
+        refine ⟨a1 * 2 ^ k2 + a2 * 2 ^ k1, b1 * 2 ^ k2 + b2 * 2 ^ k1, k1 + k2, ?_⟩
+        push_cast
+        have h1 : (2 : ℝ) ^ k1 ≠ 0 := pow_ne_zero k1 (by norm_num)
+        have h2 : (2 : ℝ) ^ k2 ≠ 0 := pow_ne_zero k2 (by norm_num)
+        rw [pow_add]
+        field_simp [h1, h2]
+        ring
+      zero_mem' := ⟨0, 0, 0, by norm_num⟩
+      neg_mem' := by
+        rintro x ⟨a, b, k, rfl⟩
+        refine ⟨-a, -b, k, ?_⟩
+        push_cast; ring }
+  have hle : subringZSqrt2Half ≤ S₀ := by
+    rw [subringZSqrt2Half, Subring.closure_le]
+    intro x hx
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    rcases hx with rfl | rfl
+    · exact ⟨0, 1, 0, by norm_num⟩
+    · exact ⟨1, 0, 1, by norm_num⟩
+  intro hf
+  have h3_ne : (3 : subringZSqrt2Half) ≠ 0 := by
+    intro h
+    have hval := congrArg (fun x : subringZSqrt2Half => (x : ℝ)) h
+    norm_num at hval
+  rcases hf.mul_inv_cancel h3_ne with ⟨y, hy⟩
+  rcases hle y.2 with ⟨a, b, k, hy_eq⟩
+  have hval : (3 : ℝ) * (y : ℝ) = 1 := by
+    have := congrArg (fun x : subringZSqrt2Half => (x : ℝ)) hy
+    have h3R : ((3 : subringZSqrt2Half) : ℝ) = 3 := rfl
+    simp only [Subring.coe_mul, Subring.coe_one, h3R] at this
+    exact this
+  rw [hy_eq] at hval
+  have h2k : (2 : ℝ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
+  have hlin : (3 * a : ℝ) + (3 * b : ℝ) * Real.sqrt 2 = (2 : ℝ) ^ k := by
+    have h1 : (3 : ℝ) * ((a : ℝ) + (b : ℝ) * Real.sqrt 2) = (2 : ℝ) ^ k := by
+      field_simp [h2k] at hval; linarith
+    linarith
+  have hb0 : b = 0 := by
+    by_contra hbne
+    have h3bne : (3 * (b : ℝ)) ≠ 0 := by
+      have : (3 * b : ℤ) ≠ 0 := by omega
+      exact_mod_cast this
+    have hrat : Real.sqrt 2 = ((((2 : ℤ) ^ k - 3 * a : ℤ) : ℚ) / ((3 * b : ℤ) : ℚ) : ℚ) := by
+      push_cast
+      field_simp [h3bne]
+      linarith
+    exact irrational_sqrt_two ⟨(((2 : ℤ) ^ k - 3 * a : ℤ) : ℚ) / ((3 * b : ℤ) : ℚ), hrat.symm⟩
+  subst hb0
+  have ha_eq : (3 * a : ℤ) = (2 : ℤ) ^ k := by
+    have h1 : ((3 * a : ℤ) : ℝ) = (((2 : ℤ) ^ k : ℤ) : ℝ) := by
+      push_cast
+      simp only [Int.cast_zero, mul_zero, zero_mul, add_zero] at hlin
+      exact hlin
+    exact_mod_cast h1
+  have h3_dvd : (3 : ℤ) ∣ (2 : ℤ) ^ k := ⟨a, ha_eq.symm⟩
+  have h3_dvd_nat : (3 : ℕ) ∣ 2 ^ k := by
+    have : ((3 : ℕ) : ℤ) ∣ ((2 ^ k : ℕ) : ℤ) := by simpa using h3_dvd
+    exact Int.ofNat_dvd.mp this
+  have h3_dvd_2 : (3 : ℕ) ∣ 2 := (Nat.prime_three).dvd_of_dvd_pow h3_dvd_nat
+  omega
+
+/-- Companion matrix of a monic degree-`n` polynomial `p` over a commutative ring `R`:
+subdiagonal ones and last column `-(p.coeff i)`. -/
+def nonfieldComp {R : Type*} [CommRing R] (n : ℕ) (p : R[X]) : Matrix (Fin n) (Fin n) R :=
+  Matrix.of fun i j =>
+    if j.val + 1 = n then -(p.coeff i.val)
+    else if i.val = j.val + 1 then 1
+    else 0
+
+/-- The element `u = √2 ∈ ℤ[√2, 1/2]`. -/
+noncomputable def nonfield_u : subringZSqrt2Half :=
+  ⟨Real.sqrt 2, Subring.subset_closure (by simp)⟩
+
+/-- `f(z) = z^2 - √2 ∈ ℤ[√2, 1/2][z]`. -/
+noncomputable def nonfield_f : Polynomial subringZSqrt2Half :=
+  Polynomial.X ^ 2 - Polynomial.C nonfield_u
+
+/-- `Q(z) = z^2 f(z)^2 (z^3 - 1) - 2 f(z) - 2 z ∈ ℤ[√2, 1/2][z]`. -/
+noncomputable def nonfield_Q : Polynomial subringZSqrt2Half :=
+  Polynomial.X ^ 2 * nonfield_f ^ 2 * (Polynomial.X ^ 3 - 1) - 2 * nonfield_f - 2 * Polynomial.X
+
+/-- The explicit `17 × 17` block companion matrix
+`B = Comp(Q) ⊕ Comp(f^2) ⊕ Comp(f) ⊕ Comp(f)` over `ℤ[√2, 1/2]` from Section 8 of the paper. -/
+noncomputable def nonfield_B : Matrix (Fin 17) (Fin 17) subringZSqrt2Half :=
+  let B94 : Matrix (Fin 13) (Fin 13) subringZSqrt2Half :=
+    (Matrix.fromBlocks (nonfieldComp 9 nonfield_Q) 0 0 (nonfieldComp 4 (nonfield_f ^ 2))).reindex
+      finSumFinEquiv finSumFinEquiv
+  let B22 : Matrix (Fin 4) (Fin 4) subringZSqrt2Half :=
+    (Matrix.fromBlocks (nonfieldComp 2 nonfield_f) 0 0 (nonfieldComp 2 nonfield_f)).reindex
+      finSumFinEquiv finSumFinEquiv
+  (Matrix.fromBlocks B94 0 0 B22).reindex finSumFinEquiv finSumFinEquiv
+
+private lemma nonfield_u_sq : nonfield_u * nonfield_u = 2 := Subtype.ext (by
+  change Real.sqrt 2 * Real.sqrt 2 = 2; exact Real.mul_self_sqrt (by norm_num))
+
+private lemma nonfield_f2_eq :
+    nonfield_f ^ 2 = Polynomial.X ^ 4 - Polynomial.C (2 * nonfield_u) * Polynomial.X ^ 2 + Polynomial.C 2 := by
+  have h1 : nonfield_f ^ 2 =
+      Polynomial.X ^ 4 - 2 * Polynomial.C nonfield_u * Polynomial.X ^ 2 +
+        Polynomial.C (nonfield_u * nonfield_u) := by
+    dsimp [nonfield_f]; rw [map_mul]; ring
+  rw [h1, nonfield_u_sq, map_mul, map_ofNat]
+
+private lemma nonfield_Q_eq :
+    nonfield_Q = Polynomial.X ^ 9 - Polynomial.C (2 * nonfield_u) * Polynomial.X ^ 7 -
+      Polynomial.X ^ 6 + Polynomial.C 2 * Polynomial.X ^ 5 +
+      Polynomial.C (2 * nonfield_u) * Polynomial.X ^ 4 -
+      Polynomial.C 4 * Polynomial.X ^ 2 - Polynomial.C 2 * Polynomial.X +
+      Polynomial.C (2 * nonfield_u) := by
+  dsimp [nonfield_Q]
+  rw [nonfield_f2_eq]
+  dsimp [nonfield_f]
+  simp only [map_mul, map_ofNat]
+  ring
+
+private lemma nonfield_B_eq_Bz : nonfield_B = Bz.map zSqrt2ToSubring := by
+  have hCX : ∀ (c : subringZSqrt2Half) (k n : ℕ),
+      (Polynomial.C c * Polynomial.X ^ k).coeff n = if n = k then c else 0 := fun c k n => by
+    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+    split_ifs <;> simp
+  have hCX1 : ∀ (c : subringZSqrt2Half) (n : ℕ),
+      (Polynomial.C c * Polynomial.X).coeff n = if n = 1 then c else 0 := fun c n => by
+    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X]
+    by_cases hn : n = 1
+    · subst hn; simp
+    · simp [hn, Ne.symm hn]
+  have h2R : ((2 : subringZSqrt2Half) : ℝ) = 2 := rfl
+  have h4R : ((4 : subringZSqrt2Half) : ℝ) = 4 := rfl
+  have hQ_coeff : ∀ i : Fin 9, -(nonfield_Q.coeff i.val) = zSqrt2ToSubring (Bz ⟨i.val, by omega⟩ ⟨8, by omega⟩) := by
+    intro i
+    rw [nonfield_Q_eq]
+    fin_cases i <;>
+      (simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C,
+          hCX, hCX1]
+       apply Subtype.ext
+       simp [nonfield_u, Bz, matOfZ, rows_B, zSqrt2ToSubring, h2R, h4R]
+       try ring)
+  have hf2_coeff : ∀ i : Fin 4, -((nonfield_f ^ 2).coeff i.val) =
+      zSqrt2ToSubring (Bz ⟨9 + i.val, by omega⟩ ⟨12, by omega⟩) := by
+    intro i
+    rw [nonfield_f2_eq]
+    fin_cases i <;>
+      (simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C,
+          hCX]
+       apply Subtype.ext
+       simp [nonfield_u, Bz, matOfZ, rows_B, zSqrt2ToSubring, h2R]
+       try ring)
+  have hf_coeff : ∀ i : Fin 2, -(nonfield_f.coeff i.val) =
+      zSqrt2ToSubring (Bz ⟨13 + i.val, by omega⟩ ⟨14, by omega⟩) := by
+    intro i
+    fin_cases i <;>
+      (apply Subtype.ext
+       simp [nonfield_f, nonfield_u, Bz, matOfZ, rows_B, zSqrt2ToSubring,
+         Polynomial.coeff_X_pow, Polynomial.coeff_C])
+  have hf_coeff2 : ∀ i : Fin 2, -(nonfield_f.coeff i.val) =
+      zSqrt2ToSubring (Bz ⟨15 + i.val, by omega⟩ ⟨16, by omega⟩) := by
+    intro i
+    fin_cases i <;>
+      (apply Subtype.ext
+       simp [nonfield_f, nonfield_u, Bz, matOfZ, rows_B, zSqrt2ToSubring,
+         Polynomial.coeff_X_pow, Polynomial.coeff_C])
+  have hBz_entry : ∀ i j : Fin 17,
+      nonfield_B i j =
+        if hi : i.val < 9 then
+          if hj : j.val < 9 then nonfieldComp 9 nonfield_Q ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
+        else if hi2 : i.val < 13 then
+          if hj2 : 9 ≤ j.val ∧ j.val < 13 then
+            nonfieldComp 4 (nonfield_f ^ 2) ⟨i.val - 9, by omega⟩ ⟨j.val - 9, by omega⟩
+          else 0
+        else if hi3 : i.val < 15 then
+          if hj3 : 13 ≤ j.val ∧ j.val < 15 then
+            nonfieldComp 2 nonfield_f ⟨i.val - 13, by omega⟩ ⟨j.val - 13, by omega⟩
+          else 0
+        else
+          if hj4 : 15 ≤ j.val then
+            nonfieldComp 2 nonfield_f ⟨i.val - 15, by omega⟩ ⟨j.val - 15, by omega⟩
+          else 0 := by
+    intro i j
+    dsimp only [nonfield_B, Matrix.reindex_apply, Matrix.submatrix_apply]
+    have hL : ∀ {a b : ℕ} (x : Fin (a + b)) (hx : x.val < a),
+        (finSumFinEquiv (m := a) (n := b)).symm x = Sum.inl ⟨x.val, hx⟩ := fun x hx => by
+      apply finSumFinEquiv.injective; simp
+    have hR : ∀ {a b : ℕ} (x : Fin (a + b)) (hx : ¬ x.val < a),
+        (finSumFinEquiv (m := a) (n := b)).symm x = Sum.inr ⟨x.val - a, by omega⟩ := fun x hx => by
+      apply finSumFinEquiv.injective; simp [Fin.ext_iff]; omega
+    by_cases hi13 : i.val < 13
+    · rw [hL (a := 13) (b := 4) i hi13]
+      by_cases hj13 : j.val < 13
+      · rw [hL (a := 13) (b := 4) j hj13, Matrix.fromBlocks_apply₁₁]
+        simp only [Matrix.submatrix_apply]
+        by_cases hi9 : i.val < 9
+        · rw [dif_pos hi9, hL (a := 9) (b := 4) ⟨i.val, hi13⟩ hi9]
+          by_cases hj9 : j.val < 9
+          · rw [dif_pos hj9, hL (a := 9) (b := 4) ⟨j.val, hj13⟩ hj9, Matrix.fromBlocks_apply₁₁]
+          · rw [dif_neg hj9, hR (a := 9) (b := 4) ⟨j.val, hj13⟩ hj9, Matrix.fromBlocks_apply₁₂]; rfl
+        · rw [dif_neg hi9, dif_pos hi13, hR (a := 9) (b := 4) ⟨i.val, hi13⟩ hi9]
+          by_cases hj9 : j.val < 9
+          · rw [dif_neg (by omega), hL (a := 9) (b := 4) ⟨j.val, hj13⟩ hj9, Matrix.fromBlocks_apply₂₁]; rfl
+          · rw [dif_pos ⟨by omega, hj13⟩, hR (a := 9) (b := 4) ⟨j.val, hj13⟩ hj9, Matrix.fromBlocks_apply₂₂]
+      · rw [hR (a := 13) (b := 4) j hj13, Matrix.fromBlocks_apply₁₂]
+        by_cases hi9 : i.val < 9
+        · rw [dif_pos hi9, dif_neg (by omega)]; rfl
+        · rw [dif_neg hi9, dif_pos hi13, dif_neg (by omega)]; rfl
+    · rw [hR (a := 13) (b := 4) i hi13, dif_neg (by omega), dif_neg hi13]
+      by_cases hj13 : j.val < 13
+      · rw [hL (a := 13) (b := 4) j hj13, Matrix.fromBlocks_apply₂₁]
+        by_cases hi15 : i.val < 15
+        · rw [dif_pos hi15, dif_neg (by omega)]; rfl
+        · rw [dif_neg hi15, dif_neg (by omega)]; rfl
+      · rw [hR (a := 13) (b := 4) j hj13, Matrix.fromBlocks_apply₂₂]
+        simp only [Matrix.submatrix_apply]
+        by_cases hi15 : i.val < 15
+        · rw [dif_pos hi15, hL (a := 2) (b := 2) ⟨i.val - 13, by omega⟩ (by show i.val - 13 < 2; omega)]
+          by_cases hj15 : j.val < 15
+          · rw [dif_pos ⟨by omega, hj15⟩, hL (a := 2) (b := 2) ⟨j.val - 13, by omega⟩ (by show j.val - 13 < 2; omega),
+              Matrix.fromBlocks_apply₁₁]
+          · rw [dif_neg (by omega), hR (a := 2) (b := 2) ⟨j.val - 13, by omega⟩ (by show ¬ j.val - 13 < 2; omega),
+              Matrix.fromBlocks_apply₁₂]; rfl
+        · rw [dif_neg hi15, hR (a := 2) (b := 2) ⟨i.val - 13, by omega⟩ (by show ¬ i.val - 13 < 2; omega)]
+          by_cases hj15 : j.val < 15
+          · rw [dif_neg (by omega), hL (a := 2) (b := 2) ⟨j.val - 13, by omega⟩ (by show j.val - 13 < 2; omega),
+              Matrix.fromBlocks_apply₂₁]; rfl
+          · rw [dif_pos (by omega), hR (a := 2) (b := 2) ⟨j.val - 13, by omega⟩ (by show ¬ j.val - 13 < 2; omega),
+              Matrix.fromBlocks_apply₂₂]
+            congr 2
+  have hBz_std : ∀ i j : Fin 17,
+      j.val ≠ 8 → j.val ≠ 12 → j.val ≠ 14 → j.val ≠ 16 →
+      Bz i j =
+        if (i.val < 9 ∧ j.val < 9 ∧ i.val = j.val + 1) ∨
+           (9 ≤ i.val ∧ i.val < 13 ∧ 9 ≤ j.val ∧ j.val < 13 ∧ i.val = j.val + 1) ∨
+           (13 ≤ i.val ∧ i.val < 15 ∧ 13 ≤ j.val ∧ j.val < 15 ∧ i.val = j.val + 1) ∨
+           (15 ≤ i.val ∧ 15 ≤ j.val ∧ i.val = j.val + 1)
+        then 1 else 0 := by
+    intro i j h8 h12 h14 h16
+    have hbool : ((List.finRange 17).all fun a => (List.finRange 17).all fun b =>
+      if b.val = 8 || b.val = 12 || b.val = 14 || b.val = 16 then true
+      else decide (Bz a b =
+        if (a.val < 9 ∧ b.val < 9 ∧ a.val = b.val + 1) ∨
+           (9 ≤ a.val ∧ a.val < 13 ∧ 9 ≤ b.val ∧ b.val < 13 ∧ a.val = b.val + 1) ∨
+           (13 ≤ a.val ∧ a.val < 15 ∧ 13 ≤ b.val ∧ b.val < 15 ∧ a.val = b.val + 1) ∨
+           (15 ≤ a.val ∧ 15 ≤ b.val ∧ a.val = b.val + 1)
+        then 1 else 0)) = true := by decide
+    rw [List.all_eq_true] at hbool
+    have ha := hbool i (List.mem_finRange i)
+    rw [List.all_eq_true] at ha
+    have hb := ha j (List.mem_finRange j)
+    have hcond : (j.val = 8 || j.val = 12 || j.val = 14 || j.val = 16) = false := by
+      simp [h8, h12, h14, h16]
+    rw [hcond] at hb
+    exact of_decide_eq_true hb
+  have hBz_col0 : ∀ i j : Fin 17,
+      ((j.val = 8 ∧ ¬ i.val < 9) ∨ (j.val = 12 ∧ ¬ (9 ≤ i.val ∧ i.val < 13)) ∨
+       (j.val = 14 ∧ ¬ (13 ≤ i.val ∧ i.val < 15)) ∨ (j.val = 16 ∧ ¬ 15 ≤ i.val)) →
+      Bz i j = 0 := by
+    intro i j hcond
+    have hbool : ((List.finRange 17).all fun a => (List.finRange 17).all fun b =>
+      if (b.val = 8 ∧ ¬ a.val < 9) ∨ (b.val = 12 ∧ ¬ (9 ≤ a.val ∧ a.val < 13)) ∨
+         (b.val = 14 ∧ ¬ (13 ≤ a.val ∧ a.val < 15)) ∨ (b.val = 16 ∧ ¬ 15 ≤ a.val)
+      then decide (Bz a b = 0) else true) = true := by decide
+    rw [List.all_eq_true] at hbool
+    have ha := hbool i (List.mem_finRange i)
+    rw [List.all_eq_true] at ha
+    have hb := ha j (List.mem_finRange j)
+    rw [if_pos hcond] at hb
+    exact of_decide_eq_true hb
+  funext i j
+  rw [hBz_entry i j, Matrix.map_apply]
+  by_cases hj8 : j.val = 8
+  · by_cases hi9 : i.val < 9
+    · rw [dif_pos hi9, dif_pos (by omega)]
+      simp only [nonfieldComp, Matrix.of_apply, show j.val + 1 = 9 by omega, ↓reduceIte]
+      have hres := hQ_coeff ⟨i.val, hi9⟩
+      have hi_eq : (⟨i.val, by omega⟩ : Fin 17) = i := Fin.ext rfl
+      have hj_eq : (⟨8, by omega⟩ : Fin 17) = j := Fin.ext hj8.symm
+      rw [hi_eq, hj_eq] at hres
+      exact hres
+    · rw [dif_neg hi9]
+      have h0 : Bz i j = 0 := hBz_col0 i j (Or.inl ⟨hj8, hi9⟩)
+      rw [h0, map_zero]
+      by_cases hi13 : i.val < 13
+      · rw [dif_pos hi13, dif_neg (by omega)]
+      · rw [dif_neg hi13]
+        by_cases hi15 : i.val < 15
+        · rw [dif_pos hi15, dif_neg (by omega)]
+        · rw [dif_neg hi15, dif_neg (by omega)]
+  · by_cases hj12 : j.val = 12
+    · by_cases hi : 9 ≤ i.val ∧ i.val < 13
+      · rw [dif_neg (by omega), dif_pos hi.2, dif_pos ⟨by omega, by omega⟩]
+        simp only [nonfieldComp, Matrix.of_apply, show j.val - 9 + 1 = 4 by omega, ↓reduceIte]
+        have hres := hf2_coeff ⟨i.val - 9, by omega⟩
+        have hi_eq : (⟨9 + (i.val - 9), by omega⟩ : Fin 17) = i := Fin.ext (by dsimp; omega)
+        have hj_eq : (⟨12, by omega⟩ : Fin 17) = j := Fin.ext hj12.symm
+        rw [hi_eq, hj_eq] at hres
+        exact hres
+      · have h0 : Bz i j = 0 := hBz_col0 i j (Or.inr (Or.inl ⟨hj12, hi⟩))
+        rw [h0, map_zero]
+        by_cases hi9 : i.val < 9
+        · rw [dif_pos hi9, dif_neg (by omega)]
+        · rw [dif_neg hi9, dif_neg (by omega)]
+          by_cases hi15 : i.val < 15
+          · rw [dif_pos hi15, dif_neg (by omega)]
+          · rw [dif_neg hi15, dif_neg (by omega)]
+    · by_cases hj14 : j.val = 14
+      · by_cases hi : 13 ≤ i.val ∧ i.val < 15
+        · rw [dif_neg (by omega), dif_neg (by omega), dif_pos hi.2, dif_pos ⟨by omega, by omega⟩]
+          simp only [nonfieldComp, Matrix.of_apply, show j.val - 13 + 1 = 2 by omega, ↓reduceIte]
+          have hres := hf_coeff ⟨i.val - 13, by omega⟩
+          have hi_eq : (⟨13 + (i.val - 13), by omega⟩ : Fin 17) = i := Fin.ext (by dsimp; omega)
+          have hj_eq : (⟨14, by omega⟩ : Fin 17) = j := Fin.ext hj14.symm
+          rw [hi_eq, hj_eq] at hres
+          exact hres
+        · have h0 : Bz i j = 0 := hBz_col0 i j (Or.inr (Or.inr (Or.inl ⟨hj14, hi⟩)))
+          rw [h0, map_zero]
+          by_cases hi9 : i.val < 9
+          · rw [dif_pos hi9, dif_neg (by omega)]
+          · rw [dif_neg hi9]
+            by_cases hi13 : i.val < 13
+            · rw [dif_pos hi13, dif_neg (by omega)]
+            · rw [dif_neg hi13, dif_neg (by omega), dif_neg (by omega)]
+      · by_cases hj16 : j.val = 16
+        · by_cases hi : 15 ≤ i.val
+          · rw [dif_neg (by omega), dif_neg (by omega), dif_neg (by omega), dif_pos (by omega)]
+            simp only [nonfieldComp, Matrix.of_apply, show j.val - 15 + 1 = 2 by omega, ↓reduceIte]
+            have hres := hf_coeff2 ⟨i.val - 15, by omega⟩
+            have hi_eq : (⟨15 + (i.val - 15), by omega⟩ : Fin 17) = i := Fin.ext (by dsimp; omega)
+            have hj_eq : (⟨16, by omega⟩ : Fin 17) = j := Fin.ext hj16.symm
+            rw [hi_eq, hj_eq] at hres
+            exact hres
+          · have h0 : Bz i j = 0 := hBz_col0 i j (Or.inr (Or.inr (Or.inr ⟨hj16, hi⟩)))
+            rw [h0, map_zero]
+            by_cases hi9 : i.val < 9
+            · rw [dif_pos hi9, dif_neg (by omega)]
+            · rw [dif_neg hi9]
+              by_cases hi13 : i.val < 13
+              · rw [dif_pos hi13, dif_neg (by omega)]
+              · rw [dif_neg hi13, dif_pos (by omega), dif_neg (by omega)]
+        · rw [hBz_std i j hj8 hj12 hj14 hj16]
+          by_cases hi9 : i.val < 9
+          · rw [dif_pos hi9]
+            by_cases hj9 : j.val < 9
+            · rw [dif_pos hj9]
+              simp only [nonfieldComp, Matrix.of_apply, show j.val + 1 ≠ 9 by omega, ↓reduceIte]
+              by_cases heq : i.val = j.val + 1
+              · rw [if_pos heq, if_pos (Or.inl ⟨hi9, hj9, heq⟩), map_one]
+              · rw [if_neg heq, if_neg (by omega), map_zero]
+            · rw [dif_neg hj9, if_neg (by omega), map_zero]
+          · rw [dif_neg hi9]
+            by_cases hi13 : i.val < 13
+            · rw [dif_pos hi13]
+              by_cases hj13 : 9 ≤ j.val ∧ j.val < 13
+              · rw [dif_pos hj13]
+                simp only [nonfieldComp, Matrix.of_apply, show j.val - 9 + 1 ≠ 4 by omega, ↓reduceIte]
+                by_cases heq : i.val - 9 = j.val - 9 + 1
+                · rw [if_pos heq, if_pos (Or.inr (Or.inl ⟨by omega, hi13, hj13.1, hj13.2, by omega⟩)), map_one]
+                · rw [if_neg heq, if_neg (by omega), map_zero]
+              · rw [dif_neg hj13, if_neg (by omega), map_zero]
+            · rw [dif_neg hi13]
+              by_cases hi15 : i.val < 15
+              · rw [dif_pos hi15]
+                by_cases hj15 : 13 ≤ j.val ∧ j.val < 15
+                · rw [dif_pos hj15]
+                  simp only [nonfieldComp, Matrix.of_apply, show j.val - 13 + 1 ≠ 2 by omega, ↓reduceIte]
+                  by_cases heq : i.val - 13 = j.val - 13 + 1
+                  · rw [if_pos heq, if_pos (Or.inr (Or.inr (Or.inl ⟨by omega, hi15, hj15.1, hj15.2, by omega⟩))), map_one]
+                  · rw [if_neg heq, if_neg (by omega), map_zero]
+                · rw [dif_neg hj15, if_neg (by omega), map_zero]
+              · rw [dif_neg hi15]
+                by_cases hj16' : 15 ≤ j.val
+                · rw [dif_pos hj16']
+                  simp only [nonfieldComp, Matrix.of_apply, show j.val - 15 + 1 ≠ 2 by omega, ↓reduceIte]
+                  by_cases heq : i.val - 15 = j.val - 15 + 1
+                  · rw [if_pos heq, if_pos (Or.inr (Or.inr (Or.inr ⟨by omega, hj16', by omega⟩))), map_one]
+                  · rw [if_neg heq, if_neg (by omega), map_zero]
+                · rw [dif_neg hj16', if_neg (by omega), map_zero]
+
+private lemma strongShiftEquivalent_block_J3 {R : Type*} [CommRing R] {m : ℕ}
+    (B : Matrix (Fin m) (Fin m) R) :
+    StrongShiftEquivalent
+      ((Matrix.fromBlocks B 0 0 !![(0 : R), 1, 0; 0, 0, 1; 0, 0, 0]).reindex
+        finSumFinEquiv finSumFinEquiv) B := by
+  -- Step 1: `B ⊕ J_3(0) ~_ESSE B ⊕ J_2(0)` via `M₁ = I_m ⊕ [[1,0],[0,1],[0,0]]`, `N₁ = B ⊕ [[0,1,0],[0,0,1]]`
+  let B3 := (Matrix.fromBlocks B 0 0 !![(0 : R), 1, 0; 0, 0, 1; 0, 0, 0]).reindex finSumFinEquiv finSumFinEquiv
+  let B2 := (Matrix.fromBlocks B 0 0 !![(0 : R), 1; 0, 0]).reindex finSumFinEquiv finSumFinEquiv
+  let B1 := (Matrix.fromBlocks B 0 0 (0 : Matrix (Fin 1) (Fin 1) R)).reindex finSumFinEquiv finSumFinEquiv
+  have h32 : ElemStrongShiftEquivalent B3 B2 := by
+    let R3 : Matrix (Fin 3) (Fin 2) R := !![1, 0; 0, 1; 0, 0]
+    let S3 : Matrix (Fin 2) (Fin 3) R := !![0, 1, 0; 0, 0, 1]
+    let M1 : Matrix (Fin (m + 3)) (Fin (m + 2)) R :=
+      (Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 0 R3).reindex finSumFinEquiv finSumFinEquiv
+    let N1 : Matrix (Fin (m + 2)) (Fin (m + 3)) R :=
+      (Matrix.fromBlocks B 0 0 S3).reindex finSumFinEquiv finSumFinEquiv
+    refine ⟨M1, N1, ?_, ?_⟩
+    · have hmul : M1 * N1 =
+          ((Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 0 R3) *
+            (Matrix.fromBlocks B 0 0 S3)).reindex finSumFinEquiv finSumFinEquiv := by
+        dsimp [M1, N1, Matrix.reindex_apply]; exact Matrix.submatrix_mul_equiv _ _ _ finSumFinEquiv.symm _
+      rw [hmul, Matrix.fromBlocks_multiply]
+      dsimp [B3]; congr 1
+      have hRS : R3 * S3 = !![(0 : R), 1, 0; 0, 0, 1; 0, 0, 0] := by
+        funext i j; fin_cases i <;> fin_cases j <;> simp [R3, S3, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [hRS]
+    · have hmul : N1 * M1 =
+          ((Matrix.fromBlocks B 0 0 S3) *
+            (Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 0 R3)).reindex finSumFinEquiv finSumFinEquiv := by
+        dsimp [M1, N1, Matrix.reindex_apply]; exact Matrix.submatrix_mul_equiv _ _ _ finSumFinEquiv.symm _
+      rw [hmul, Matrix.fromBlocks_multiply]
+      dsimp [B2]; congr 1
+      have hSR : S3 * R3 = !![(0 : R), 1; 0, 0] := by
+        funext i j; fin_cases i <;> fin_cases j <;> simp [R3, S3, Matrix.mul_apply, Fin.sum_univ_three]
+      simp [hSR]
+  have h21 : ElemStrongShiftEquivalent B2 B1 := by
+    let R2 : Matrix (Fin 2) (Fin 1) R := !![1; 0]
+    let S2 : Matrix (Fin 1) (Fin 2) R := !![0, 1]
+    let M2 : Matrix (Fin (m + 2)) (Fin (m + 1)) R :=
+      (Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 0 R2).reindex finSumFinEquiv finSumFinEquiv
+    let N2 : Matrix (Fin (m + 1)) (Fin (m + 2)) R :=
+      (Matrix.fromBlocks B 0 0 S2).reindex finSumFinEquiv finSumFinEquiv
+    refine ⟨M2, N2, ?_, ?_⟩
+    · have hmul : M2 * N2 =
+          ((Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 0 R2) *
+            (Matrix.fromBlocks B 0 0 S2)).reindex finSumFinEquiv finSumFinEquiv := by
+        dsimp [M2, N2, Matrix.reindex_apply]; exact Matrix.submatrix_mul_equiv _ _ _ finSumFinEquiv.symm _
+      rw [hmul, Matrix.fromBlocks_multiply]
+      dsimp [B2]; congr 1
+      have hRS : R2 * S2 = !![(0 : R), 1; 0, 0] := by
+        funext i j; fin_cases i <;> fin_cases j <;> simp [R2, S2, Matrix.mul_apply]
+      simp [hRS]
+    · have hmul : N2 * M2 =
+          ((Matrix.fromBlocks B 0 0 S2) *
+            (Matrix.fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 0 R2)).reindex finSumFinEquiv finSumFinEquiv := by
+        dsimp [M2, N2, Matrix.reindex_apply]; exact Matrix.submatrix_mul_equiv _ _ _ finSumFinEquiv.symm _
+      rw [hmul, Matrix.fromBlocks_multiply]
+      dsimp [B1]; congr 1
+      have hSR : S2 * R2 = (0 : Matrix (Fin 1) (Fin 1) R) := by
+        funext i j; fin_cases i; fin_cases j; simp [R2, S2, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [hSR]
+  exact (StrongShiftEquivalent.single h32).trans
+    ((StrongShiftEquivalent.single h21).trans
+      (StrongShiftEquivalent.single (ElemStrongShiftEquivalent.zeroPad (k := 1) B).symm))
+
+private lemma hPzPerm_det : PzPerm.det = Pz.det := by
+  have h : PzPerm = Pz.submatrix permNonfield id := by
+    funext i j
+    dsimp only [PzPerm, Matrix.submatrix_apply, id_eq]
+  rw [h, Matrix.det_permute, permNonfield_sign]
+  simp
+
+set_option maxHeartbeats 600000 in
 /-- **Nonfield order-20 example over `ℤ[√2, 1/2]` (`example_nonfield_Z_sqrt2_half_order20`)**:
-1. `subringZSqrt2Half = ℤ[√2, 1/2] ≠ ⊥` (hence dense in `ℝ`).
+1. `subringZSqrt2Half = ℤ[√2, 1/2] ≠ ⊥` (hence dense in `ℝ`) and `¬ IsField subringZSqrt2Half`.
 2. `A ∈ M_{20}(ℤ[√2, 1/2])` with entries in `{0, 1, √2}` is primitive, similar over `ℤ[√2, 1/2]`
-   to `B ⊕ J_3(0)` (`B ∈ M_{17}(ℤ[√2, 1/2])`), and shift equivalent over `ℤ[√2, 1/2]` to `B`
-   with lag `3`.
+   via `P ∈ GL_{20}(ℤ[√2, 1/2])` (`det P = 2^28`) to `nonfield_B ⊕ J_3(0)` where
+   `nonfield_B = Comp(Q) ⊕ Comp(f^2) ⊕ Comp(f) ⊕ Comp(f)`, strongly shift equivalent over `ℤ[√2, 1/2]`
+   to `nonfield_B`, and shift equivalent over `ℤ[√2, 1/2]` to `nonfield_B` with lag `3`.
 3. The first seven power traces of `A` are `0, 12√2, 3, 24, 0, 3 + 24√2, 14`. -/
 theorem example_nonfield_Z_sqrt2_half_order20 :
     subringZSqrt2Half ≠ ⊥ ∧
-    ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half)
-      (B : Matrix (Fin 17) (Fin 17) subringZSqrt2Half),
+    ¬ IsField subringZSqrt2Half ∧
+    ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half),
       IsPrimitive A ∧
-      ShiftEquivalent A B ∧
+      StrongShiftEquivalent A nonfield_B ∧
+      ShiftEquivalent A nonfield_B ∧
+      (∃ (X : Matrix (Fin 20) (Fin 17) subringZSqrt2Half)
+         (Y : Matrix (Fin 17) (Fin 20) subringZSqrt2Half),
+        A * X = X * nonfield_B ∧ Y * A = nonfield_B * Y ∧
+        X * Y = A ^ 3 ∧ Y * X = nonfield_B ^ 3) ∧
       (∃ P P_inv : Matrix (Fin 20) (Fin 20) subringZSqrt2Half,
         P * P_inv = 1 ∧ P_inv * P = 1 ∧
+        (P.det : ℝ) = (2 : ℝ) ^ 28 ∧
         A * P = P * Matrix.reindex finSumFinEquiv finSumFinEquiv
-          (Matrix.fromBlocks B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0])) ∧
+          (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0])) ∧
       ((A ^ 1).trace : ℝ) = 0 ∧
       ((A ^ 2).trace : ℝ) = 12 * Real.sqrt 2 ∧
       ((A ^ 3).trace : ℝ) = 3 ∧
@@ -1918,6 +2728,634 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
   have ht5 : ((A ^ 5).trace : ℝ) = 0 := by rw [hA5, htr_map, htr5z]; simp
   have ht6 : ((A ^ 6).trace : ℝ) = 3 + 24 * Real.sqrt 2 := by rw [hA6, htr_map, htr6z]; simp
   have ht7 : ((A ^ 7).trace : ℝ) = 14 := by rw [hA7, htr_map, htr7z]; simp
-  exact ⟨hne_bot, A, B, hprim, hSE, ⟨Ps, Pinvs, hconj⟩, ht1, ht2, ht3, ht4, ht5, ht6, ht7⟩
+  have hB_eq : B = nonfield_B := nonfield_B_eq_Bz.symm
+  -- Exact determinant `(Ps.det : ℝ) = 2 ^ 28` via the `decide`-verified PLU identity!
+  have hPs_det : (Ps.det : ℝ) = (2 : ℝ) ^ 28 := by
+    have hdet_mul := congrArg Matrix.det hPLU_eq
+    rw [Matrix.det_mul, Matrix.det_of_isLowerTriangular L276z hL276_lower,
+      Matrix.det_of_isUpperTriangular hU138_upper] at hdet_mul
+    have hLdet : (∏ i : Fin 20, L276z i i) = ⟨(276 : ℤ) ^ 20, 0⟩ := by
+      simp_rw [hL276_diag]
+      rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      decide
+    rw [hLdet, hU138_diag_prod] at hdet_mul
+    have hscale : matScaleZ ⟨38088, 0⟩ PzPerm = ((⟨38088, 0⟩ : ZSqrt2) • PzPerm) := rfl
+    rw [hscale, Matrix.det_smul, Fintype.card_fin] at hdet_mul
+    rw [hPzPerm_det] at hdet_mul
+    have hZ_to_R : ∀ z : ZSqrt2, ((zSqrt2ToSubring z : subringZSqrt2Half) : ℝ) =
+        (z.a : ℝ) + (z.b : ℝ) * Real.sqrt 2 := fun _ => rfl
+    have hmap_det : Ps.det = zSqrt2ToSubring Pz.det := by
+      dsimp [Ps]; exact (RingHom.map_det zSqrt2ToSubring Pz).symm
+    have hR := congrArg (fun z : ZSqrt2 => ((zSqrt2ToSubring z : subringZSqrt2Half) : ℝ)) hdet_mul
+    simp only [map_mul, map_pow, Subring.coe_mul, Subring.coe_pow] at hR
+    rw [hZ_to_R, hZ_to_R, hZ_to_R, ← hmap_det] at hR
+    push_cast at hR
+    have hnz : ((38088 : ℝ) ^ 20) ≠ 0 := by positivity
+    have h38 : (276 : ℝ) ^ 20 * ((138 : ℝ) ^ 20 * (2 : ℝ) ^ 28) = (38088 : ℝ) ^ 20 * (2 : ℝ) ^ 28 := by
+      have : (276 : ℝ) * 138 = 38088 := by norm_num
+      rw [← mul_assoc, ← mul_pow, this]
+    have hR' : (38088 : ℝ) ^ 20 * (2 : ℝ) ^ 28 = (38088 : ℝ) ^ 20 * (Ps.det : ℝ) := by
+      linarith [hR, h38]
+    exact (mul_left_cancel₀ hnz hR').symm
+  -- Strong shift equivalence `A ~_SSE nonfield_B` via conjugacy + nilpotent `J_3(0)` reduction!
+  let uP : (Matrix (Fin 20) (Fin 20) subringZSqrt2Half)ˣ := ⟨Ps, Pinvs, hconj.1, hconj.2.1⟩
+  have hA_conj_eq : A = uP.val * Matrix.reindex finSumFinEquiv finSumFinEquiv
+      (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0]) * uP.inv := by
+    have h1 := hconj.2.2
+    rw [hB_eq] at h1
+    calc A = A * (uP.val * uP.inv) := by rw [uP.val_inv, Matrix.mul_one]
+      _ = (A * uP.val) * uP.inv := (Matrix.mul_assoc _ _ _).symm
+      _ = uP.val * Matrix.reindex finSumFinEquiv finSumFinEquiv
+            (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0]) * uP.inv := by
+        rw [h1]
+  have hSSE : StrongShiftEquivalent A nonfield_B := by
+    have h1 := (StrongShiftEquivalent.of_conj
+      (Matrix.reindex finSumFinEquiv finSumFinEquiv
+        (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0])) uP).symm
+    rw [← hA_conj_eq] at h1
+    exact h1.trans (strongShiftEquivalent_block_J3 nonfield_B)
+  have hSE_B : ShiftEquivalent A nonfield_B := hB_eq ▸ hSE
+  have hlag3 : ∃ (X : Matrix (Fin 20) (Fin 17) subringZSqrt2Half)
+      (Y : Matrix (Fin 17) (Fin 20) subringZSqrt2Half),
+      A * X = X * nonfield_B ∧ Y * A = nonfield_B * Y ∧
+      X * Y = A ^ 3 ∧ Y * X = nonfield_B ^ 3 := by
+    refine ⟨Ls, Rs, ?_, ?_, ?_, ?_⟩
+    · rw [← hB_eq]; dsimp [A, B, Ls]; rw [hmap_mul, hmap_mul, hAz_Lz]
+    · rw [← hB_eq]; dsimp [A, B, Rs]; rw [Matrix.smul_mul, Matrix.mul_smul, hmap_mul, hmap_mul, hR32_Az]
+    · dsimp [Ls, Rs]; rw [Matrix.mul_smul, hmap_mul, hLz_R32, hA3]
+      funext i j; simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul, map_ofNat]
+      calc inv2 ^ 5 * (32 * zSqrt2ToSubring (A3z i j))
+          = (32 * inv2 ^ 5) * zSqrt2ToSubring (A3z i j) := by ring
+        _ = zSqrt2ToSubring (A3z i j) := by rw [h32_inv, one_mul]
+    · rw [← hB_eq]; dsimp [Ls, Rs]; rw [Matrix.smul_mul, hmap_mul, hR32_Lz, hB3]
+      funext i j; simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul, map_ofNat]
+      calc inv2 ^ 5 * (32 * zSqrt2ToSubring (B3z i j))
+          = (32 * inv2 ^ 5) * zSqrt2ToSubring (B3z i j) := by ring
+        _ = zSqrt2ToSubring (B3z i j) := by rw [h32_inv, one_mul]
+  exact ⟨hne_bot, subringZSqrt2Half_not_isField, A, hprim, hSSE, hSE_B, hlag3,
+    ⟨Ps, Pinvs, hconj.1, hconj.2.1, hPs_det, hB_eq ▸ hconj.2.2⟩,
+    ht1, ht2, ht3, ht4, ht5, ht6, ht7⟩
+
+
+/-! ### Part 4: Two-Hub, Two-Stage 23-Vertex Laurent Chain Example (`verify_laurent_chain.py`) -/
+
+section LaurentChain23
+
+open scoped LaurentPolynomial
+
+/-- Exact `4 × 4` weighted delay matrix for the two-hub, two-stage 23-vertex Laurent chain example. -/
+noncomputable def W23_poly : Matrix (Fin 4) (Fin 4) ℤ[X] :=
+  !![Polynomial.X ^ 2, 2 * Polynomial.X, 2 * Polynomial.X ^ 2 + Polynomial.X ^ 3, Polynomial.X ^ 2 + Polynomial.X ^ 3;
+     0, Polynomial.X ^ 3, Polynomial.X ^ 3, 3 * Polynomial.X + Polynomial.X ^ 4;
+     Polynomial.X, Polynomial.X ^ 2, Polynomial.X ^ 2, 0;
+     0, 0, Polynomial.X, Polynomial.X ^ 2 + Polynomial.X ^ 3]
+
+/-- Unimodular `2 × 2` change-of-basis matrix `change23 ∈ SL_2(ℤ[X])` for the 23-vertex example. -/
+noncomputable def change23 : Matrix (Fin 2) (Fin 2) ℤ[X] :=
+  !![1 - Polynomial.X ^ 2, -Polynomial.X; Polynomial.X, 1]
+
+/-- Target `2 × 2` polynomial pencil `pencil23 ∈ M_2(ℤ[X])` for the 23-vertex example. -/
+noncomputable def pencil23 : Matrix (Fin 2) (Fin 2) ℤ[X] :=
+  !![1 - 5 * Polynomial.X ^ 2 - 3 * Polynomial.X ^ 3 + 3 * Polynomial.X ^ 4 + 3 * Polynomial.X ^ 5
+      - 2 * Polynomial.X ^ 6 - Polynomial.X ^ 7 + 3 * Polynomial.X ^ 8 - Polynomial.X ^ 10,
+     -2 * Polynomial.X + Polynomial.X ^ 3 - Polynomial.X ^ 4;
+     -2 * Polynomial.X ^ 5 + 4 * Polynomial.X ^ 7 - 4 * Polynomial.X ^ 9 + Polynomial.X ^ 11,
+     1 + 2 * Polynomial.X ^ 2 - Polynomial.X ^ 3 - Polynomial.X ^ 4 + Polynomial.X ^ 5]
+
+-- Exact 23-vertex private-path subdivision of `W23_poly` (4 hub/stage vertices + 19 internal vertices).
+private def edges23 : List (Nat × Nat × ℤ) :=
+  [ (0, 4, 1), (4, 0, 1)
+  , (0, 1, 2)
+  , (0, 5, 2), (5, 2, 1)
+  , (0, 6, 1), (6, 7, 1), (7, 2, 1)
+  , (0, 8, 1), (8, 3, 1)
+  , (0, 9, 1), (9, 10, 1), (10, 3, 1)
+  , (1, 11, 1), (11, 12, 1), (12, 1, 1)
+  , (1, 13, 1), (13, 14, 1), (14, 2, 1)
+  , (1, 3, 3)
+  , (1, 15, 1), (15, 16, 1), (16, 17, 1), (17, 3, 1)
+  , (2, 0, 1)
+  , (2, 18, 1), (18, 1, 1)
+  , (2, 19, 1), (19, 2, 1)
+  , (3, 2, 1)
+  , (3, 20, 1), (20, 3, 1)
+  , (3, 21, 1), (21, 22, 1), (22, 3, 1) ]
+
+/-- Explicit `23 × 23` nonnegative integral adjacency matrix obtained by subdividing each
+monomial edge `c t^k` of `W23_poly` into a private path of weights `(c, 1, ..., 1)`. -/
+def adj23 : Matrix (Fin 23) (Fin 23) ℤ :=
+  Matrix.of fun i j =>
+    edges23.foldl (fun acc e => if e.1 = i.val ∧ e.2.1 = j.val then acc + e.2.2 else acc) 0
+
+private def intMatMul {m k n : ℕ} (A : Matrix (Fin m) (Fin k) ℤ) (B : Matrix (Fin k) (Fin n) ℤ) :
+    Matrix (Fin m) (Fin n) ℤ :=
+  fun i j => (List.finRange k).foldl (fun acc r =>
+    let a := A i r; if a = 0 then acc else acc + a * B r j) 0
+
+private lemma foldl_int_sparse {α : Type*} (l : List α) (f g : α → ℤ) (init : ℤ) :
+    l.foldl (fun acc r => let a := f r; if a = 0 then acc else acc + a * g r) init =
+      init + (l.map (fun r => f r * g r)).sum := by
+  induction l generalizing init with
+  | nil => simp
+  | cons x t ih =>
+    dsimp only [List.foldl, List.map, List.sum_cons]
+    split_ifs with h
+    · rw [ih, h, zero_mul, zero_add]
+    · rw [ih, add_assoc]
+
+private lemma intMatMul_eq {m k n : ℕ} (A : Matrix (Fin m) (Fin k) ℤ) (B : Matrix (Fin k) (Fin n) ℤ) :
+    intMatMul A B = A * B := by
+  funext i j; dsimp [intMatMul]
+  rw [Matrix.mul_apply, Fin.sum_univ_def, foldl_int_sparse, zero_add]
+
+private lemma adj23_nonneg : ∀ i j : Fin 23, 0 ≤ adj23 i j := fun i j => by
+  have hbool : ((List.finRange 23).all fun a => (List.finRange 23).all fun b => decide (0 ≤ adj23 a b)) = true := by
+    decide
+  rw [List.all_eq_true] at hbool
+  have ha := hbool i (List.mem_finRange i)
+  rw [List.all_eq_true] at ha
+  exact of_decide_eq_true (ha j (List.mem_finRange j))
+
+private lemma mat_pow_nonneg_int {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ)
+    (hnn : ∀ i j, 0 ≤ A i j) : ∀ k i j, 0 ≤ (A ^ k) i j := by
+  intro k
+  induction k with
+  | zero =>
+    intro i j; by_cases hij : i = j <;> simp [hij]
+  | succ k ih =>
+    intro i j
+    rw [pow_succ, Matrix.mul_apply]
+    exact Finset.sum_nonneg fun r _ => mul_nonneg (ih i r) (hnn r j)
+
+private def maskStep23 (ma mb mc : List ℕ) : Bool :=
+  (List.finRange 23).all fun i => (List.finRange 23).all fun j =>
+    if (mc.getD i.val 0).testBit j.val then
+      (List.finRange 23).any fun k =>
+        (ma.getD i.val 0).testBit k.val && (mb.getD k.val 0).testBit j.val
+    else true
+
+private lemma mat_pow_pos_of_maskStep23 (A : Matrix (Fin 23) (Fin 23) ℤ)
+    (hnn : ∀ i j, 0 ≤ A i j) {a b : ℕ} {ma mb mc : List ℕ}
+    (ha : ∀ i j : Fin 23, (ma.getD i.val 0).testBit j.val = true → 0 < (A ^ a) i j)
+    (hb : ∀ i j : Fin 23, (mb.getD i.val 0).testBit j.val = true → 0 < (A ^ b) i j)
+    (hstep : maskStep23 ma mb mc = true) :
+    ∀ i j : Fin 23, (mc.getD i.val 0).testBit j.val = true → 0 < (A ^ (a + b)) i j := by
+  intro i j hij
+  dsimp [maskStep23] at hstep
+  rw [List.all_eq_true] at hstep
+  have hi := hstep i (List.mem_finRange i)
+  rw [List.all_eq_true] at hi
+  have hj := hi j (List.mem_finRange j)
+  rw [if_pos hij, List.any_eq_true] at hj
+  rcases hj with ⟨k, _, hk⟩
+  rw [Bool.and_eq_true] at hk
+  rw [pow_add, Matrix.mul_apply]
+  have hterm : 0 < (A ^ a) i k * (A ^ b) k j := mul_pos (ha i k hk.1) (hb k j hk.2)
+  have hle : (A ^ a) i k * (A ^ b) k j ≤ ∑ r : Fin 23, (A ^ a) i r * (A ^ b) r j :=
+    Finset.single_le_sum (fun r _ => mul_nonneg (mat_pow_nonneg_int A hnn a i r) (mat_pow_nonneg_int A hnn b r j))
+      (Finset.mem_univ k)
+  omega
+
+-- Exact 23-bit reachability masks for `adj23 ^ 1, ^2, ^4, ^8, ^10, ^11` (all 23 bits set at step 11).
+private def mask23_1 : List ℕ := [882, 43016, 786433, 3145732, 1, 4, 128, 4, 8, 1024, 8, 4096, 2, 16384, 4, 65536, 131072, 8, 2, 4, 8, 4194304, 8]
+private def mask23_2 : List ℕ := [44173, 3231748, 886, 4980745, 882, 786433, 4, 786433, 3145732, 8, 3145732, 2, 43016, 4, 786433, 131072, 8, 3145732, 43016, 786433, 3145732, 8, 3145732]
+private def mask23_4 : List ℕ := [8302591, 3976063, 4019071, 8170637, 4019071, 830605, 886, 830605, 3146622, 4980745, 3146622, 3231748, 5111823, 886, 830605, 3145732, 4980745, 3146622, 5111823, 830605, 3146622, 4980745, 3146622]
+private def mask23_8 : List ℕ := [8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8257535, 8388607, 8257535, 8302591, 8257535, 8388607, 8388607, 8257535, 8388607, 8213375, 8302591, 8257535, 8388607, 8388607, 8257535, 8302591, 8257535]
+private def mask23_10 : List ℕ := [8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8257535, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607]
+private def mask23_11 : List ℕ := [8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607, 8388607]
+
+private lemma adj23_mask1 : ∀ i j : Fin 23, (mask23_1.getD i.val 0).testBit j.val = true → 0 < (adj23 ^ 1) i j := by
+  intro i j hij
+  rw [pow_one]
+  have hbool : ((List.finRange 23).all fun a => (List.finRange 23).all fun b =>
+      if (mask23_1.getD a.val 0).testBit b.val then decide (0 < adj23 a b) else true) = true := by decide
+  rw [List.all_eq_true] at hbool
+  have ha := hbool i (List.mem_finRange i)
+  rw [List.all_eq_true] at ha
+  have hb := ha j (List.mem_finRange j)
+  rw [if_pos hij] at hb
+  exact of_decide_eq_true hb
+
+private lemma adj23_pow11_pos : ∀ i j : Fin 23, 0 < (adj23 ^ 11) i j := by
+  have hm2 := mat_pow_pos_of_maskStep23 adj23 adj23_nonneg adj23_mask1 adj23_mask1 (by decide : maskStep23 mask23_1 mask23_1 mask23_2 = true)
+  have hm4 := mat_pow_pos_of_maskStep23 adj23 adj23_nonneg hm2 hm2 (by decide : maskStep23 mask23_2 mask23_2 mask23_4 = true)
+  have hm8 := mat_pow_pos_of_maskStep23 adj23 adj23_nonneg hm4 hm4 (by decide : maskStep23 mask23_4 mask23_4 mask23_8 = true)
+  have hm10 := mat_pow_pos_of_maskStep23 adj23 adj23_nonneg hm8 hm2 (by decide : maskStep23 mask23_8 mask23_2 mask23_10 = true)
+  have hm11 := mat_pow_pos_of_maskStep23 adj23 adj23_nonneg hm10 adj23_mask1 (by decide : maskStep23 mask23_10 mask23_1 mask23_11 = true)
+  have hall : ∀ i j : Fin 23, (mask23_11.getD i.val 0).testBit j.val = true := fun i j => by
+    have hbool : ((List.finRange 23).all fun a => (List.finRange 23).all fun b =>
+        (mask23_11.getD a.val 0).testBit b.val) = true := by decide
+    rw [List.all_eq_true] at hbool
+    have ha := hbool i (List.mem_finRange i)
+    rw [List.all_eq_true] at ha
+    exact ha j (List.mem_finRange j)
+  exact fun i j => hm11 i j (hall i j)
+
+-- Block decomposition of `adj23` into hubs/stages (`Fin 4`) and private internal vertices (`Fin 19`).
+private def A23_00 : Matrix (Fin 4) (Fin 4) ℤ := fun i j => adj23 ⟨i.val, by omega⟩ ⟨j.val, by omega⟩
+private def A23_01 : Matrix (Fin 4) (Fin 19) ℤ := fun i j => adj23 ⟨i.val, by omega⟩ ⟨4 + j.val, by omega⟩
+private def A23_10 : Matrix (Fin 19) (Fin 4) ℤ := fun i j => adj23 ⟨4 + i.val, by omega⟩ ⟨j.val, by omega⟩
+private def N19 : Matrix (Fin 19) (Fin 19) ℤ := fun i j => adj23 ⟨4 + i.val, by omega⟩ ⟨4 + j.val, by omega⟩
+private def N19_2 : Matrix (Fin 19) (Fin 19) ℤ := intMatMul N19 N19
+
+private lemma N19_strict_upper : ∀ i j : Fin 19, j.val ≤ i.val → N19 i j = 0 := fun i j hij => by
+  have hbool : ((List.finRange 19).all fun a => (List.finRange 19).all fun b =>
+      if b.val ≤ a.val then decide (N19 a b = 0) else true) = true := by decide
+  rw [List.all_eq_true] at hbool
+  have ha := hbool i (List.mem_finRange i)
+  rw [List.all_eq_true] at ha
+  have hb := ha j (List.mem_finRange j)
+  rw [if_pos hij] at hb
+  exact of_decide_eq_true hb
+
+private lemma N19_cube_zero : N19 * N19 * N19 = 0 := by
+  have hbool : ((List.finRange 19).all fun a => (List.finRange 19).all fun b =>
+      decide (intMatMul N19_2 N19 a b = 0)) = true := by decide
+  funext i j
+  rw [← intMatMul_eq N19 N19, ← intMatMul_eq (intMatMul N19 N19) N19]
+  change intMatMul N19_2 N19 i j = 0
+  rw [List.all_eq_true] at hbool
+  have ha := hbool i (List.mem_finRange i)
+  rw [List.all_eq_true] at ha
+  exact of_decide_eq_true (ha j (List.mem_finRange j))
+
+private lemma A23_schur_deg1 : A23_00 = !![0, 2, 0, 0; 0, 0, 0, 3; 1, 0, 0, 0; 0, 0, 1, 0] := by decide
+private lemma A23_schur_deg2 : A23_01 * A23_10 = !![1, 0, 2, 1; 0, 0, 0, 0; 0, 1, 1, 0; 0, 0, 0, 1] := by
+  rw [← intMatMul_eq]; decide
+private lemma A23_schur_deg3 : A23_01 * N19 * A23_10 = !![0, 0, 1, 1; 0, 1, 1, 0; 0, 0, 0, 0; 0, 0, 0, 1] := by
+  rw [← intMatMul_eq A23_01 N19, ← intMatMul_eq _ A23_10]; decide
+private lemma A23_schur_deg4 : A23_01 * (N19 * N19) * A23_10 = !![0, 0, 0, 0; 0, 0, 0, 1; 0, 0, 0, 0; 0, 0, 0, 0] := by
+  rw [← intMatMul_eq N19 N19, ← intMatMul_eq A23_01 _, ← intMatMul_eq _ A23_10]; decide
+
+private lemma W23_eq_schur :
+    W23_poly = (Polynomial.X : ℤ[X]) • A23_00.map Polynomial.C +
+      (Polynomial.X ^ 2 : ℤ[X]) • (A23_01 * A23_10).map Polynomial.C +
+      (Polynomial.X ^ 3 : ℤ[X]) • (A23_01 * N19 * A23_10).map Polynomial.C +
+      (Polynomial.X ^ 4 : ℤ[X]) • (A23_01 * (N19 * N19) * A23_10).map Polynomial.C := by
+  rw [A23_schur_deg1, A23_schur_deg2, A23_schur_deg3, A23_schur_deg4]
+  funext i j
+  fin_cases i <;> fin_cases j <;> simp [W23_poly] <;> ring
+
+-- Pure polynomial versions `L23_poly = X^2 * L23_laur` and `R23_poly = R23_laur` over `ℤ[X]`.
+private noncomputable def L23_poly : Matrix (Fin 4) (Fin 4) ℤ[X] :=
+  let X : ℤ[X] := Polynomial.X
+  !![X ^ 2, 0, X - 4 * X ^ 3 + X ^ 5, 1 - 5 * X ^ 2 - 2 * X ^ 3 + 4 * X ^ 4 - X ^ 6;
+     0, X ^ 2, X ^ 2 - X ^ 5, X - X ^ 3 - 2 * X ^ 4 + X ^ 6;
+     0, 0, -X, -1 + X ^ 2;
+     0, 0, 0, -X]
+
+private noncomputable def R23_poly : Matrix (Fin 4) (Fin 4) ℤ[X] :=
+  let X : ℤ[X] := Polynomial.X
+  !![1 - 3 * X ^ 2 - X ^ 3 + 3 * X ^ 4 + 2 * X ^ 5 - X ^ 6 - X ^ 7, -X, 1 - X ^ 2, 0;
+     X - 2 * X ^ 3 - X ^ 4 + X ^ 5 + X ^ 6, 1, X, 0;
+     X - X ^ 3 - X ^ 4, 0, 0, 1;
+     X ^ 2, 0, 0, 0]
+
+private noncomputable def L23_laur : Matrix (Fin 4) (Fin 4) ℤ[T;T⁻¹] :=
+  (LaurentPolynomial.T (-2 : ℤ) : ℤ[T;T⁻¹]) • L23_poly.map (Polynomial.toLaurent (R := ℤ))
+
+private noncomputable def R23_laur : Matrix (Fin 4) (Fin 4) ℤ[T;T⁻¹] :=
+  R23_poly.map (Polynomial.toLaurent (R := ℤ))
+
+private lemma hR23_poly_det : R23_poly.det = Polynomial.X ^ 2 := by
+  rw [Matrix.det_succ_row_zero]
+  simp [Fin.sum_univ_four, R23_poly, Matrix.det_fin_three, Fin.succAbove]
+  ring
+
+private noncomputable def CP23_poly : Matrix (Fin 2) (Fin 2) ℤ[X] :=
+  let X : ℤ[X] := Polynomial.X
+  !![1 - 6 * X ^ 2 - 3 * X ^ 3 + 8 * X ^ 4 + 6 * X ^ 5 - 3 * X ^ 6 - 4 * X ^ 7 + X ^ 8 + X ^ 9,
+     -3 * X + X ^ 3;
+     X - 5 * X ^ 3 - 3 * X ^ 4 + X ^ 5 + 3 * X ^ 6 + 2 * X ^ 7 - X ^ 8 - X ^ 9,
+     1 - X ^ 3]
+
+private lemma hCP23_eq : change23 * pencil23 = CP23_poly := by
+  funext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, change23, pencil23, CP23_poly] <;> ring
+
+private lemma hLR23_poly_eq :
+    L23_poly * ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly) * R23_poly =
+    (Polynomial.X ^ 2 : ℤ[X]) •
+      (Matrix.fromBlocks (change23 * pencil23) 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[X])).reindex
+        finSumFinEquiv finSumFinEquiv := by
+  rw [hCP23_eq]
+  have hrhs : (Matrix.fromBlocks CP23_poly 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[X])).reindex
+        finSumFinEquiv finSumFinEquiv =
+      !![CP23_poly 0 0, CP23_poly 0 1, 0, 0;
+         CP23_poly 1 0, CP23_poly 1 1, 0, 0;
+         0, 0, 1, 0;
+         0, 0, 0, 1] := by
+    have hL : ∀ (x : Fin (2 + 2)) (hx : x.val < 2),
+        (finSumFinEquiv (m := 2) (n := 2)).symm x = Sum.inl ⟨x.val, hx⟩ := fun x hx => by
+      apply finSumFinEquiv.injective
+      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]
+      exact Fin.ext rfl
+    have hR : ∀ (x : Fin (2 + 2)) (hx : ¬ x.val < 2),
+        (finSumFinEquiv (m := 2) (n := 2)).symm x = Sum.inr ⟨x.val - 2, by omega⟩ := fun x hx => by
+      apply finSumFinEquiv.injective
+      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_right]
+      exact Fin.ext (by dsimp [Fin.natAdd]; omega)
+    funext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.reindex_apply, Matrix.submatrix_apply, hL, hR]
+  rw [hrhs]
+  funext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_four, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, smul_eq_mul]
+  fin_cases i <;> fin_cases j <;>
+    (simp [L23_poly, R23_poly, W23_poly, CP23_poly]; try ring)
+
+private lemma det_eq_one_of_mul_eq_one_left {n : ℕ} {R : Type*} [CommRing R]
+    {A B : Matrix (Fin n) (Fin n) R} (hAB : A * B = 1) (hA : A.det = 1) : B.det = 1 := by
+  have h1 := congrArg Matrix.det hAB
+  rw [Matrix.det_mul, hA, one_mul, Matrix.det_one] at h1
+  exact h1
+
+private lemma det_eq_of_unit_mul {n : ℕ} {R : Type*} [CommRing R]
+    {U M V N : Matrix (Fin n) (Fin n) R}
+    (hU : U.det = 1) (hV : V.det = 1) (h : U * M * V = N) : M.det = N.det := by
+  have h1 := congrArg Matrix.det h
+  rw [Matrix.det_mul, Matrix.det_mul, hU, hV, one_mul, mul_one] at h1
+  exact h1
+
+private lemma det_reindex_fromBlocks_zero₁₂_of_det_one {m n : ℕ} {R : Type*} [CommRing R]
+    (A : Matrix (Fin m) (Fin m) R) (C : Matrix (Fin n) (Fin m) R) (D : Matrix (Fin n) (Fin n) R)
+    (hD : D.det = 1) :
+    ((Matrix.fromBlocks A 0 C D).reindex finSumFinEquiv finSumFinEquiv).det = A.det := by
+  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, hD, mul_one]
+
+private lemma det_reindex_fromBlocks_zero₂₁_of_det_one {m n : ℕ} {R : Type*} [CommRing R]
+    (A : Matrix (Fin m) (Fin m) R) (B : Matrix (Fin m) (Fin n) R) (D : Matrix (Fin n) (Fin n) R)
+    (hD : D.det = 1) :
+    ((Matrix.fromBlocks A B 0 D).reindex finSumFinEquiv finSumFinEquiv).det = A.det := by
+  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁, hD, mul_one]
+
+private lemma hsub_eq_23 :
+    ∃ U_sub V_sub : Matrix (Fin 23) (Fin 23) ℤ[X],
+      U_sub.det = 1 ∧ V_sub.det = 1 ∧
+      U_sub * ((1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C) * V_sub =
+        (Matrix.fromBlocks
+          ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly) 0 0 (1 : Matrix (Fin 19) (Fin 19) ℤ[X])).reindex
+          finSumFinEquiv finSumFinEquiv := by
+  have hC_mul : ∀ {a b c : ℕ} (M : Matrix (Fin a) (Fin b) ℤ) (N : Matrix (Fin b) (Fin c) ℤ),
+      (M * N).map Polynomial.C = M.map Polynomial.C * N.map Polynomial.C := fun M N => by
+    ext i j; simp [Matrix.mul_apply, map_sum, map_mul]
+  let Np : Matrix (Fin 19) (Fin 19) ℤ[X] := N19.map Polynomial.C
+  let Bp : Matrix (Fin 4) (Fin 19) ℤ[X] := -(Polynomial.X : ℤ[X]) • A23_01.map Polynomial.C
+  let Cp : Matrix (Fin 19) (Fin 4) ℤ[X] := -(Polynomial.X : ℤ[X]) • A23_10.map Polynomial.C
+  let H : Matrix (Fin 19) (Fin 19) ℤ[X] := 1 - (Polynomial.X : ℤ[X]) • Np
+  let H_inv : Matrix (Fin 19) (Fin 19) ℤ[X] := 1 + (Polynomial.X : ℤ[X]) • Np + (Polynomial.X ^ 2 : ℤ[X]) • (Np * Np)
+  have hNp_cube : Np * Np * Np = 0 := by
+    have h1 : Np * Np = (N19 * N19).map Polynomial.C := (hC_mul N19 N19).symm
+    have h2 : Np * Np * Np = (N19 * N19 * N19).map Polynomial.C := by
+      rw [h1]; exact (hC_mul (N19 * N19) N19).symm
+    rw [h2, N19_cube_zero]; ext i j; simp
+  have hinv_gen : ∀ (N0 : Matrix (Fin 19) (Fin 19) ℤ[X]), N0 * N0 * N0 = 0 →
+      (1 - (Polynomial.X : ℤ[X]) • N0) * (1 + (Polynomial.X : ℤ[X]) • N0 + (Polynomial.X ^ 2 : ℤ[X]) • (N0 * N0)) = 1 ∧
+      (1 + (Polynomial.X : ℤ[X]) • N0 + (Polynomial.X ^ 2 : ℤ[X]) • (N0 * N0)) * (1 - (Polynomial.X : ℤ[X]) • N0) = 1 := by
+    intro N0 hN3
+    have hX2 : (Polynomial.X : ℤ[X]) * Polynomial.X = Polynomial.X ^ 2 := by ring
+    constructor
+    · simp only [Matrix.mul_add, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
+        Matrix.smul_mul, Matrix.mul_smul, smul_sub, smul_smul, ← Matrix.mul_assoc]
+      rw [hX2, hN3, smul_zero]; abel
+    · simp only [Matrix.mul_sub, Matrix.add_mul, Matrix.one_mul, Matrix.mul_one,
+        Matrix.mul_smul, Matrix.smul_mul, smul_add, smul_smul]
+      rw [hX2, hN3, smul_zero]; abel
+  have hHHinv : H * H_inv = 1 := (hinv_gen Np hNp_cube).1
+  have hHinvH : H_inv * H = 1 := (hinv_gen Np hNp_cube).2
+  have hH_upper : H.IsUpperTriangular := by
+    intro i j hij
+    have hlt : j.val < i.val := hij
+    have hne : i ≠ j := ne_of_gt hij
+    simp only [H, Np, Matrix.sub_apply, Matrix.one_apply, if_neg hne, Matrix.smul_apply,
+      Matrix.map_apply, N19_strict_upper i j (le_of_lt hlt), map_zero, smul_zero, sub_zero]
+  have hH_det : H.det = 1 := by
+    rw [Matrix.det_of_isUpperTriangular hH_upper]
+    refine Finset.prod_eq_one fun i _ => ?_
+    simp [H, Np, N19_strict_upper i i le_rfl]
+  have hHinv_det : H_inv.det = 1 := det_eq_one_of_mul_eq_one_left hHHinv hH_det
+  let U_blk : Matrix (Fin 4 ⊕ Fin 19) (Fin 4 ⊕ Fin 19) ℤ[X] :=
+    Matrix.fromBlocks 1 (-(Bp * H_inv)) 0 1
+  let V_blk : Matrix (Fin 4 ⊕ Fin 19) (Fin 4 ⊕ Fin 19) ℤ[X] :=
+    Matrix.fromBlocks 1 0 (-(H_inv * Cp)) H_inv
+  let F_blk : Matrix (Fin 4 ⊕ Fin 19) (Fin 4 ⊕ Fin 19) ℤ[X] :=
+    Matrix.fromBlocks ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - (Polynomial.X : ℤ[X]) • A23_00.map Polynomial.C) Bp Cp H
+  have hF_eq : F_blk.reindex finSumFinEquiv finSumFinEquiv =
+      (1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C := by
+    funext i j
+    simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.sub_apply, Matrix.one_apply,
+      Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
+    have hL : ∀ (x : Fin (4 + 19)) (hx : x.val < 4),
+        (finSumFinEquiv (m := 4) (n := 19)).symm x = Sum.inl ⟨x.val, hx⟩ := fun x hx => by
+      apply finSumFinEquiv.injective
+      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]
+      exact Fin.ext rfl
+    have hR : ∀ (x : Fin (4 + 19)) (hx : ¬ x.val < 4),
+        (finSumFinEquiv (m := 4) (n := 19)).symm x = Sum.inr ⟨x.val - 4, by omega⟩ := fun x hx => by
+      apply finSumFinEquiv.injective
+      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_right]
+      exact Fin.ext (by dsimp [Fin.natAdd]; omega)
+    by_cases hi : i.val < 4 <;> by_cases hj : j.val < 4
+    · rw [hL i hi, hL j hj]
+      have hiff : (⟨i.val, hi⟩ : Fin 4) = ⟨j.val, hj⟩ ↔ i = j := by simp only [Fin.ext_iff]
+      simp [F_blk, A23_00, Matrix.one_apply, hiff]
+    · rw [hL i hi, hR j hj]
+      have hne : i ≠ j := fun h => hj (h ▸ hi)
+      have hj4 : 4 + (j.val - 4) = j.val := by omega
+      simp [F_blk, Bp, A23_01, hne, hj4]
+    · rw [hR i hi, hL j hj]
+      have hne : i ≠ j := fun h => hi (h ▸ hj)
+      have hi4 : 4 + (i.val - 4) = i.val := by omega
+      simp [F_blk, Cp, A23_10, hne, hi4]
+    · rw [hR i hi, hR j hj]
+      have hi4 : 4 + (i.val - 4) = i.val := by omega
+      have hj4 : 4 + (j.val - 4) = j.val := by omega
+      have hiff : (⟨i.val - 4, by omega⟩ : Fin 19) = ⟨j.val - 4, by omega⟩ ↔ i = j := by
+        simp only [Fin.ext_iff]; omega
+      simp [F_blk, H, Np, N19, Matrix.one_apply, hi4, hj4, hiff]
+  have hschur_blk : U_blk * F_blk * V_blk =
+      Matrix.fromBlocks ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly) 0 0 1 := by
+    dsimp [U_blk, F_blk, V_blk]
+    rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+    have htop12 : Bp + -(Bp * H_inv) * H = 0 := by
+      rw [Matrix.neg_mul, Matrix.mul_assoc, hHinvH, Matrix.mul_one, add_neg_cancel]
+    have hbot : Cp + H * -(H_inv * Cp) = 0 := by
+      rw [Matrix.mul_neg, ← Matrix.mul_assoc, hHHinv, Matrix.one_mul, add_neg_cancel]
+    have h11 : ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - (Polynomial.X : ℤ[X]) • A23_00.map Polynomial.C) +
+        -(Bp * H_inv) * Cp = (1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly := by
+      rw [W23_eq_schur]
+      have hBpCp_gen : ∀ (B0 : Matrix (Fin 4) (Fin 19) ℤ[X]) (C0 : Matrix (Fin 19) (Fin 4) ℤ[X])
+          (N0 : Matrix (Fin 19) (Fin 19) ℤ[X]),
+          -(-(Polynomial.X : ℤ[X]) • B0 * (1 + (Polynomial.X : ℤ[X]) • N0 + (Polynomial.X ^ 2 : ℤ[X]) • (N0 * N0))) *
+            (-(Polynomial.X : ℤ[X]) • C0) =
+          -((Polynomial.X ^ 2 : ℤ[X]) • (B0 * C0) +
+            (Polynomial.X ^ 3 : ℤ[X]) • (B0 * N0 * C0) +
+            (Polynomial.X ^ 4 : ℤ[X]) • (B0 * (N0 * N0) * C0)) := by
+        intro B0 C0 N0
+        have hstep1 : -(-(Polynomial.X : ℤ[X]) • B0 *
+              (1 + (Polynomial.X : ℤ[X]) • N0 + (Polynomial.X ^ 2 : ℤ[X]) • (N0 * N0))) *
+              (-(Polynomial.X : ℤ[X]) • C0) =
+            -((Polynomial.X : ℤ[X]) • B0 *
+              (1 + (Polynomial.X : ℤ[X]) • N0 + (Polynomial.X ^ 2 : ℤ[X]) • (N0 * N0)) *
+              ((Polynomial.X : ℤ[X]) • C0)) := by
+          let H0 : Matrix (Fin 19) (Fin 19) ℤ[X] :=
+            1 + (Polynomial.X : ℤ[X]) • N0 + (Polynomial.X ^ 2 : ℤ[X]) • (N0 * N0)
+          change -(-(Polynomial.X : ℤ[X]) • B0 * H0) * (-(Polynomial.X : ℤ[X]) • C0) =
+            -((Polynomial.X : ℤ[X]) • B0 * H0 * ((Polynomial.X : ℤ[X]) • C0))
+          rw [neg_smul, neg_smul, Matrix.neg_mul ((Polynomial.X : ℤ[X]) • B0) H0, neg_neg, Matrix.mul_neg]
+        rw [hstep1]
+        apply congrArg Neg.neg
+        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul,
+          smul_add, smul_smul, Matrix.mul_assoc]
+        have h2' : (Polynomial.X : ℤ[X]) * Polynomial.X = Polynomial.X ^ 2 := by ring
+        have h3' : (Polynomial.X : ℤ[X]) * Polynomial.X ^ 2 = Polynomial.X ^ 3 := by ring
+        have h4' : (Polynomial.X : ℤ[X]) * (Polynomial.X ^ 2 * Polynomial.X) = Polynomial.X ^ 4 := by ring
+        rw [h2', h3', h4']
+      have hBpCp : -(Bp * H_inv) * Cp =
+          -((Polynomial.X ^ 2 : ℤ[X]) • (A23_01 * A23_10).map Polynomial.C +
+            (Polynomial.X ^ 3 : ℤ[X]) • (A23_01 * N19 * A23_10).map Polynomial.C +
+            (Polynomial.X ^ 4 : ℤ[X]) • (A23_01 * (N19 * N19) * A23_10).map Polynomial.C) := by
+        rw [hC_mul A23_01 A23_10, hC_mul (A23_01 * N19) A23_10, hC_mul A23_01 N19,
+          hC_mul (A23_01 * (N19 * N19)) A23_10, hC_mul A23_01 (N19 * N19), hC_mul N19 N19]
+        exact hBpCp_gen (A23_01.map Polynomial.C) (A23_10.map Polynomial.C) Np
+      rw [hBpCp]
+      have hsub_add : ∀ (I a b c d : Matrix (Fin 4) (Fin 4) ℤ[X]),
+          (I - a) + -(b + c + d) = I - (a + b + c + d) := fun _ _ _ _ _ => by abel
+      exact hsub_add _ _ _ _ _
+    simp only [Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_one, Matrix.one_mul, zero_add]
+    rw [htop12, Matrix.zero_mul, Matrix.zero_mul, add_zero, h11, hbot, hHHinv]
+  let U_sub : Matrix (Fin 23) (Fin 23) ℤ[X] := U_blk.reindex finSumFinEquiv finSumFinEquiv
+  let V_sub : Matrix (Fin 23) (Fin 23) ℤ[X] := V_blk.reindex finSumFinEquiv finSumFinEquiv
+  have hU_sub_det : U_sub.det = 1 := by
+    change ((Matrix.fromBlocks (1 : Matrix (Fin 4) (Fin 4) ℤ[X]) (-(Bp * H_inv)) 0
+      (1 : Matrix (Fin 19) (Fin 19) ℤ[X])).reindex finSumFinEquiv finSumFinEquiv).det = 1
+    rw [det_reindex_fromBlocks_zero₂₁_of_det_one _ _ _ Matrix.det_one, Matrix.det_one]
+  have hV_sub_det : V_sub.det = 1 := by
+    change ((Matrix.fromBlocks (1 : Matrix (Fin 4) (Fin 4) ℤ[X]) 0 (-(H_inv * Cp)) H_inv).reindex
+      finSumFinEquiv finSumFinEquiv).det = 1
+    rw [det_reindex_fromBlocks_zero₁₂_of_det_one _ _ _ hHinv_det, Matrix.det_one]
+  have hsub_eq : U_sub * ((1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C) * V_sub =
+      (Matrix.fromBlocks ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly) 0 0 (1 : Matrix (Fin 19) (Fin 19) ℤ[X])).reindex
+        finSumFinEquiv finSumFinEquiv := by
+    rw [← hF_eq]
+    have hmul1 : U_sub * F_blk.reindex finSumFinEquiv finSumFinEquiv =
+        (U_blk * F_blk).reindex finSumFinEquiv finSumFinEquiv := by
+      dsimp [U_sub, Matrix.reindex_apply]; exact Matrix.submatrix_mul_equiv _ _ _ finSumFinEquiv.symm _
+    have hmul2 : (U_blk * F_blk).reindex finSumFinEquiv finSumFinEquiv * V_sub =
+        (U_blk * F_blk * V_blk).reindex finSumFinEquiv finSumFinEquiv := by
+      dsimp [V_sub, Matrix.reindex_apply]; exact Matrix.submatrix_mul_equiv _ _ _ finSumFinEquiv.symm _
+    rw [hmul1, hmul2, hschur_blk]
+  exact ⟨U_sub, V_sub, hU_sub_det, hV_sub_det, hsub_eq⟩
+
+/-- **Two-hub, two-stage 23-vertex Laurent chain certificate (`example_laurent_two_hub_two_stage_order23`)**:
+Formalizes the exact 23-vertex two-hub, two-stage example from Section 8 (`verify_laurent_chain.py`):
+1. `adj23 : Matrix (Fin 23) (Fin 23) ℤ` is primitive (`adj23 ^ 11 > 0` entrywise).
+2. Private-path elimination over `ℤ[X]` produces `U_sub, V_sub ∈ SL_{23}(ℤ[X])` (`det = 1`) with
+   `U_sub * (I - X • adj23) * V_sub = (I - W23_poly) ⊕ I_{19}`.
+3. Exact left and right Laurent multipliers `L, R ∈ M_4(ℤ[T;T⁻¹])` satisfy
+   `L.det = T (-2)`, `R.det = T 2`, and `L * (I - W23_poly)_laur * R = (change23 * pencil23)_laur ⊕ I_2`.
+4. `revCharPoly adj23 = pencil23.det`. -/
+theorem example_laurent_two_hub_two_stage_order23 :
+    IsPrimitiveInt adj23 ∧
+    (∃ U_sub V_sub : Matrix (Fin 23) (Fin 23) ℤ[X],
+      U_sub.det = 1 ∧ V_sub.det = 1 ∧
+      U_sub * ((1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C) * V_sub =
+        (Matrix.fromBlocks
+          ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly) 0 0 (1 : Matrix (Fin 19) (Fin 19) ℤ[X])).reindex
+          finSumFinEquiv finSumFinEquiv) ∧
+    (∃ L R : Matrix (Fin 4) (Fin 4) ℤ[T;T⁻¹],
+      L.det = LaurentPolynomial.T (-2) ∧
+      R.det = LaurentPolynomial.T 2 ∧
+      L * (((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly).map (Polynomial.toLaurent (R := ℤ))) * R =
+        (Matrix.fromBlocks
+          ((change23 * pencil23).map (Polynomial.toLaurent (R := ℤ))) 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[T;T⁻¹])).reindex
+          finSumFinEquiv finSumFinEquiv) ∧
+    revCharPoly adj23 = pencil23.det := by
+  -- 1. Primitivity of `adj23` (`adj23 ^ 11 > 0`).
+  have hprim : IsPrimitiveInt adj23 :=
+    ⟨by omega, adj23_nonneg, 11, by omega, adj23_pow11_pos⟩
+  -- 2. Private-path elimination over `ℤ[X]`.
+  rcases hsub_eq_23 with ⟨U_sub, V_sub, hU_sub_det, hV_sub_det, hsub_eq⟩
+  -- 3. Exact 4×4 Laurent multipliers via their pure polynomial forms `L23_poly` and `R23_poly`.
+  have htoL_mul : ∀ {a b c : ℕ} (M : Matrix (Fin a) (Fin b) ℤ[X]) (N : Matrix (Fin b) (Fin c) ℤ[X]),
+      (M * N).map (Polynomial.toLaurent (R := ℤ)) =
+        M.map (Polynomial.toLaurent (R := ℤ)) * N.map (Polynomial.toLaurent (R := ℤ)) := fun M N => by
+    ext i j; simp [Matrix.mul_apply, map_sum, map_mul]
+  have htoL_det : ∀ {k : ℕ} (M : Matrix (Fin k) (Fin k) ℤ[X]),
+      (M.map (Polynomial.toLaurent (R := ℤ))).det = (Polynomial.toLaurent (R := ℤ)) M.det := fun M =>
+    (RingHom.map_det (Polynomial.toLaurent (R := ℤ)) M).symm
+  have htoL_Xpow : ∀ n : ℕ, (Polynomial.toLaurent (R := ℤ)) (Polynomial.X ^ n) = LaurentPolynomial.T (n : ℤ) := fun n => by
+    rw [map_pow, Polynomial.toLaurent_X, LaurentPolynomial.T_pow, mul_one]
+  have hL23_poly_det : L23_poly.det = Polynomial.X ^ 6 := by
+    have hup : L23_poly.IsUpperTriangular := by
+      intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [L23_poly]
+    rw [Matrix.det_of_isUpperTriangular hup, Fin.prod_univ_four]
+    simp [L23_poly]; ring
+  have hL23_det : L23_laur.det = LaurentPolynomial.T (-2) := by
+    dsimp [L23_laur]
+    rw [Matrix.det_smul, Fintype.card_fin, htoL_det,
+      hL23_poly_det, htoL_Xpow 6, LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]
+    norm_num
+  have hR23_det : R23_laur.det = LaurentPolynomial.T 2 := by
+    dsimp [R23_laur]
+    rw [htoL_det, hR23_poly_det, htoL_Xpow 2]
+    norm_num
+  have hmap_blk :
+      ((Matrix.fromBlocks (change23 * pencil23) 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[X])).reindex
+        finSumFinEquiv finSumFinEquiv).map (Polynomial.toLaurent (R := ℤ)) =
+      (Matrix.fromBlocks
+        ((change23 * pencil23).map (Polynomial.toLaurent (R := ℤ))) 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[T;T⁻¹])).reindex
+        finSumFinEquiv finSumFinEquiv := by
+    funext i j
+    simp only [Matrix.map_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
+    rcases (finSumFinEquiv (m := 2) (n := 2)).symm i with i1 | i2 <;>
+      rcases (finSumFinEquiv (m := 2) (n := 2)).symm j with j1 | j2
+    · simp only [Matrix.fromBlocks_apply₁₁, Matrix.map_apply]
+    · simp only [Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, map_zero]
+    · simp only [Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, map_zero]
+    · simp only [Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
+      split_ifs <;> simp
+  have hLR23_eq :
+      L23_laur * (((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly).map (Polynomial.toLaurent (R := ℤ))) * R23_laur =
+      (Matrix.fromBlocks
+        ((change23 * pencil23).map (Polynomial.toLaurent (R := ℤ))) 0 0 (1 : Matrix (Fin 2) (Fin 2) ℤ[T;T⁻¹])).reindex
+        finSumFinEquiv finSumFinEquiv := by
+    dsimp only [L23_laur, R23_laur]
+    rw [Matrix.smul_mul, Matrix.smul_mul, ← htoL_mul, ← htoL_mul, hLR23_poly_eq, ← hmap_blk]
+    have hT0 : LaurentPolynomial.T (-2 : ℤ) * (Polynomial.toLaurent (R := ℤ)) (Polynomial.X ^ 2) =
+        (1 : ℤ[T;T⁻¹]) := by
+      rw [htoL_Xpow 2, ← LaurentPolynomial.T_add]; norm_num
+    funext i j
+    simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul]
+    rw [← mul_assoc, hT0, one_mul]
+  -- 4. Exact reversed characteristic polynomial `revCharPoly adj23 = pencil23.det`.
+  have hrev23 : revCharPoly adj23 = pencil23.det := by
+    have hdet1 : revCharPoly adj23 = ((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly).det := by
+      have h0 := det_eq_of_unit_mul hU_sub_det hV_sub_det hsub_eq
+      exact h0.trans (det_reindex_fromBlocks_zero₁₂_of_det_one _ 0 _ Matrix.det_one)
+    have hdet2 := congrArg Matrix.det hLR23_eq
+    rw [Matrix.det_mul, Matrix.det_mul, hL23_det, hR23_det, Matrix.det_reindex_self,
+      Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one] at hdet2
+    have hT_cancel : LaurentPolynomial.T (-2 : ℤ) *
+        ((((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly).map (Polynomial.toLaurent (R := ℤ))).det) *
+        LaurentPolynomial.T (2 : ℤ) =
+        (((1 : Matrix (Fin 4) (Fin 4) ℤ[X]) - W23_poly).map (Polynomial.toLaurent (R := ℤ))).det := by
+      rw [mul_comm (LaurentPolynomial.T (-2 : ℤ)), mul_assoc, ← LaurentPolynomial.T_add]
+      norm_num
+    rw [hT_cancel] at hdet2
+    have hch_det : change23.det = 1 := by
+      rw [Matrix.det_fin_two]; simp [change23]; ring
+    have hmap2 : ((change23 * pencil23).map (Polynomial.toLaurent (R := ℤ))).det =
+        (Polynomial.toLaurent (R := ℤ)) pencil23.det := by
+      rw [htoL_det, Matrix.det_mul, hch_det, one_mul]
+    rw [htoL_det, hmap2] at hdet2
+    have hinj : Function.Injective (Polynomial.toLaurent (R := ℤ)) :=
+      Polynomial.toLaurent_injective
+    exact hdet1.trans (hinj hdet2)
+  exact ⟨hprim, ⟨U_sub, V_sub, hU_sub_det, hV_sub_det, hsub_eq⟩,
+    ⟨L23_laur, R23_laur, hL23_det, hR23_det, hLR23_eq⟩, hrev23⟩
+
+end LaurentChain23
 
 end GeneralizedSpectralConjecture
