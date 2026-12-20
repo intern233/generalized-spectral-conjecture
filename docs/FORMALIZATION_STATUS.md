@@ -2,11 +2,11 @@
 
 **English** | [简体中文](FORMALIZATION_STATUS.zh-CN.md)
 
-Every numbered theorem, proposition, lemma, and concrete realization certificate in [the accompanying paper](../paper/generalized-spectral-conjecture.pdf) ([LaTeX source](../paper/generalized-spectral-conjecture.tex)) has a complete, closed proof in this Lean 4 development. All 18 source modules compile under `warningAsError = true` with zero warnings and zero forbidden constructs, all 30 canonical declarations are typechecked verbatim in [`tools/StatementCheck.lean`](../tools/StatementCheck.lean), and every project-owned declaration reduces strictly to Lean's three standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
+Every numbered theorem, proposition, lemma, and concrete realization certificate in [the accompanying paper](../paper/generalized-spectral-conjecture.pdf) ([LaTeX source](../paper/generalized-spectral-conjecture.tex)) has a complete, closed proof in this Lean 4 development. All 18 source modules compile under `warningAsError = true` with zero warnings and zero forbidden constructs, all 31 canonical declarations are typechecked verbatim in [`tools/StatementCheck.lean`](../tools/StatementCheck.lean), and every project-owned declaration reduces strictly to Lean's three standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
 
-## Canonical paper statements (30 declarations)
+## Canonical paper statements (31 declarations)
 
-All 30 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.lean`](../GeneralizedSpectralConjecture/PaperStatements.lean) are typechecked verbatim by [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) and audited directly by [`tools/Audit.lean`](../tools/Audit.lean):
+All 31 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.lean`](../GeneralizedSpectralConjecture/PaperStatements.lean) are typechecked verbatim by [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) and audited directly by [`tools/Audit.lean`](../tools/Audit.lean):
 
 | Section | Paper item | `PaperStatements.*` declaration | Underlying module | Status |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ All 30 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.
 | 2 | Lemma 2.2 | `lemma_2_2_scalar_peeling` | `ScalarRenewal.lean` | Closed |
 | 3 | Proposition 3.1 (literal `Tendsto` sequence) | `proposition_3_1_polynomial_normalization_seq` | `IntegerNormalization.lean` | Closed |
 | 3 | Proposition 3.1 ($\varepsilon$-approximation) | `proposition_3_1_polynomial_normalization` | `IntegerNormalization.lean` | Closed |
+| 3 | Lemma 3.2 (literal point-set Taylor jets) | `lemma_3_2_integer_unit_interpolation_pointSet` | `IntegerInterpolation.lean` | Closed |
 | 3 | Lemma 3.2 (open unit disk $\mathbb{D}$) | `lemma_3_2_integer_unit_interpolation_openUnitDisk` | `IntegerInterpolation.lean` | Closed |
 | 3 | Lemma 3.2 (closed subdisk $\mathcal{A}_r(\mathbb{Z})$) | `lemma_3_2_integer_unit_interpolation` | `IntegerInterpolation.lean` | Closed |
 | 3 | Lemma 3.3 | `lemma_3_3_integer_two_entry` | `IntegerNormalization.lean` | Closed |
@@ -35,10 +36,10 @@ All 30 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.
 | 8 | 1993 matrix $B_0$ | `example_bh1993_optimal_order4` | `Examples.lean` | Closed (optimal order 4 + minimality bounds) |
 | 8 | Proposition 8.3 | `proposition_8_3_minimum_order_four_family` | `Examples.lean` | Closed |
 | 8 | Benchmark $M$ | `example_M_optimal_order3` | `Examples.lean` | Closed (optimal order 3) |
-| 8 | Uniform family $B_{u,v}$ ($u,v \ge 3$) | `example_uniform_family_order31` | `ConcreteCertificates.lean` | Closed (order-31 kernel certificate) |
-| 8 | Benchmark $M$ via $B_{3,13}$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | Closed (order-31 kernel certificate) |
+| 8 | Uniform family $B_{u,v}$ ($u,v \ge 3$) | `example_uniform_family_order31` | `ConcreteCertificates.lean` | Closed (order-31, 39/35/35/35 positive terms) |
+| 8 | Benchmark $M$ via $B_{3,13}$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | Closed (order-31, 39/35/35/35 positive terms) |
 | 8 | Forward $\operatorname{diag}(8, J_2(-1))$ | `example_forward_diag8_J2_order33` | `ConcreteCertificates.lean` | Closed (order-33, 102 nnz, exact `revCharPoly` & `charpoly`) |
-| 8 | Nonfield $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | Closed (order-20, $\neg\mathrm{IsField}$, explicit $B$, $\det P = 2^{28}$, SSE & lag-3 SE) |
+| 8 | Nonfield $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | Closed (order-20, $\neg\mathrm{IsField}$, explicit $B$, $\det P = 2^{28}$, Jordan blocks 2,1,1, SSE & lag-3 SE) |
 | 8 | Two-hub, two-stage Laurent chain | `example_laurent_two_hub_two_stage_order23` | `ConcreteCertificates.lean` | Closed (order-23 primitive graph, $\mathrm{SL}_{23}(\mathbb{Z}[t])$ elimination & Laurent multipliers) |
 
 ## Verification record
@@ -47,11 +48,11 @@ The server verification receipt is recorded in [`docs/validation-2026-12-20.json
 
 - **Toolchain**: `leanprover/lean4:v4.33.1` (`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`)
 - **Mathlib**: `0df444a360eaa60ab8c11dca51a86af692955474`
-- **Source inventory**: 18 modules, 29,968 lines, 1,766,164 bytes (`inventory_sha256: ab6b0ba1a9505fb14f181920d3275fa9bfbeeaa1516d3bcb9ee33108ddb8b54e`, `audit_lean_sha256: 8c70e3093fdf8792956dd88812a54d6664fa7048e78e2855766c510d20df8267`, `statement_check_lean_sha256: e2522ef7ff27779b8ef777d7960ba9add69312f0821e3953361cbd01e9d49edd`)
+- **Source inventory**: 18 modules, 30,467 lines, 1,794,720 bytes (`inventory_sha256: 70c0648439d0b1639cf8642bfac952865349797aff83d684143e176e510d624b`, `audit_lean_sha256: f5912e6f664f8709bc80880ddfdfd3308e7ecc001876364a2b5a9af36fa499fa`, `statement_check_lean_sha256: 079eea490fc4dbb18d02b8dce62c6b9cc16def23a18018394768a37f224b3f68`)
 - **Lexical scan**: 19 files scanned (18 project modules + `tools/StatementCheck.lean`), 0 forbidden tokens
 - **Strict build**: `lake --wfail build` (`warningAsError = true`), exit code 0
-- **Verbatim statement check**: `lake env lean -DwarningAsError=true tools/StatementCheck.lean`, exit code 0 (all 30 canonical declarations)
-- **Three-axiom ownership audit**: `lake env lean -DwarningAsError=true tools/Audit.lean`, exit code 0 — `audited_modules = 18`, `audited_owned_declarations = 3064`, `audited_paper_declarations = 30`, strictly `[propext, Classical.choice, Quot.sound]`, zero `unsafe`/`opaque`/`axiom` declarations.
+- **Verbatim statement check**: `lake env lean -DwarningAsError=true tools/StatementCheck.lean`, exit code 0 (all 31 canonical declarations)
+- **Three-axiom ownership audit**: `lake env lean -DwarningAsError=true tools/Audit.lean`, exit code 0 — `audited_modules = 18`, `audited_owned_declarations = 3103`, `audited_paper_declarations = 31`, strictly `[propext, Classical.choice, Quot.sound]`, zero `unsafe`/`opaque`/`axiom` declarations.
 
 ## Reproducing verification
 

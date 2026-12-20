@@ -1,5 +1,5 @@
 {
-  "start_utc": "2026-12-20T15:16:34Z",
+  "start_utc": "2026-12-20T17:13:34Z",
   "source_root": ".",
   "skip_build": false,
   "checks": [
@@ -12,7 +12,7 @@
         "--version"
       ],
       "exit_code": 0,
-      "seconds": 1.32,
+      "seconds": 1.39,
       "status": "passed"
     },
     {
@@ -23,7 +23,7 @@
         "build"
       ],
       "exit_code": 0,
-      "seconds": 5.08,
+      "seconds": 178.97,
       "status": "passed"
     },
     {
@@ -36,7 +36,7 @@
         "tools/StatementCheck.lean"
       ],
       "exit_code": 0,
-      "seconds": 9.28,
+      "seconds": 11.52,
       "status": "passed"
     },
     {
@@ -49,17 +49,17 @@
         "tools/Audit.lean"
       ],
       "exit_code": 0,
-      "seconds": 8.55,
+      "seconds": 10.58,
       "status": "passed"
     }
   ],
   "sources": {
     "module_count": 18,
-    "total_source_bytes": 1766164,
-    "total_source_lines": 29968,
-    "inventory_sha256": "ab6b0ba1a9505fb14f181920d3275fa9bfbeeaa1516d3bcb9ee33108ddb8b54e",
-    "audit_lean_sha256": "8c70e3093fdf8792956dd88812a54d6664fa7048e78e2855766c510d20df8267",
-    "statement_check_lean_sha256": "e2522ef7ff27779b8ef777d7960ba9add69312f0821e3953361cbd01e9d49edd",
+    "total_source_bytes": 1794720,
+    "total_source_lines": 30467,
+    "inventory_sha256": "70c0648439d0b1639cf8642bfac952865349797aff83d684143e176e510d624b",
+    "audit_lean_sha256": "f5912e6f664f8709bc80880ddfdfd3308e7ecc001876364a2b5a9af36fa499fa",
+    "statement_check_lean_sha256": "079eea490fc4dbb18d02b8dce62c6b9cc16def23a18018394768a37f224b3f68",
     "toolchain": "leanprover/lean4:v4.33.1",
     "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474"
   },
@@ -80,6 +80,7 @@
       "GeneralizedSpectralConjecture.PaperStatements.lemma_2_2_scalar_peeling : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization_seq : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_pointSet : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry : [propext, Classical.choice, Quot.sound]",
@@ -102,10 +103,10 @@
       "GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23 : [propext, Classical.choice, Quot.sound]"
     ],
     "audited_modules": 18,
-    "audited_owned_declarations": 3064,
-    "audited_paper_declarations": 30
+    "audited_owned_declarations": 3103,
+    "audited_paper_declarations": 31
   },
-  "finished_utc": "2026-12-20T15:17:00Z",
+  "finished_utc": "2026-12-20T17:16:59Z",
   "status": "passed",
   "exit_code": 0
 }

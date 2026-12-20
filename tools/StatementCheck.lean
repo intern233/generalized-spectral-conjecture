@@ -7,7 +7,7 @@ import GeneralizedSpectralConjecture.PaperStatements
 /-!
 # Rigid Statement-Type Verification (`tools/StatementCheck.lean`)
 
-Typechecks the exact verbatim mathematical statement of all 30 canonical declarations exported in
+Typechecks the exact verbatim mathematical statement of all 31 canonical declarations exported in
 `GeneralizedSpectralConjecture.PaperStatements` under `-DwarningAsError=true`. Any silent
 weakening of conclusions, strengthening of hypotheses, or signature drift fails compilation.
 -/
@@ -139,6 +139,31 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
       (∀ i j : Fin l, ∀ n ≤ L, (P i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) ∧
       matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε :=
   PaperStatements.proposition_3_1_polynomial_normalization hl B hσ0 hδ0 hδσ hδ_int hdom hsub hε L₀
+
+example {s : ℕ}
+    (z : Fin s → ℂ) (m : Fin s → ℕ) (jet : Fin s → ℂ[X])
+    (hz_inj : Function.Injective z)
+    (hz_lt1 : ∀ i, ‖z i‖ < 1)
+    (hz_ne0 : ∀ i, z i ≠ 0)
+    (hm_pos : ∀ i, 1 ≤ m i)
+    (conjIdx : Fin s → Fin s)
+    (hconj_z : ∀ i, z (conjIdx i) = starRingEnd ℂ (z i))
+    (hconj_m : ∀ i, m (conjIdx i) = m i)
+    (hconj_jet : ∀ i, ∀ k < m i, (jet (conjIdx i)).coeff k = starRingEnd ℂ ((jet i).coeff k))
+    (hjet_ne0 : ∀ i, (jet i).eval 0 ≠ 0)
+    (hjet_real_pos : ∀ i, (z i).im = 0 → 0 < ((jet i).eval 0).re)
+    {N : ℕ} (hN : 1 ≤ N) :
+    ∃ (U : ℂ → ℂ) (c : PowerSeries ℤ),
+      DifferentiableOn ℂ U (Metric.ball 0 1) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1, U w ≠ 0) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1,
+        HasSum (fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n) (U w)) ∧
+      PowerSeries.constantCoeff c = 1 ∧
+      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j c = 0) ∧
+      (∀ i : Fin s,
+        (m i : ℕ∞) ≤ analyticOrderAt (fun w => U w - (jet i).eval (w - z i)) (z i)) :=
+  PaperStatements.lemma_3_2_integer_unit_interpolation_pointSet z m jet hz_inj hz_lt1 hz_ne0
+    hm_pos conjIdx hconj_z hconj_m hconj_jet hjet_ne0 hjet_real_pos hN
 
 example {g h : ℝ[X]} (hg_mon : g.Monic)
     (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
@@ -339,6 +364,17 @@ example :
 
 example (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, u; v, -1]
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c00 i j).support.card) = 39 ∧
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c10 i j).support.card) = 35 ∧
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c01 i j).support.card) = 35 ∧
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c11 i j).support.card) = 35 ∧
+    (∀ i j k, k ∈ (W_fam_c00 i j).support → 0 < (W_fam_c00 i j).coeff k) ∧
+    (∀ i j k, k ∈ (W_fam_c10 i j).support → 0 < (W_fam_c10 i j).coeff k) ∧
+    (∀ i j k, k ∈ (W_fam_c01 i j).support → 0 < (W_fam_c01 i j).coeff k) ∧
+    (∀ i j k, k ∈ (W_fam_c11 i j).support → 0 < (W_fam_c11 i j).coeff k) ∧
+    W_fam (u - 3) (v - 3) =
+      W_fam_c00 + Polynomial.C (u - 3) • W_fam_c10 + Polynomial.C (v - 3) • W_fam_c01 +
+      Polynomial.C ((u - 3) * (v - 3)) • W_fam_c11 ∧
     ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
       IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
   PaperStatements.example_uniform_family_order31 u v hu hv
@@ -362,6 +398,9 @@ example :
 example :
     subringZSqrt2Half ≠ ⊥ ∧
     ¬ IsField subringZSqrt2Half ∧
+    (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
+      (nonfield_Q.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).eval r ≠ 0 ∧
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0) ∧
     ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half),
       IsPrimitive A ∧
       StrongShiftEquivalent A nonfield_B ∧

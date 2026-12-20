@@ -465,10 +465,172 @@ private def famTP01 : BilinList := ([-1, 0, 0, 0, 3, -1, -3, 0, 0, 3], [0, 0, 0,
 private def famTP10 : BilinList := ([0, 1, -1, -12, 4, 7, 5, 9, -6, 18, -9, 0, -9], [0, 0, 0, -3, 0, 3, 0, 3, -3, 6, -3, 0, -3], [0, 0, 0, -3, 1, 2, 1, 3, -2, 6, -3, 0, -3], [0, 0, 0, -1, 0, 1, 0, 1, -1, 2, -1, 0, -1])
 private def famTP11 : BilinList := ([1, 0, 0, 1, 1, 4, 3, -3, -3, -3], [0, 0, 0, 0, 0, 1, 1, -1, -1, -1], [], [])
 
-private noncomputable def W_fam (x y : ℤ) : Matrix (Fin 3) (Fin 3) ℤ[X] :=
+/-- Three-vertex weighted delay graph matrix for the uniform quadratic family
+`B_{u,v} = !![2, u; v, -1]` parameterized by `x = u - 3`, `y = v - 3`. -/
+noncomputable def W_fam (x y : ℤ) : Matrix (Fin 3) (Fin 3) ℤ[X] :=
   !![evalBilin x y famH00, evalBilin x y famH01, evalBilin x y famE0;
      evalBilin x y famH10, evalBilin x y famH11, evalBilin x y famE1;
      Polynomial.X, Polynomial.X, Polynomial.X + Polynomial.C 6 * Polynomial.X ^ 2]
+
+/-- Constant (`1`) component of `W_fam x y` (39 positive polynomial terms). -/
+noncomputable def W_fam_c00 : Matrix (Fin 3) (Fin 3) ℤ[X] :=
+  !![mkPoly famH00.1, mkPoly famH01.1, mkPoly famE0.1;
+     mkPoly famH10.1, mkPoly famH11.1, mkPoly famE1.1;
+     Polynomial.X, Polynomial.X, Polynomial.X + Polynomial.C 6 * Polynomial.X ^ 2]
+
+/-- Linear (`X = u - 3`) component of `W_fam x y` (35 positive polynomial terms). -/
+noncomputable def W_fam_c10 : Matrix (Fin 3) (Fin 3) ℤ[X] :=
+  !![mkPoly famH00.2.1, mkPoly famH01.2.1, mkPoly famE0.2.1;
+     mkPoly famH10.2.1, mkPoly famH11.2.1, mkPoly famE1.2.1;
+     0, 0, 0]
+
+/-- Linear (`Y = v - 3`) component of `W_fam x y` (35 positive polynomial terms). -/
+noncomputable def W_fam_c01 : Matrix (Fin 3) (Fin 3) ℤ[X] :=
+  !![mkPoly famH00.2.2.1, mkPoly famH01.2.2.1, mkPoly famE0.2.2.1;
+     mkPoly famH10.2.2.1, mkPoly famH11.2.2.1, mkPoly famE1.2.2.1;
+     0, 0, 0]
+
+/-- Bilinear (`X * Y`) component of `W_fam x y` (35 positive polynomial terms). -/
+noncomputable def W_fam_c11 : Matrix (Fin 3) (Fin 3) ℤ[X] :=
+  !![mkPoly famH00.2.2.2, mkPoly famH01.2.2.2, mkPoly famE0.2.2.2;
+     mkPoly famH10.2.2.2, mkPoly famH11.2.2.2, mkPoly famE1.2.2.2;
+     0, 0, 0]
+
+private lemma support_mkPoly_card (l : List ℤ) :
+    (mkPoly l).support.card = ((Finset.range l.length).filter fun k => l.getD k 0 ≠ 0).card := by
+  congr 1
+  ext k
+  simp only [Polynomial.mem_support_iff, Finset.mem_filter, Finset.mem_range, coeff_mkPoly]
+  constructor
+  · intro hne
+    refine ⟨?_, hne⟩
+    by_contra hge
+    have hlen : l.length ≤ k := by omega
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none hlen] at hne
+    exact hne rfl
+  · exact fun h => h.2
+
+private lemma mkPoly_pos_on_support (l : List ℤ) (h : l.Forall (fun c => 0 ≤ c)) :
+    ∀ k ∈ (mkPoly l).support, 0 < (mkPoly l).coeff k := fun k hk => by
+  have hnn := coeff_mkPoly_nonneg l h k
+  have hne := Polynomial.mem_support_iff.mp hk
+  omega
+
+private lemma W_fam_c00_support_card :
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c00 i j).support.card) = 39 := by
+  have hX : (Polynomial.X : ℤ[X]).support.card = 1 := by
+    have : (Polynomial.X : ℤ[X]).support = {1} := by
+      ext k; simp
+    rw [this]; simp
+  have hX2 : (Polynomial.X + Polynomial.C 6 * Polynomial.X ^ 2 : ℤ[X]).support.card = 2 := by
+    have : (Polynomial.X + Polynomial.C 6 * Polynomial.X ^ 2 : ℤ[X]).support = {1, 2} := by
+      ext k
+      simp only [Polynomial.mem_support_iff, Polynomial.coeff_add, Polynomial.coeff_X,
+        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Finset.mem_insert, Finset.mem_singleton]
+      by_cases h1 : k = 1
+      · subst h1; simp
+      · by_cases h2 : k = 2
+        · subst h2; simp
+        · simp [h1, h2, Ne.symm h1]
+    rw [this]; decide
+  rw [Fin.sum_univ_three]
+  simp only [Fin.sum_univ_three, W_fam_c00, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons, support_mkPoly_card, hX, hX2]
+  decide
+
+private lemma W_fam_c10_support_card :
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c10 i j).support.card) = 35 := by
+  rw [Fin.sum_univ_three]
+  simp only [Fin.sum_univ_three, W_fam_c10, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons, support_mkPoly_card, Polynomial.support_zero, Finset.card_empty]
+  decide
+
+private lemma W_fam_c01_support_card :
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c01 i j).support.card) = 35 := by
+  rw [Fin.sum_univ_three]
+  simp only [Fin.sum_univ_three, W_fam_c01, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons, support_mkPoly_card, Polynomial.support_zero, Finset.card_empty]
+  decide
+
+private lemma W_fam_c11_support_card :
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c11 i j).support.card) = 35 := by
+  rw [Fin.sum_univ_three]
+  simp only [Fin.sum_univ_three, W_fam_c11, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons, support_mkPoly_card, Polynomial.support_zero, Finset.card_empty]
+  decide
+
+private lemma W_fam_c00_pos : ∀ i j k, k ∈ (W_fam_c00 i j).support → 0 < (W_fam_c00 i j).coeff k := by
+  intro i j k hk
+  fin_cases i <;> fin_cases j
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · change k ∈ (Polynomial.X : ℤ[X]).support at hk
+    change 0 < (Polynomial.X : ℤ[X]).coeff k
+    rw [Polynomial.mem_support_iff, Polynomial.coeff_X] at hk; rw [Polynomial.coeff_X]; split_ifs at hk ⊢ <;> omega
+  · change k ∈ (Polynomial.X : ℤ[X]).support at hk
+    change 0 < (Polynomial.X : ℤ[X]).coeff k
+    rw [Polynomial.mem_support_iff, Polynomial.coeff_X] at hk; rw [Polynomial.coeff_X]; split_ifs at hk ⊢ <;> omega
+  · change k ∈ (Polynomial.X + Polynomial.C 6 * Polynomial.X ^ 2 : ℤ[X]).support at hk
+    change 0 < (Polynomial.X + Polynomial.C 6 * Polynomial.X ^ 2 : ℤ[X]).coeff k
+    rw [Polynomial.mem_support_iff, Polynomial.coeff_add, Polynomial.coeff_X, Polynomial.coeff_C_mul,
+      Polynomial.coeff_X_pow] at hk
+    rw [Polynomial.coeff_add, Polynomial.coeff_X, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+    split_ifs at hk ⊢ <;> omega
+
+private lemma W_fam_c10_pos : ∀ i j k, k ∈ (W_fam_c10 i j).support → 0 < (W_fam_c10 i j).coeff k := by
+  intro i j k hk
+  fin_cases i <;> fin_cases j
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · simp [W_fam_c10] at hk
+  · simp [W_fam_c10] at hk
+  · simp [W_fam_c10] at hk
+
+private lemma W_fam_c01_pos : ∀ i j k, k ∈ (W_fam_c01 i j).support → 0 < (W_fam_c01 i j).coeff k := by
+  intro i j k hk
+  fin_cases i <;> fin_cases j
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · simp [W_fam_c01] at hk
+  · simp [W_fam_c01] at hk
+  · simp [W_fam_c01] at hk
+
+private lemma W_fam_c11_pos : ∀ i j k, k ∈ (W_fam_c11 i j).support → 0 < (W_fam_c11 i j).coeff k := by
+  intro i j k hk
+  fin_cases i <;> fin_cases j
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · exact mkPoly_pos_on_support _ (by decide) k hk
+  · simp [W_fam_c11] at hk
+  · simp [W_fam_c11] at hk
+  · simp [W_fam_c11] at hk
+
+private lemma W_fam_bilinear (x y : ℤ) :
+    W_fam x y =
+      W_fam_c00 + Polynomial.C x • W_fam_c10 + Polynomial.C y • W_fam_c01 +
+      Polynomial.C (x * y) • W_fam_c11 := by
+  funext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [W_fam, W_fam_c00, W_fam_c10, W_fam_c01, W_fam_c11, evalBilin]
 
 -- Instant kernel `decide` checks for the 4 bilinear hub-elimination identities `(I - head)*T*diag(D,1) - X*ent*e0ᵀ = T*P`!
 private def famD : List ℤ := [1, -1, -6]
@@ -494,6 +656,17 @@ integral realization of uniform order `31` that is strongly shift equivalent (an
 over `ℤ` to `B_{u,v}`. -/
 theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, u; v, -1]
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c00 i j).support.card) = 39 ∧
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c10 i j).support.card) = 35 ∧
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c01 i j).support.card) = 35 ∧
+    (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c11 i j).support.card) = 35 ∧
+    (∀ i j k, k ∈ (W_fam_c00 i j).support → 0 < (W_fam_c00 i j).coeff k) ∧
+    (∀ i j k, k ∈ (W_fam_c10 i j).support → 0 < (W_fam_c10 i j).coeff k) ∧
+    (∀ i j k, k ∈ (W_fam_c01 i j).support → 0 < (W_fam_c01 i j).coeff k) ∧
+    (∀ i j k, k ∈ (W_fam_c11 i j).support → 0 < (W_fam_c11 i j).coeff k) ∧
+    W_fam (u - 3) (v - 3) =
+      W_fam_c00 + Polynomial.C (u - 3) • W_fam_c10 + Polynomial.C (v - 3) • W_fam_c01 +
+      Polynomial.C ((u - 3) * (v - 3)) • W_fam_c11 ∧
     ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
       IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B := by
   intro B
@@ -732,7 +905,9 @@ theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v)
   have hprim_A : IsPrimitiveInt A := isPrimitiveInt_reindex (finCongr hord) hprim_W
   have hSSE_A : StrongShiftEquivalent A B :=
     (StrongShiftEquivalent.of_equiv (finCongr hord) (expandMat W)).symm.trans hSSE_W
-  exact ⟨A, hprim_A, hSSE_A, hSSE_A.toShiftEquivalent⟩
+  exact ⟨W_fam_c00_support_card, W_fam_c10_support_card, W_fam_c01_support_card, W_fam_c11_support_card,
+    W_fam_c00_pos, W_fam_c10_pos, W_fam_c01_pos, W_fam_c11_pos, W_fam_bilinear (u - 3) (v - 3),
+    A, hprim_A, hSSE_A, hSSE_A.toShiftEquivalent⟩
 
 /-- **Benchmark `M = !![3, 5; 7, -2]` order-31 realization from the uniform family**:
 `M = H * B_{3,13} * H⁻¹` with `H = !![-3, -1; -2, -1] ∈ SL_2(ℤ)`. -/
@@ -741,7 +916,7 @@ theorem example_M_order31_from_family :
     ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
       IsPrimitiveInt A ∧ StrongShiftEquivalent A M ∧ ShiftEquivalent A M := by
   intro M
-  rcases example_uniform_family_order31 3 13 (by omega) (by omega) with ⟨A, hprim, hSSE, _⟩
+  rcases (example_uniform_family_order31 3 13 (by omega) (by omega)).2.2.2.2.2.2.2.2.2 with ⟨A, hprim, hSSE, _⟩
   let H : Matrix (Fin 2) (Fin 2) ℤ := !![-3, -1; -2, -1]
   let Hi : Matrix (Fin 2) (Fin 2) ℤ := !![-1, 1; 2, -3]
   have hHHi : H * Hi = 1 := by funext i j; fin_cases i <;> fin_cases j <;> simp [H, Hi]
@@ -2536,6 +2711,9 @@ set_option maxHeartbeats 600000 in
 theorem example_nonfield_Z_sqrt2_half_order20 :
     subringZSqrt2Half ≠ ⊥ ∧
     ¬ IsField subringZSqrt2Half ∧
+    (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
+      (nonfield_Q.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).eval r ≠ 0 ∧
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0) ∧
     ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half),
       IsPrimitive A ∧
       StrongShiftEquivalent A nonfield_B ∧
@@ -2792,7 +2970,39 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
       calc inv2 ^ 5 * (32 * zSqrt2ToSubring (B3z i j))
           = (32 * inv2 ^ 5) * zSqrt2ToSubring (B3z i j) := by ring
         _ = zSqrt2ToSubring (B3z i j) := by rw [h32_inv, one_mul]
-  exact ⟨hne_bot, subringZSqrt2Half_not_isField, A, hprim, hSSE, hSE_B, hlag3,
+  have hJordan_blocks : ∀ r : ℂ,
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
+      (nonfield_Q.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).eval r ≠ 0 ∧
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0 := by
+    let ιC : subringZSqrt2Half →+* ℂ := Complex.ofRealHom.comp subringZSqrt2Half.subtype
+    intro r hr
+    have hfr : (nonfield_f.map ιC).eval r = 0 := hr
+    have huC : ιC nonfield_u = (Real.sqrt 2 : ℂ) := rfl
+    have hr2 : r ^ 2 = (Real.sqrt 2 : ℂ) := by
+      have h1 : r ^ 2 - (Real.sqrt 2 : ℂ) = 0 := by
+        simpa [nonfield_f, huC] using hfr
+      exact sub_eq_zero.mp h1
+    have hr_ne0 : r ≠ 0 := by
+      intro h0
+      rw [h0, zero_pow (by norm_num : 2 ≠ 0)] at hr2
+      have hsq : Real.sqrt 2 = 0 := by exact_mod_cast hr2.symm
+      have hpos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+      linarith
+    have hQr : (nonfield_Q.map ιC).eval r = -(2 * r) := by
+      dsimp only [nonfield_Q]
+      simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X,
+        Polynomial.map_one, Polynomial.map_ofNat, Polynomial.eval_sub, Polynomial.eval_mul,
+        Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_ofNat, hfr]
+      ring
+    have hderiv : (nonfield_f.map ιC).derivative.eval r = 2 * r := by
+      have hfmap : nonfield_f.map ιC = Polynomial.X ^ 2 - Polynomial.C (Real.sqrt 2 : ℂ) := by
+        simp [nonfield_f, huC]
+      rw [hfmap]
+      simp [Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_C]
+    change (nonfield_Q.map ιC).eval r ≠ 0 ∧ (nonfield_f.map ιC).derivative.eval r ≠ 0
+    rw [hQr, hderiv]
+    exact ⟨neg_ne_zero.mpr (mul_ne_zero two_ne_zero hr_ne0), mul_ne_zero two_ne_zero hr_ne0⟩
+  exact ⟨hne_bot, subringZSqrt2Half_not_isField, hJordan_blocks, A, hprim, hSSE, hSE_B, hlag3,
     ⟨Ps, Pinvs, hconj.1, hconj.2.1, hPs_det, hB_eq ▸ hconj.2.2⟩,
     ht1, ht2, ht3, ht4, ht5, ht6, ht7⟩
 

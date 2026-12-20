@@ -3227,4 +3227,290 @@ lemma lemma_3_2_integer_unit_interpolation {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
   rw [analyticOrderAt_congr hev]
   exact hU_matches z hz
 
+
+/-- **Lemma 3.2 (Point-set / conjugation-compatible Taylor-jet formulation)**:
+Literal point-set form of Lemma 3.2 from Section 3 of the paper. Given distinct nonzero points
+`z : Fin s → ℂ` in the open unit disk `Metric.ball 0 1` with positive multiplicities
+`m : Fin s → ℕ` invariant under complex conjugation (`conjIdx`), and conjugation-compatible
+prescribed Taylor jets `jet i` (representing `w ↦ (jet i).eval (w - z i)` through order `m i - 1`)
+that are nonzero at every `z i` and strictly positive at every real `z i`, for every `N ≥ 1`
+there exist a zero-free holomorphic function `U : ℂ → ℂ` on the open unit disk `Metric.ball 0 1`
+and an integer power series `c : PowerSeries ℤ` with `c(0) = 1`, `c_j = 0` for `1 ≤ j < N`,
+Taylor expansion `U(w) = ∑ c_n w^n` on `Metric.ball 0 1`, and
+`(m i : ℕ∞) ≤ analyticOrderAt (fun w => U w - (jet i).eval (w - z i)) (z i)` for every `i`. -/
+lemma lemma_3_2_integer_unit_interpolation_pointSet {s : ℕ}
+    (z : Fin s → ℂ) (m : Fin s → ℕ) (jet : Fin s → ℂ[X])
+    (hz_inj : Function.Injective z)
+    (hz_lt1 : ∀ i, ‖z i‖ < 1)
+    (hz_ne0 : ∀ i, z i ≠ 0)
+    (hm_pos : ∀ i, 1 ≤ m i)
+    (conjIdx : Fin s → Fin s)
+    (hconj_z : ∀ i, z (conjIdx i) = starRingEnd ℂ (z i))
+    (hconj_m : ∀ i, m (conjIdx i) = m i)
+    (hconj_jet : ∀ i, ∀ k < m i, (jet (conjIdx i)).coeff k = starRingEnd ℂ ((jet i).coeff k))
+    (hjet_ne0 : ∀ i, (jet i).eval 0 ≠ 0)
+    (hjet_real_pos : ∀ i, (z i).im = 0 → 0 < ((jet i).eval 0).re)
+    {N : ℕ} (hN : 1 ≤ N) :
+    ∃ (U : ℂ → ℂ) (c : PowerSeries ℤ),
+      DifferentiableOn ℂ U (Metric.ball 0 1) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1, U w ≠ 0) ∧
+      (∀ w ∈ Metric.ball (0 : ℂ) 1,
+        HasSum (fun n : ℕ => ((PowerSeries.coeff n c : ℤ) : ℂ) * w ^ n) (U w)) ∧
+      PowerSeries.constantCoeff c = 1 ∧
+      (∀ j : ℕ, 1 ≤ j → j < N → PowerSeries.coeff j c = 0) ∧
+      (∀ i : Fin s,
+        (m i : ℕ∞) ≤ analyticOrderAt (fun w => U w - (jet i).eval (w - z i)) (z i)) := by
+  -- Helper: any self-conjugate complex polynomial descends to `ℝ[X]`.
+  have descend_real : ∀ p : ℂ[X], p.map (starRingEnd ℂ) = p →
+      ∃ r : ℝ[X], r.map Complex.ofRealHom = p := by
+    intro p hp
+    refine ⟨∑ k ∈ p.support, Polynomial.C (p.coeff k).re * Polynomial.X ^ k, ?_⟩
+    ext n
+    rw [Polynomial.coeff_map, Polynomial.finsetSum_coeff]
+    simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq]
+    by_cases hn : n ∈ p.support
+    · rw [if_pos hn]
+      have hconj_n : starRingEnd ℂ (p.coeff n) = p.coeff n := by
+        have := congrArg (fun q : ℂ[X] => q.coeff n) hp
+        simpa [Polynomial.coeff_map] using this
+      have him : (p.coeff n).im = 0 := Complex.conj_eq_iff_im.mp hconj_n
+      exact Complex.ext (by simp) (by simp [him])
+    · rw [if_neg hn, map_zero]
+      exact (Polynomial.notMem_support_iff.mp hn).symm
+  -- 1. Conjugation involution `eConj : Fin s ≃ Fin s`.
+  have hconj_inv : ∀ i, conjIdx (conjIdx i) = i := fun i =>
+    hz_inj (by rw [hconj_z, hconj_z, RingHomCompTriple.comp_apply, RingHom.id_apply])
+  let eConj : Fin s ≃ Fin s := ⟨conjIdx, conjIdx, hconj_inv, hconj_inv⟩
+  -- 2. Construct the monic real polynomial `g` with `g_ℂ = ∏ i, (X - C (z i))^(m i)`.
+  let fac : Fin s → ℂ[X] := fun i => (Polynomial.X - Polynomial.C (z i)) ^ (m i)
+  let gC : ℂ[X] := ∏ i : Fin s, fac i
+  have hgC_mon : gC.Monic :=
+    Polynomial.monic_prod_of_monic _ _ fun i _ => (Polynomial.monic_X_sub_C (z i)).pow (m i)
+  have hgC_ne0 : gC ≠ 0 := hgC_mon.ne_zero
+  have hfac_conj : ∀ i, (fac i).map (starRingEnd ℂ) = fac (conjIdx i) := fun i => by
+    simp only [fac, Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+      hconj_z, hconj_m]
+  have hgC_conj : gC.map (starRingEnd ℂ) = gC := by
+    dsimp only [gC]
+    rw [Polynomial.map_prod]
+    simp_rw [hfac_conj]
+    exact Equiv.prod_comp eConj fac
+  rcases descend_real gC hgC_conj with ⟨g, hg_map⟩
+  have hg_mon : g.Monic := by
+    have hlead : Complex.ofRealHom g.leadingCoeff = gC.leadingCoeff := by
+      rw [← hg_map, Polynomial.leadingCoeff_map_of_injective Complex.ofReal_injective]
+    rw [hgC_mon.leadingCoeff] at hlead
+    exact Complex.ofReal_injective (by simpa using hlead)
+  have hgC_roots : ∀ w : ℂ, gC.IsRoot w ↔ ∃ i : Fin s, w = z i := by
+    intro w
+    simp only [Polynomial.IsRoot, gC, Polynomial.eval_prod, Finset.prod_eq_zero_iff,
+      Finset.mem_univ, true_and, fac, Polynomial.eval_pow, Polynomial.eval_sub,
+      Polynomial.eval_X, Polynomial.eval_C]
+    constructor
+    · rintro ⟨i, hi⟩
+      have h0 : w - z i = 0 := eq_zero_of_pow_eq_zero hi
+      exact ⟨i, sub_eq_zero.mp h0⟩
+    · rintro ⟨i, rfl⟩
+      exact ⟨i, by rw [sub_self, zero_pow (by have := hm_pos i; omega)]⟩
+  have hgC_mult : ∀ i : Fin s, gC.rootMultiplicity (z i) = m i := by
+    intro i
+    have hsplit : gC = fac i * ∏ j ∈ Finset.univ.erase i, fac j :=
+      (Finset.mul_prod_erase Finset.univ fac (Finset.mem_univ i)).symm
+    have hprod_ne : gC ≠ 0 := hgC_ne0
+    rw [hsplit] at hprod_ne ⊢
+    rw [Polynomial.rootMultiplicity_mul hprod_ne]
+    have h1 : (fac i).rootMultiplicity (z i) = m i := by
+      dsimp only [fac]; simp [Polynomial.rootMultiplicity_X_sub_C_pow]
+    have h2 : (∏ j ∈ Finset.univ.erase i, fac j).rootMultiplicity (z i) = 0 := by
+      rw [Polynomial.rootMultiplicity_eq_zero_iff]
+      intro hroot
+      exfalso
+      simp only [Polynomial.IsRoot, Polynomial.eval_prod, Finset.prod_eq_zero_iff,
+        Finset.mem_erase, Finset.mem_univ, and_true, fac, Polynomial.eval_pow, Polynomial.eval_sub,
+        Polynomial.eval_X, Polynomial.eval_C] at hroot
+      rcases hroot with ⟨j, hji, hj0⟩
+      exact hji (hz_inj (sub_eq_zero.mp (eq_zero_of_pow_eq_zero hj0)).symm)
+    rw [h1, h2, add_zero]
+  -- 3. Chinese Remainder Theorem on `Finset (Fin s)` to construct `hC : ℂ[X]` matching all jets.
+  let target : Fin s → ℂ[X] := fun i => (jet i).comp (Polynomial.X - Polynomial.C (z i))
+  have hcrt : ∀ S : Finset (Fin s), ∃ hS : ℂ[X], ∀ i ∈ S, fac i ∣ (hS - target i) := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty => exact ⟨0, fun _ h => (Finset.notMem_empty _ h).elim⟩
+    | @insert a S ha ih =>
+      rcases ih with ⟨hS, hhS⟩
+      let Q : ℂ[X] := ∏ j ∈ S, fac j
+      have hcop : IsCoprime (fac a) Q := by
+        refine IsCoprime.prod_right fun j hj => ?_
+        have hne : z j - z a ≠ 0 := sub_ne_zero.mpr fun h => ha (hz_inj h ▸ hj)
+        have hlin : IsCoprime (Polynomial.X - Polynomial.C (z a)) (Polynomial.X - Polynomial.C (z j)) := by
+          refine ⟨Polynomial.C (z j - z a)⁻¹, -Polynomial.C (z j - z a)⁻¹, ?_⟩
+          have hsub : (Polynomial.X - Polynomial.C (z a)) - (Polynomial.X - Polynomial.C (z j)) =
+              Polynomial.C (z j - z a) := by rw [map_sub]; ring
+          calc Polynomial.C (z j - z a)⁻¹ * (Polynomial.X - Polynomial.C (z a)) +
+                -Polynomial.C (z j - z a)⁻¹ * (Polynomial.X - Polynomial.C (z j))
+              = Polynomial.C (z j - z a)⁻¹ * ((Polynomial.X - Polynomial.C (z a)) - (Polynomial.X - Polynomial.C (z j))) := by ring
+            _ = Polynomial.C (z j - z a)⁻¹ * Polynomial.C (z j - z a) := by rw [hsub]
+            _ = Polynomial.C ((z j - z a)⁻¹ * (z j - z a)) := (map_mul _ _ _).symm
+            _ = 1 := by rw [inv_mul_cancel₀ hne, map_one]
+        exact (hlin.pow_left (m := m a)).pow_right (n := m j)
+      rcases hcop with ⟨u, v, huv⟩
+      refine ⟨hS + v * Q * (target a - hS), fun i hi => ?_⟩
+      rcases Finset.mem_insert.mp hi with hi_eq | hiS
+      · rw [hi_eq]
+        have heq : hS + v * Q * (target a - hS) - target a = fac a * (u * (hS - target a)) := by
+          have hv : 1 - v * Q = u * fac a := by linear_combination -huv
+          calc hS + v * Q * (target a - hS) - target a
+              = (1 - v * Q) * (hS - target a) := by ring
+            _ = u * fac a * (hS - target a) := by rw [hv]
+            _ = fac a * (u * (hS - target a)) := by ring
+        rw [heq]; exact dvd_mul_right _ _
+      · have hd1 : fac i ∣ (hS - target i) := hhS i hiS
+        have hd2 : fac i ∣ Q := Finset.dvd_prod_of_mem fac hiS
+        have heq : hS + v * Q * (target a - hS) - target i =
+            (hS - target i) + Q * (v * (target a - hS)) := by ring
+        rw [heq]
+        exact dvd_add hd1 (dvd_mul_of_dvd_left hd2 _)
+  rcases hcrt Finset.univ with ⟨hC, hhC⟩
+  -- 4. Symmetrize `hC` under conjugation to obtain a real polynomial `h : ℝ[X]` matching all jets.
+  let hSym : ℂ[X] := Polynomial.C ((1 / 2 : ℝ) : ℂ) * (hC + hC.map (starRingEnd ℂ))
+  have hhSym_conj : hSym.map (starRingEnd ℂ) = hSym := by
+    dsimp only [hSym]
+    rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_add, Polynomial.map_map,
+      Complex.conj_ofReal]
+    have hcomp : (starRingEnd ℂ).comp (starRingEnd ℂ) = RingHom.id ℂ := by
+      ext x; simp
+    rw [hcomp, Polynomial.map_id, add_comm]
+  rcases descend_real hSym hhSym_conj with ⟨h, hh_map⟩
+  have hhSym_dvd : ∀ i : Fin s, fac i ∣ (hSym - target i) := by
+    intro i
+    have hd1 : fac i ∣ (hC - target i) := hhC i (Finset.mem_univ i)
+    have hd_conj : fac i ∣ (hC.map (starRingEnd ℂ) - (target (conjIdx i)).map (starRingEnd ℂ)) := by
+      rcases hhC (conjIdx i) (Finset.mem_univ _) with ⟨q, hq⟩
+      have hq' := congrArg (Polynomial.map (starRingEnd ℂ)) hq
+      rw [Polynomial.map_sub, Polynomial.map_mul, hfac_conj (conjIdx i), hconj_inv i] at hq'
+      exact ⟨q.map (starRingEnd ℂ), hq'⟩
+    have htar_conj : fac i ∣ ((target (conjIdx i)).map (starRingEnd ℂ) - target i) := by
+      have hmap_comp : (target (conjIdx i)).map (starRingEnd ℂ) =
+          ((jet (conjIdx i)).map (starRingEnd ℂ)).comp (Polynomial.X - Polynomial.C (z i)) := by
+        dsimp only [target]
+        rw [Polynomial.map_comp, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+          hconj_z, starRingEnd_self_apply]
+      rw [hmap_comp]
+      have hdiff_dvd : Polynomial.X ^ (m i) ∣ ((jet (conjIdx i)).map (starRingEnd ℂ) - jet i) := by
+        rw [Polynomial.X_pow_dvd_iff]
+        intro k hk
+        rw [Polynomial.coeff_sub, Polynomial.coeff_map, hconj_jet i k hk,
+          RingHomCompTriple.comp_apply, RingHom.id_apply, sub_self]
+      rcases hdiff_dvd with ⟨r, hr⟩
+      refine ⟨r.comp (Polynomial.X - Polynomial.C (z i)), ?_⟩
+      dsimp only [target, fac]
+      rw [← Polynomial.sub_comp, hr, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.X_comp]
+    have hd2 : fac i ∣ (hC.map (starRingEnd ℂ) - target i) := by
+      have heq : hC.map (starRingEnd ℂ) - target i =
+          (hC.map (starRingEnd ℂ) - (target (conjIdx i)).map (starRingEnd ℂ)) +
+          ((target (conjIdx i)).map (starRingEnd ℂ) - target i) := by ring
+      rw [heq]; exact dvd_add hd_conj htar_conj
+    have heq_sym : hSym - target i =
+        Polynomial.C ((1 / 2 : ℝ) : ℂ) * ((hC - target i) + (hC.map (starRingEnd ℂ) - target i)) := by
+      dsimp only [hSym]
+      have h2 : Polynomial.C ((1 / 2 : ℝ) : ℂ) * (2 : ℂ[X]) = 1 := by
+        rw [show (2 : ℂ[X]) = Polynomial.C (2 : ℂ) from (map_ofNat Polynomial.C 2).symm, ← map_mul]; norm_num
+      calc Polynomial.C ((1 / 2 : ℝ) : ℂ) * (hC + hC.map (starRingEnd ℂ)) - target i
+          = Polynomial.C ((1 / 2 : ℝ) : ℂ) * (hC + hC.map (starRingEnd ℂ)) -
+              (Polynomial.C ((1 / 2 : ℝ) : ℂ) * 2) * target i := by rw [h2, one_mul]
+        _ = Polynomial.C ((1 / 2 : ℝ) : ℂ) * ((hC - target i) + (hC.map (starRingEnd ℂ) - target i)) := by ring
+    rw [heq_sym]
+    exact dvd_mul_of_dvd_right (dvd_add hd1 hd2) _
+  have hhSym_eval : ∀ i : Fin s, hSym.eval (z i) = (jet i).eval 0 := by
+    intro i
+    rcases hhSym_dvd i with ⟨q, hq⟩
+    have hev := congrArg (Polynomial.eval (z i)) hq
+    simp only [Polynomial.eval_sub, Polynomial.eval_mul, fac, Polynomial.eval_pow,
+      Polynomial.eval_X, Polynomial.eval_C, sub_self,
+      zero_pow (by have := hm_pos i; omega : m i ≠ 0), zero_mul, target, Polynomial.eval_comp] at hev
+    exact sub_eq_zero.mp hev
+  -- 5. Apply `lemma_3_2_integer_unit_interpolation_openUnitDisk` to `(g, h)`.
+  have hroots_lt1 : ∀ w : ℂ, (g.map Complex.ofRealHom).IsRoot w → ‖w‖ < 1 := by
+    intro w hw; rw [hg_map, hgC_roots] at hw; rcases hw with ⟨i, rfl⟩; exact hz_lt1 i
+  have hroots_ne0 : ∀ w : ℂ, (g.map Complex.ofRealHom).IsRoot w → w ≠ 0 := by
+    intro w hw; rw [hg_map, hgC_roots] at hw; rcases hw with ⟨i, rfl⟩; exact hz_ne0 i
+  have hh_ne : ∀ w : ℂ, (g.map Complex.ofRealHom).IsRoot w → (h.map Complex.ofRealHom).eval w ≠ 0 := by
+    intro w hw; rw [hg_map, hgC_roots] at hw; rcases hw with ⟨i, rfl⟩
+    rw [hh_map, hhSym_eval i]; exact hjet_ne0 i
+  have hh_pos : ∀ x : ℝ, g.IsRoot x → 0 < h.eval x := by
+    intro x hx
+    have hxC : gC.IsRoot (x : ℂ) := by
+      rw [← hg_map, Polynomial.IsRoot]
+      change (g.map Complex.ofRealHom).eval (Complex.ofRealHom x) = 0
+      rw [Polynomial.eval_map_apply, hx.eq_zero, map_zero]
+    rcases (hgC_roots (x : ℂ)).mp hxC with ⟨i, hi⟩
+    have him0 : (z i).im = 0 := by rw [← hi]; simp
+    have hvalC : ((h.eval x : ℝ) : ℂ) = (jet i).eval 0 := by
+      calc ((h.eval x : ℝ) : ℂ) = (h.map Complex.ofRealHom).eval (x : ℂ) := by
+            change Complex.ofRealHom (h.eval x) = (h.map Complex.ofRealHom).eval (Complex.ofRealHom x)
+            exact (Polynomial.eval_map_apply (f := Complex.ofRealHom) (p := h) x).symm
+        _ = hSym.eval (z i) := by rw [hh_map, hi]
+        _ = (jet i).eval 0 := hhSym_eval i
+    have hre : h.eval x = ((jet i).eval 0).re := by
+      simpa using congrArg Complex.re hvalC
+    rw [hre]; exact hjet_real_pos i him0
+  rcases lemma_3_2_integer_unit_interpolation_openUnitDisk hg_mon hroots_lt1 hroots_ne0 hh_ne hh_pos hN with
+    ⟨U, c, hU_diff, hU_ne0, hU_sum, hc0, hc_van, hU_match⟩
+  refine ⟨U, c, hU_diff, hU_ne0, hU_sum, hc0, hc_van, fun i => ?_⟩
+  have hzi_ball : z i ∈ Metric.ball (0 : ℂ) 1 := by
+    rw [Metric.mem_ball, dist_zero_right]; exact hz_lt1 i
+  have hU_an : AnalyticAt ℂ U (z i) :=
+    (Complex.analyticOnNhd_iff_differentiableOn Metric.isOpen_ball).mpr hU_diff (z i) hzi_ball
+  have h1_ord : (m i : ℕ∞) ≤ analyticOrderAt (fun w => U w - hSym.eval w) (z i) := by
+    have hroot : (g.map Complex.ofRealHom).IsRoot (z i) := by
+      rw [hg_map, hgC_roots]; exact ⟨i, rfl⟩
+    have hm_eq : (g.map Complex.ofRealHom).rootMultiplicity (z i) = m i := by
+      rw [hg_map]; exact hgC_mult i
+    have h0 := hU_match (z i) hroot
+    rw [hm_eq, hh_map] at h0
+    exact h0
+  have h2_ord : (m i : ℕ∞) ≤ analyticOrderAt (fun w => hSym.eval w - (jet i).eval (w - z i)) (z i) := by
+    rcases hhSym_dvd i with ⟨q, hq⟩
+    have hfn : (fun w => hSym.eval w - (jet i).eval (w - z i)) =
+        fun w => (w - z i) ^ (m i) * q.eval w := by
+      ext w
+      have hw := congrArg (Polynomial.eval w) hq
+      simpa [fac, target, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow,
+        Polynomial.eval_comp] using hw
+    rw [hfn]
+    have hpow_an : AnalyticAt ℂ (fun w => (w - z i) ^ (m i)) (z i) :=
+      (analyticAt_id.sub analyticAt_const).pow (m i)
+    have hq_an : AnalyticAt ℂ (fun w => q.eval w) (z i) := poly_analyticAt_eval q (z i)
+    change (m i : ℕ∞) ≤ analyticOrderAt ((fun w => (w - z i) ^ (m i)) * fun w => q.eval w) (z i)
+    rw [analyticOrderAt_mul hpow_an hq_an]
+    have hlin_an : AnalyticAt ℂ (fun w => w - z i) (z i) := analyticAt_id.sub analyticAt_const
+    have hlin_ord : analyticOrderAt (fun w => w - z i) (z i) = 1 := by
+      have hd : HasDerivAt (fun w : ℂ => w - z i) 1 (z i) := (hasDerivAt_id (z i)).sub_const (z i)
+      exact hlin_an.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (sub_self _) (by rw [hd.deriv]; exact one_ne_zero)
+    have hpow_ord : analyticOrderAt (fun w => (w - z i) ^ (m i)) (z i) = (m i : ℕ∞) := by
+      change analyticOrderAt ((fun w => w - z i) ^ (m i)) (z i) = (m i : ℕ∞)
+      rw [analyticOrderAt_pow hlin_an, hlin_ord, nsmul_eq_mul, mul_one]
+    rw [hpow_ord]
+    exact le_self_add
+  -- Combine `U - hSym` and `hSym - target` via `iteratedDeriv_add`!
+  have h1_an : AnalyticAt ℂ (fun w => U w - hSym.eval w) (z i) :=
+    hU_an.sub (poly_analyticAt_eval hSym (z i))
+  have htar_an : AnalyticAt ℂ (fun w => (jet i).eval (w - z i)) (z i) := by
+    have heq : (fun w => (jet i).eval (w - z i)) = fun w => (target i).eval w := by
+      ext w; simp [target, Polynomial.eval_comp]
+    rw [heq]; exact poly_analyticAt_eval (target i) (z i)
+  have h2_an : AnalyticAt ℂ (fun w => hSym.eval w - (jet i).eval (w - z i)) (z i) :=
+    (poly_analyticAt_eval hSym (z i)).sub htar_an
+  have hsum_fn : (fun w => U w - (jet i).eval (w - z i)) =
+      (fun w => U w - hSym.eval w) + (fun w => hSym.eval w - (jet i).eval (w - z i)) := by
+    ext w; simp [Pi.add_apply]
+  rw [hsum_fn, natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero (h1_an.add h2_an)]
+  rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero h1_an] at h1_ord
+  rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero h2_an] at h2_ord
+  intro k hk
+  rw [iteratedDeriv_add (h1_an.contDiffAt.of_le le_top) (h2_an.contDiffAt.of_le le_top),
+    h1_ord k hk, h2_ord k hk, add_zero]
+
 end GeneralizedSpectralConjecture

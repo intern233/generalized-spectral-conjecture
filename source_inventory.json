@@ -3,10 +3,10 @@
   "toolchain": "leanprover/lean4:v4.33.1",
   "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474",
   "module_count": 18,
-  "total_source_bytes": 1766164,
-  "total_source_lines": 29968,
-  "audit_lean_sha256": "8c70e3093fdf8792956dd88812a54d6664fa7048e78e2855766c510d20df8267",
-  "statement_check_lean_sha256": "e2522ef7ff27779b8ef777d7960ba9add69312f0821e3953361cbd01e9d49edd",
+  "total_source_bytes": 1794720,
+  "total_source_lines": 30467,
+  "audit_lean_sha256": "f5912e6f664f8709bc80880ddfdfd3308e7ecc001876364a2b5a9af36fa499fa",
+  "statement_check_lean_sha256": "079eea490fc4dbb18d02b8dce62c6b9cc16def23a18018394768a37f224b3f68",
   "lakefile_toml_sha256": "02c3865310438f4c0392966f7cb26ab2227b178ea0fd440c5a984976756a699d",
   "lake_manifest_sha256": "219ad1b8fc5f80900320df469abaa3795ba62eaea8783dbf208fd39dff096842",
   "sources": [
@@ -39,9 +39,9 @@
     {
       "path": "GeneralizedSpectralConjecture/ConcreteCertificates.lean",
       "module": "GeneralizedSpectralConjecture.ConcreteCertificates",
-      "bytes": 215263,
-      "lines": 3361,
-      "sha256": "16bb4a24157fa57f88f99a61b99ec111eca3d6836ff1de47f79b2250f9fc3ad1",
+      "bytes": 226101,
+      "lines": 3571,
+      "sha256": "2bca5215202dd250b3f285ce40fd80325d20476964a78652d0dc9e008bf5e0a4",
       "project_imports": [
         "GeneralizedSpectralConjecture.QuadraticDirect"
       ]
@@ -110,9 +110,9 @@
     {
       "path": "GeneralizedSpectralConjecture/IntegerInterpolation.lean",
       "module": "GeneralizedSpectralConjecture.IntegerInterpolation",
-      "bytes": 205170,
-      "lines": 3230,
-      "sha256": "8e5334ee4c948ee03e6301648161e89219f7d5f2291e9e6b5001de07ea304d17",
+      "bytes": 222665,
+      "lines": 3516,
+      "sha256": "6452c761e539b87d9ab1d2972463c6a7e707091a2db1937f153f1413da143750",
       "project_imports": [
         "GeneralizedSpectralConjecture.DenseNormalization"
       ]
@@ -160,9 +160,9 @@
     {
       "path": "GeneralizedSpectralConjecture/PaperStatements.lean",
       "module": "GeneralizedSpectralConjecture.PaperStatements",
-      "bytes": 6977,
-      "lines": 122,
-      "sha256": "77fd07c3b2118f39e740bd20298c8819adf2663b1193aef25ec18b5998db7759",
+      "bytes": 7200,
+      "lines": 125,
+      "sha256": "ab1fddcb91e3470fdc8514b52c5a5ec1555267287c543199de82a004eebf7ecb",
       "project_imports": [
         "GeneralizedSpectralConjecture.Necessity",
         "GeneralizedSpectralConjecture.Examples",

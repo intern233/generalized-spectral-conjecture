@@ -11,7 +11,7 @@ import GeneralizedSpectralConjecture.ConcreteCertificates
 
 This module re-exports every numbered theorem, proposition, lemma, and concrete certificate from
 the paper under canonical `PaperStatements.*` aliases, matching Appendix A of the accompanying
-paper one-to-one (30 canonical declarations).
+paper one-to-one (31 canonical declarations).
 -/
 
 namespace GeneralizedSpectralConjecture.PaperStatements
@@ -52,7 +52,10 @@ abbrev proposition_3_1_polynomial_normalization_seq := @GeneralizedSpectralConje
 /-- **Proposition 3.1 (Quantitative `ε`-approximation form)**. -/
 abbrev proposition_3_1_polynomial_normalization := @GeneralizedSpectralConjecture.proposition_3_1_polynomial_normalization
 
-/-- **Lemma 3.2 (Exact open-unit-disk form: zero-free holomorphic integer series on `Metric.ball 0 1`)**. -/
+/-- **Lemma 3.2 (Literal point-set / conjugation-compatible Taylor-jet formulation on `Metric.ball 0 1`)**. -/
+abbrev lemma_3_2_integer_unit_interpolation_pointSet := @GeneralizedSpectralConjecture.lemma_3_2_integer_unit_interpolation_pointSet
+
+/-- **Lemma 3.2 (Exact open-unit-disk real-polynomial form on `Metric.ball 0 1`)**. -/
 abbrev lemma_3_2_integer_unit_interpolation_openUnitDisk := @GeneralizedSpectralConjecture.lemma_3_2_integer_unit_interpolation_openUnitDisk
 
 /-- **Lemma 3.2 (Closed-subdisk `DiskRing r ⊥` corollary)**. -/
