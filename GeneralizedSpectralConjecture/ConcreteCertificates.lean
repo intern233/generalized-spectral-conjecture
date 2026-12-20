@@ -2693,6 +2693,609 @@ private lemma strongShiftEquivalent_block_J3 {R : Type*} [CommRing R] {m : ℕ}
     ((StrongShiftEquivalent.single h21).trans
       (StrongShiftEquivalent.single (ElemStrongShiftEquivalent.zeroPad (k := 1) B).symm))
 
+section NonfieldJordanNullities
+open scoped Matrix
+
+private lemma ker_finrank_eq {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ} (h : A = B) :
+    Module.finrank ℂ (LinearMap.ker A.mulVecLin) =
+      Module.finrank ℂ (LinearMap.ker B.mulVecLin) := by
+  subst h; rfl
+
+private lemma ker_finrank_congr {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ} (h : A = B) (k : ℕ) :
+    Module.finrank ℂ (LinearMap.ker (A ^ k).mulVecLin) =
+      Module.finrank ℂ (LinearMap.ker (B ^ k).mulVecLin) := by
+  subst h; rfl
+
+private lemma ker_finrank_pow_of_similar {n : ℕ} (M₁ M₂ U U_inv : Matrix (Fin n) (Fin n) ℂ)
+    (h1 : U * U_inv = 1) (h2 : U_inv * U = 1) (hsim : M₁ * U = U * M₂) (k : ℕ) :
+    Module.finrank ℂ (LinearMap.ker (M₁ ^ k).mulVecLin) =
+      Module.finrank ℂ (LinearMap.ker (M₂ ^ k).mulVecLin) := by
+  have hpow : M₁ ^ k * U = U * M₂ ^ k := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      calc M₁ ^ (k + 1) * U = M₁ * (M₁ ^ k * U) := by rw [pow_succ', Matrix.mul_assoc]
+        _ = M₁ * (U * M₂ ^ k) := by rw [ih]
+        _ = (M₁ * U) * M₂ ^ k := by rw [Matrix.mul_assoc]
+        _ = (U * M₂) * M₂ ^ k := by rw [hsim]
+        _ = U * M₂ ^ (k + 1) := by rw [pow_succ', Matrix.mul_assoc]
+  have hpow_inv : M₂ ^ k * U_inv = U_inv * M₁ ^ k := by
+    calc M₂ ^ k * U_inv = (U_inv * U) * (M₂ ^ k * U_inv) := by rw [h2, Matrix.one_mul]
+      _ = U_inv * ((U * M₂ ^ k) * U_inv) := by simp only [Matrix.mul_assoc]
+      _ = U_inv * ((M₁ ^ k * U) * U_inv) := by rw [← hpow]
+      _ = U_inv * (M₁ ^ k * (U * U_inv)) := by simp only [Matrix.mul_assoc]
+      _ = U_inv * M₁ ^ k := by rw [h1, Matrix.mul_one]
+  let e : LinearMap.ker (M₂ ^ k).mulVecLin ≃ₗ[ℂ] LinearMap.ker (M₁ ^ k).mulVecLin :=
+    { toFun := fun v => ⟨U.mulVec v.1, by
+        rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hpow,
+          ← Matrix.mulVec_mulVec]
+        have hv : (M₂ ^ k).mulVec v.1 = 0 := LinearMap.mem_ker.mp v.2
+        rw [hv, Matrix.mulVec_zero]⟩
+      invFun := fun w => ⟨U_inv.mulVec w.1, by
+        rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hpow_inv,
+          ← Matrix.mulVec_mulVec]
+        have hw : (M₁ ^ k).mulVec w.1 = 0 := LinearMap.mem_ker.mp w.2
+        rw [hw, Matrix.mulVec_zero]⟩
+      map_add' := fun x y => Subtype.ext (Matrix.mulVec_add U x.1 y.1)
+      map_smul' := fun c x => Subtype.ext (Matrix.mulVec_smul U c x.1)
+      left_inv := fun v => Subtype.ext (by
+        change U_inv.mulVec (U.mulVec v.1) = v.1
+        rw [Matrix.mulVec_mulVec, h2, Matrix.one_mulVec])
+      right_inv := fun w => Subtype.ext (by
+        change U.mulVec (U_inv.mulVec w.1) = w.1
+        rw [Matrix.mulVec_mulVec, h1, Matrix.one_mulVec]) }
+  exact e.finrank_eq.symm
+
+private lemma ker_finrank_pow_fromBlocks {m n : ℕ}
+    (M₁ : Matrix (Fin m) (Fin m) ℂ) (M₂ : Matrix (Fin n) (Fin n) ℂ) (k : ℕ) :
+    Module.finrank ℂ (LinearMap.ker
+        (((Matrix.fromBlocks M₁ 0 0 M₂).reindex finSumFinEquiv finSumFinEquiv) ^ k).mulVecLin) =
+      Module.finrank ℂ (LinearMap.ker (M₁ ^ k).mulVecLin) +
+      Module.finrank ℂ (LinearMap.ker (M₂ ^ k).mulVecLin) := by
+  have hmul_re : ∀ A B : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℂ,
+      A.reindex finSumFinEquiv finSumFinEquiv * B.reindex finSumFinEquiv finSumFinEquiv =
+        (A * B).reindex finSumFinEquiv finSumFinEquiv := by
+    intro A B; funext i j
+    simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
+    exact Equiv.sum_comp finSumFinEquiv.symm fun t => A (finSumFinEquiv.symm i) t * B t (finSumFinEquiv.symm j)
+  have hpow : ((Matrix.fromBlocks M₁ 0 0 M₂).reindex finSumFinEquiv finSumFinEquiv) ^ k =
+      (Matrix.fromBlocks (M₁ ^ k) 0 0 (M₂ ^ k)).reindex finSumFinEquiv finSumFinEquiv := by
+    induction k with
+    | zero =>
+      funext i j; simp only [pow_zero, Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.one_apply]
+      cases hi : finSumFinEquiv.symm i <;> cases hj : finSumFinEquiv.symm j <;>
+        simp [hi, hj, Matrix.one_apply, ← finSumFinEquiv.symm.injective.eq_iff]
+    | succ k ih =>
+      rw [pow_succ, pow_succ, pow_succ, ih, hmul_re, Matrix.fromBlocks_multiply]
+      simp
+  let P := (Matrix.fromBlocks (M₁ ^ k) 0 0 (M₂ ^ k)).reindex finSumFinEquiv finSumFinEquiv
+  rw [ker_finrank_eq hpow]
+  have hP_mulVec : ∀ (v : Fin (m + n) → ℂ),
+      P.mulVec v = 0 ↔
+        (M₁ ^ k).mulVec (fun i => v (finSumFinEquiv (Sum.inl i))) = 0 ∧
+        (M₂ ^ k).mulVec (fun j => v (finSumFinEquiv (Sum.inr j))) = 0 := by
+    intro v
+    have hval : ∀ idx : Fin (m + n),
+        P.mulVec v idx =
+          match finSumFinEquiv.symm idx with
+          | Sum.inl i => (M₁ ^ k).mulVec (fun a => v (finSumFinEquiv (Sum.inl a))) i
+          | Sum.inr j => (M₂ ^ k).mulVec (fun b => v (finSumFinEquiv (Sum.inr b))) j := by
+      intro idx
+      dsimp only [P]
+      rw [Matrix.mulVec, dotProduct]
+      rw [← Equiv.sum_comp finSumFinEquiv, Fintype.sum_sum_type]
+      cases hidx : finSumFinEquiv.symm idx with
+      | inl i => simp [Matrix.reindex_apply, hidx, Matrix.mulVec, dotProduct]
+      | inr j => simp [Matrix.reindex_apply, hidx, Matrix.mulVec, dotProduct]
+    constructor
+    · intro h0
+      constructor
+      · funext i
+        have h := congrFun h0 (finSumFinEquiv (Sum.inl i))
+        rw [hval, Equiv.symm_apply_apply] at h; exact h
+      · funext j
+        have h := congrFun h0 (finSumFinEquiv (Sum.inr j))
+        rw [hval, Equiv.symm_apply_apply] at h; exact h
+    · rintro ⟨h1, h2⟩
+      funext idx
+      rw [hval]
+      cases finSumFinEquiv.symm idx with
+      | inl i => exact congrFun h1 i
+      | inr j => exact congrFun h2 j
+  let e : LinearMap.ker P.mulVecLin ≃ₗ[ℂ]
+      LinearMap.ker (M₁ ^ k).mulVecLin × LinearMap.ker (M₂ ^ k).mulVecLin :=
+    { toFun := fun v =>
+        (⟨fun i => v.1 (finSumFinEquiv (Sum.inl i)),
+            LinearMap.mem_ker.mpr (by
+              rw [Matrix.mulVecLin_apply]
+              exact ((hP_mulVec v.1).mp (LinearMap.mem_ker.mp v.2)).1)⟩,
+         ⟨fun j => v.1 (finSumFinEquiv (Sum.inr j)),
+            LinearMap.mem_ker.mpr (by
+              rw [Matrix.mulVecLin_apply]
+              exact ((hP_mulVec v.1).mp (LinearMap.mem_ker.mp v.2)).2)⟩)
+      invFun := fun p =>
+        ⟨fun idx => match finSumFinEquiv.symm idx with | Sum.inl i => p.1.1 i | Sum.inr j => p.2.1 j,
+          LinearMap.mem_ker.mpr (by
+            rw [Matrix.mulVecLin_apply]
+            refine (hP_mulVec _).mpr ⟨?_, ?_⟩
+            · have h1 : (M₁ ^ k).mulVec p.1.1 = 0 := LinearMap.mem_ker.mp p.1.2
+              simpa [Equiv.symm_apply_apply] using h1
+            · have h2 : (M₂ ^ k).mulVec p.2.1 = 0 := LinearMap.mem_ker.mp p.2.2
+              simpa [Equiv.symm_apply_apply] using h2)⟩
+      map_add' := fun x y => by ext <;> rfl
+      map_smul' := fun c x => by ext <;> rfl
+      left_inv := fun v => Subtype.ext (funext fun idx => by
+        change (match finSumFinEquiv.symm idx with
+          | Sum.inl i => v.1 (finSumFinEquiv (Sum.inl i))
+          | Sum.inr j => v.1 (finSumFinEquiv (Sum.inr j))) = v.1 idx
+        cases h : finSumFinEquiv.symm idx with
+        | inl i => dsimp only; rw [← h, Equiv.apply_symm_apply]
+        | inr j => dsimp only; rw [← h, Equiv.apply_symm_apply])
+      right_inv := fun p => by
+        ext i <;> simp }
+  rw [e.finrank_eq, Module.finrank_prod]
+
+private lemma ker_finrank_pow_eq_zero_of_det_ne_zero {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ)
+    (hdet : M.det ≠ 0) (k : ℕ) :
+    Module.finrank ℂ (LinearMap.ker (M ^ k).mulVecLin) = 0 := by
+  have hdetk : (M ^ k).det ≠ 0 := by rw [Matrix.det_pow]; exact pow_ne_zero k hdet
+  have hker : LinearMap.ker (M ^ k).mulVecLin = ⊥ := by
+    rw [Submodule.eq_bot_iff]
+    intro v hv
+    have hv' : (M ^ k).mulVec v = 0 := LinearMap.mem_ker.mp hv
+    have : Invertible (M ^ k) := Matrix.invertibleOfIsUnitDet (M ^ k) (isUnit_iff_ne_zero.mpr hdetk)
+    calc v = 1 *ᵥ v := (Matrix.one_mulVec v).symm
+      _ = (⅟(M ^ k) * M ^ k) *ᵥ v := by rw [invOf_mul_self]
+      _ = ⅟(M ^ k) *ᵥ ((M ^ k) *ᵥ v) := (Matrix.mulVec_mulVec v _ _).symm
+      _ = 0 := by rw [hv', Matrix.mulVec_zero]
+  rw [hker, finrank_bot]
+
+private lemma nonfieldComp_sub_det_ne_zero {n : ℕ} (p : ℂ[X]) (hmon : p.Monic) (hdeg : p.natDegree = n)
+    (r : ℂ) (hr : p.eval r ≠ 0) :
+    (Matrix.of (fun (i j : Fin n) =>
+      if j.val + 1 = n then -(p.coeff i.val)
+      else if i.val = j.val + 1 then 1 else 0) - r • (1 : Matrix (Fin n) (Fin n) ℂ)).det ≠ 0 := by
+  let C : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j =>
+    if j.val + 1 = n then -(p.coeff i.val) else if i.val = j.val + 1 then 1 else 0
+  let M : Matrix (Fin n) (Fin n) ℂ := C - r • 1
+  have hinj : Function.Injective Mᵀ.mulVecLin := by
+    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    intro w hw
+    have hw' : Mᵀ.mulVec w = 0 := LinearMap.mem_ker.mp hw
+    by_cases hn0 : n = 0
+    · subst hn0; funext i; exact Fin.elim0 i
+    · have hw_step : ∀ j : ℕ, (hj : j + 1 < n) → w ⟨j + 1, hj⟩ = r * w ⟨j, by omega⟩ := by
+        intro j hj
+        have hrow := congrFun hw' ⟨j, by omega⟩
+        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, M, C, Matrix.sub_apply,
+          Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, Pi.zero_apply] at hrow
+        have hsum1 : ∑ x : Fin n,
+            (if j + 1 = n then -(p.coeff x.val) else if x.val = j + 1 then (1 : ℂ) else 0) * w x =
+            w ⟨j + 1, hj⟩ := by
+          rw [Finset.sum_eq_single (⟨j + 1, hj⟩ : Fin n)]
+          · rw [if_neg (by omega), if_pos rfl, one_mul]
+          · intro x _ hx
+            have hxne : x.val ≠ j + 1 := fun h => hx (Fin.ext h)
+            rw [if_neg (by omega), if_neg hxne, zero_mul]
+          · intro h; exact absurd (Finset.mem_univ _) h
+        have hsum2 : ∑ x : Fin n, (r * if x = ⟨j, by omega⟩ then (1 : ℂ) else 0) * w x =
+            r * w ⟨j, by omega⟩ := by
+          rw [Finset.sum_eq_single (⟨j, by omega⟩ : Fin n)]
+          · rw [if_pos rfl, mul_one]
+          · intro x _ hx; rw [if_neg hx, mul_zero, zero_mul]
+          · intro h; exact absurd (Finset.mem_univ _) h
+        simp_rw [sub_mul, Finset.sum_sub_distrib] at hrow
+        rw [hsum1, hsum2] at hrow
+        exact sub_eq_zero.mp hrow
+      have hw_pow : ∀ j : ℕ, (hj : j < n) → w ⟨j, hj⟩ = r ^ j * w ⟨0, by omega⟩ := by
+        intro j
+        induction j with
+        | zero => intro _; rw [pow_zero, one_mul]
+        | succ j ih =>
+          intro hj
+          rw [hw_step j hj, ih (by omega), pow_succ']
+          ring
+      have hlast := congrFun hw' ⟨n - 1, by omega⟩
+      simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, M, C, Matrix.sub_apply,
+        Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, Pi.zero_apply] at hlast
+      simp_rw [sub_mul, Finset.sum_sub_distrib] at hlast
+      have hsum1 : ∑ x : Fin n,
+          (if n - 1 + 1 = n then -(p.coeff x.val) else if x.val = n - 1 + 1 then (1 : ℂ) else 0) * w x =
+          -(∑ x : Fin n, p.coeff x.val * r ^ x.val) * w ⟨0, by omega⟩ := by
+        have hif : n - 1 + 1 = n := by omega
+        simp_rw [if_pos hif, neg_mul, Finset.sum_neg_distrib]
+        congr 1
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun x _ => ?_
+        rw [hw_pow x.val x.isLt]; ring
+      have hsum2 : ∑ x : Fin n, (r * if x = ⟨n - 1, by omega⟩ then (1 : ℂ) else 0) * w x =
+          r ^ n * w ⟨0, by omega⟩ := by
+        rw [Finset.sum_eq_single (⟨n - 1, by omega⟩ : Fin n)]
+        · rw [if_pos rfl, mul_one, hw_pow (n - 1) (by omega)]
+          have : r * (r ^ (n - 1) * w ⟨0, by omega⟩) = (r * r ^ (n - 1)) * w ⟨0, by omega⟩ := by ring
+          rw [this, ← pow_succ', Nat.sub_add_cancel (by omega)]
+        · intro x _ hx; rw [if_neg hx, mul_zero, zero_mul]
+        · intro h; exact absurd (Finset.mem_univ _) h
+      rw [hsum1, hsum2] at hlast
+      have hp_eval : p.eval r = r ^ n + ∑ x : Fin n, p.coeff x.val * r ^ x.val := by
+        rw [Polynomial.eval_eq_sum_range, hdeg, Finset.sum_range_succ, ← hdeg,
+          hmon.coeff_natDegree, one_mul, hdeg, add_comm]
+        congr 1
+        exact (Fin.sum_univ_eq_sum_range (fun x => p.coeff x * r ^ x) n).symm
+      have hzero : -(p.eval r * w ⟨0, by omega⟩) = 0 := by
+        rw [hp_eval]; linear_combination hlast
+      have hw0 : w ⟨0, by omega⟩ = 0 := by
+        have := neg_eq_zero.mp hzero
+        exact (mul_eq_zero.mp this).resolve_left hr
+      funext i
+      rw [hw_pow i.val i.isLt, hw0, mul_zero]; rfl
+  have hunit : IsUnit Mᵀ.det := by
+    rw [← Matrix.isUnit_iff_isUnit_det]
+    have hbij : Function.Bijective Mᵀ.mulVecLin :=
+      ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
+    let e := LinearEquiv.ofBijective Mᵀ.mulVecLin hbij
+    let Minv : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j => e.symm (Pi.single j 1) i
+    have hMinv_mulVec : ∀ v : Fin n → ℂ, Minv.mulVec v = e.symm v := by
+      intro v
+      have hv : v = ∑ j : Fin n, v j • Pi.single j (1 : ℂ) := by
+        funext i; simp [Finset.sum_apply, Pi.single_apply]
+      conv_rhs => rw [hv, map_sum]
+      funext i
+      simp only [Matrix.mulVec, dotProduct, Minv, Matrix.of_apply, Finset.sum_apply, map_smul,
+        Pi.smul_apply, smul_eq_mul, mul_comm]
+    refine ⟨⟨Mᵀ, Minv, ?_, ?_⟩, rfl⟩
+    · funext i j
+      have h1 : (Mᵀ * Minv).mulVec (Pi.single j 1) i = (1 : Matrix (Fin n) (Fin n) ℂ).mulVec (Pi.single j 1) i := by
+        rw [← Matrix.mulVec_mulVec, hMinv_mulVec, Matrix.one_mulVec]
+        exact congrFun (e.apply_symm_apply (Pi.single j 1)) i
+      simpa [Matrix.mulVec_single] using h1
+    · funext i j
+      have h2 : (Minv * Mᵀ).mulVec (Pi.single j 1) i = (1 : Matrix (Fin n) (Fin n) ℂ).mulVec (Pi.single j 1) i := by
+        rw [← Matrix.mulVec_mulVec, hMinv_mulVec, Matrix.one_mulVec]
+        exact congrFun (e.symm_apply_apply (Pi.single j 1)) i
+      simpa [Matrix.mulVec_single] using h2
+  rw [Matrix.det_transpose] at hunit
+  exact hunit.ne_zero
+
+private lemma nonfield_jordan_nullities (r : ℂ)
+    (hr : (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r) :
+    Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ 1).mulVecLin) = 3 ∧
+    (∀ k : ℕ, 2 ≤ k →
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) = 4) := by
+  let ιC : subringZSqrt2Half →+* ℂ := Complex.ofRealHom.comp subringZSqrt2Half.subtype
+  have hfr : (nonfield_f.map ιC).eval r = 0 := hr
+  have huC : ιC nonfield_u = (Real.sqrt 2 : ℂ) := rfl
+  have hr2 : r ^ 2 = (Real.sqrt 2 : ℂ) := by
+    have h1 : r ^ 2 - (Real.sqrt 2 : ℂ) = 0 := by simpa [nonfield_f, huC] using hfr
+    exact sub_eq_zero.mp h1
+  have hr4 : r ^ 4 = (2 : ℂ) := by
+    calc r ^ 4 = (r ^ 2) ^ 2 := by ring
+      _ = ((Real.sqrt 2 : ℂ)) ^ 2 := by rw [hr2]
+      _ = ((Real.sqrt 2 ^ 2 : ℝ) : ℂ) := by push_cast; rfl
+      _ = (2 : ℂ) := by rw [Real.sq_sqrt (by norm_num)]; push_cast; rfl
+  have hr_ne0 : r ≠ 0 := by
+    intro h0; rw [h0, zero_pow (by norm_num : 4 ≠ 0)] at hr4; norm_num at hr4
+  have h2r_ne0 : -2 * r ≠ 0 := mul_ne_zero (by norm_num) hr_ne0
+  have hQr : (nonfield_Q.map ιC).eval r ≠ 0 := by
+    have hq : (nonfield_Q.map ιC).eval r = -(2 * r) := by
+      dsimp only [nonfield_Q]
+      simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X,
+        Polynomial.map_one, Polynomial.map_ofNat, Polynomial.eval_sub, Polynomial.eval_mul,
+        Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_ofNat, hfr]
+      ring
+    rw [hq]; exact neg_ne_zero.mpr (mul_ne_zero two_ne_zero hr_ne0)
+  have hsub_fromBlocks : ∀ {m n : ℕ} (X : Matrix (Fin m) (Fin m) subringZSqrt2Half)
+      (Y : Matrix (Fin n) (Fin n) subringZSqrt2Half),
+      toComplexMatrix ((Matrix.fromBlocks X 0 0 Y).reindex finSumFinEquiv finSumFinEquiv) - r • 1 =
+      (Matrix.fromBlocks (toComplexMatrix X - r • 1) 0 0 (toComplexMatrix Y - r • 1)).reindex
+        finSumFinEquiv finSumFinEquiv := by
+    intro m n X Y; funext i j
+    simp only [toComplexMatrix, Matrix.sub_apply, Matrix.map_apply, Matrix.reindex_apply,
+      Matrix.submatrix_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+    cases hi : finSumFinEquiv.symm i <;> cases hj : finSumFinEquiv.symm j <;>
+      simp [hi, hj, ← finSumFinEquiv.symm.injective.eq_iff, Matrix.one_apply]
+  have hB_split : ∀ k : ℕ,
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) =
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 9 nonfield_Q) - r • 1) ^ k).mulVecLin) +
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) ^ k).mulVecLin) +
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 2 nonfield_f) - r • 1) ^ k).mulVecLin) +
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 2 nonfield_f) - r • 1) ^ k).mulVecLin) := by
+    intro k
+    let B94 := (Matrix.fromBlocks (nonfieldComp 9 nonfield_Q) 0 0 (nonfieldComp 4 (nonfield_f ^ 2))).reindex
+      finSumFinEquiv finSumFinEquiv
+    let B22 := (Matrix.fromBlocks (nonfieldComp 2 nonfield_f) 0 0 (nonfieldComp 2 nonfield_f)).reindex
+      finSumFinEquiv finSumFinEquiv
+    have h1 : Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) =
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix B94 - r • 1) ^ k).mulVecLin) +
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix B22 - r • 1) ^ k).mulVecLin) := by
+      have hB_def : nonfield_B = (Matrix.fromBlocks B94 0 0 B22).reindex finSumFinEquiv finSumFinEquiv := rfl
+      calc Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin)
+          = Module.finrank ℂ (LinearMap.ker (((Matrix.fromBlocks (toComplexMatrix B94 - r • 1) 0 0
+              (toComplexMatrix B22 - r • 1)).reindex finSumFinEquiv finSumFinEquiv) ^ k).mulVecLin) :=
+            ker_finrank_congr (by rw [hB_def]; exact hsub_fromBlocks B94 B22) k
+        _ = _ := ker_finrank_pow_fromBlocks (toComplexMatrix B94 - r • 1) (toComplexMatrix B22 - r • 1) k
+    have h2 : Module.finrank ℂ (LinearMap.ker ((toComplexMatrix B94 - r • 1) ^ k).mulVecLin) =
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 9 nonfield_Q) - r • 1) ^ k).mulVecLin) +
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) ^ k).mulVecLin) := by
+      dsimp only [B94]
+      rw [ker_finrank_congr (hsub_fromBlocks _ _) k, ker_finrank_pow_fromBlocks]
+    have h3 : Module.finrank ℂ (LinearMap.ker ((toComplexMatrix B22 - r • 1) ^ k).mulVecLin) =
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 2 nonfield_f) - r • 1) ^ k).mulVecLin) +
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 2 nonfield_f) - r • 1) ^ k).mulVecLin) := by
+      dsimp only [B22]
+      rw [ker_finrank_congr (hsub_fromBlocks _ _) k, ker_finrank_pow_fromBlocks]
+    omega
+  -- Block 1: `Comp(Q) - r I` is invertible (finrank = 0 for all k)
+  have hQ_zero : ∀ k : ℕ,
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 9 nonfield_Q) - r • 1) ^ k).mulVecLin) = 0 := by
+    intro k
+    have hQC_eq : nonfield_Q.map ιC =
+        Polynomial.X ^ 9 - Polynomial.C (2 * (Real.sqrt 2 : ℂ)) * Polynomial.X ^ 7 -
+        Polynomial.X ^ 6 + Polynomial.C (2 : ℂ) * Polynomial.X ^ 5 +
+        Polynomial.C (2 * (Real.sqrt 2 : ℂ)) * Polynomial.X ^ 4 -
+        Polynomial.C (4 : ℂ) * Polynomial.X ^ 2 - Polynomial.C (2 : ℂ) * Polynomial.X +
+        Polynomial.C (2 * (Real.sqrt 2 : ℂ)) := by
+      have hf2 : nonfield_f.map ιC = Polynomial.X ^ 2 - Polynomial.C (Real.sqrt 2 : ℂ) := by
+        simp [nonfield_f, huC]
+      have hsq2 : (Polynomial.C (Real.sqrt 2 : ℂ)) ^ 2 = Polynomial.C (2 : ℂ) := by
+        rw [← map_pow]; congr 1
+        exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+      dsimp only [nonfield_Q]
+      simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X,
+        Polynomial.map_one, Polynomial.map_ofNat, hf2]
+      have h2u : Polynomial.C (2 * (Real.sqrt 2 : ℂ)) = 2 * Polynomial.C (Real.sqrt 2 : ℂ) := by
+        rw [map_mul, map_ofNat]
+      have h2c : Polynomial.C (2 : ℂ) = 2 := map_ofNat _ 2
+      have h4c : Polynomial.C (4 : ℂ) = 4 := map_ofNat _ 4
+      rw [h2u, h2c, h4c]
+      rw [h2c] at hsq2
+      linear_combination (Polynomial.X ^ 5 - Polynomial.X ^ 2) * hsq2
+    have hQ_deg : (nonfield_Q.map ιC).natDegree = 9 := by
+      rw [hQC_eq]; compute_degree!
+    have hQ_mon : (nonfield_Q.map ιC).Monic := by
+      rw [Polynomial.Monic, Polynomial.leadingCoeff, hQ_deg, hQC_eq]
+      simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
+        Polynomial.coeff_X_pow, Polynomial.coeff_C, Polynomial.coeff_X]
+      norm_num
+    have hmat_eq : toComplexMatrix (nonfieldComp 9 nonfield_Q) - r • 1 =
+        Matrix.of (fun (i j : Fin 9) =>
+          if j.val + 1 = 9 then -((nonfield_Q.map ιC).coeff i.val)
+          else if i.val = j.val + 1 then 1 else 0) - r • 1 := by
+      congr 1; funext i j
+      simp only [toComplexMatrix, nonfieldComp, Matrix.map_apply, Matrix.of_apply, Polynomial.coeff_map]
+      split_ifs <;> simp [ιC]
+    rw [ker_finrank_congr hmat_eq k]
+    exact ker_finrank_pow_eq_zero_of_det_ne_zero _ (nonfieldComp_sub_det_ne_zero _ hQ_mon hQ_deg r hQr) k
+  -- Block 3 & 4: `Comp(f) - r I` is similar to `diag(0, -2r)` (finrank = 1 for all k ≥ 1)
+  have hf_one : ∀ k : ℕ, 1 ≤ k →
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 2 nonfield_f) - r • 1) ^ k).mulVecLin) = 1 := by
+    intro k hk
+    let U₁ : Matrix (Fin 2) (Fin 2) ℂ := !![r, -r; 1, 1]
+    let U₁_inv : Matrix (Fin 2) (Fin 2) ℂ := (2 * r)⁻¹ • !![1, r; -1, r]
+    let J₁ : Matrix (Fin 2) (Fin 2) ℂ := !![0, 0; 0, -2 * r]
+    have hU1 : U₁ * U₁_inv = 1 := by
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [U₁, U₁_inv, Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp <;> ring
+    have hU1' : U₁_inv * U₁ = 1 := by
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [U₁, U₁_inv, Matrix.mul_apply, Fin.sum_univ_two] <;> field_simp <;> ring
+    have hCf : toComplexMatrix (nonfieldComp 2 nonfield_f) = !![(0 : ℂ), r ^ 2; 1, 0] := by
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [toComplexMatrix, nonfieldComp, nonfield_f, hr2, nonfield_u]
+    have hsim1 : (toComplexMatrix (nonfieldComp 2 nonfield_f) - r • 1) * U₁ = U₁ * J₁ := by
+      rw [hCf]
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [U₁, J₁, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    rw [ker_finrank_pow_of_similar _ J₁ U₁ U₁_inv hU1 hU1' hsim1 k]
+    have hJ1_pow : J₁ ^ k = !![0, 0; 0, (-2 * r) ^ k] := by
+      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+      induction k' with
+      | zero => simp [J₁]
+      | succ k' ih =>
+        rw [pow_succ, ih (by omega)]
+        funext i j; fin_cases i <;> fin_cases j <;>
+          simp [J₁, Matrix.mul_apply, Fin.sum_univ_two, pow_succ]
+    rw [ker_finrank_eq hJ1_pow]
+    let e1 : LinearMap.ker (!![(0 : ℂ), 0; 0, (-2 * r) ^ k]).mulVecLin ≃ₗ[ℂ] ℂ :=
+      { toFun := fun v => v.1 0
+        invFun := fun c => ⟨![c, 0], LinearMap.mem_ker.mpr (by
+          rw [Matrix.mulVecLin_apply]
+          funext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two])⟩
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl
+        left_inv := fun v => Subtype.ext (by
+          have hv : (!![(0 : ℂ), 0; 0, (-2 * r) ^ k]).mulVec v.1 = 0 := LinearMap.mem_ker.mp v.2
+          have hv1 : (-2 * r) ^ k * v.1 1 = 0 := by
+            have := congrFun hv 1
+            simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using this
+          have hv1z : v.1 1 = 0 := (mul_eq_zero.mp hv1).resolve_left (pow_ne_zero k h2r_ne0)
+          funext i; fin_cases i
+          · rfl
+          · exact hv1z.symm)
+        right_inv := fun _ => rfl }
+    rw [e1.finrank_eq, Module.finrank_self]
+  -- Block 2: `Comp(f²) - r I` is similar to `J_2(0) ⊕ J_2(-2r)` (finrank = 1 for k=1, = 2 for k≥2)
+  have hf2_dim :
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) ^ 1).mulVecLin) = 1 ∧
+      (∀ k : ℕ, 2 ≤ k →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) ^ k).mulVecLin) = 2) := by
+    let U₂ : Matrix (Fin 4) (Fin 4) ℂ :=
+      !![-r ^ 3, r ^ 2, r ^ 3, r ^ 2;
+         -r ^ 2, 2 * r, -r ^ 2, -2 * r;
+          r,     1,     -r,     1;
+          1,     0,      1,     0]
+    let U₂_inv : Matrix (Fin 4) (Fin 4) ℂ :=
+      (4 * r ^ 3)⁻¹ •
+      !![-1,  0,      r ^ 2, 2 * r ^ 3;
+          r,  r ^ 2,  r ^ 3, r ^ 4;
+          1,  0,     -r ^ 2, 2 * r ^ 3;
+          r, -r ^ 2,  r ^ 3, -r ^ 4]
+    let J₂a : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 0, 0]
+    let J₂b : Matrix (Fin 2) (Fin 2) ℂ := !![-2 * r, 1; 0, -2 * r]
+    let J₂ : Matrix (Fin 4) (Fin 4) ℂ :=
+      (Matrix.fromBlocks J₂a 0 0 J₂b).reindex finSumFinEquiv finSumFinEquiv
+    have hU2 : U₂ * U₂_inv = 1 := by
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [U₂, U₂_inv, Matrix.mul_apply, Fin.sum_univ_four] <;> field_simp <;> ring
+    have hU2' : U₂_inv * U₂ = 1 := by
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [U₂, U₂_inv, Matrix.mul_apply, Fin.sum_univ_four] <;> field_simp <;> ring
+    have hCf2 : toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) =
+        !![(0 : ℂ), 0, 0, -r ^ 4;
+           1, 0, 0, 0;
+           0, 1, 0, 2 * r ^ 2;
+           0, 0, 1, 0] := by
+      have hf2c : (nonfield_f ^ 2).map ιC =
+          Polynomial.X ^ 4 - Polynomial.C (2 * r ^ 2) * Polynomial.X ^ 2 + Polynomial.C (r ^ 4) := by
+        have h1 : nonfield_f.map ιC = Polynomial.X ^ 2 - Polynomial.C (r ^ 2) := by
+          simp [nonfield_f, huC, hr2]
+        rw [Polynomial.map_pow, h1]
+        have h2C : Polynomial.C (2 * r ^ 2) = 2 * Polynomial.C (r ^ 2) := by rw [map_mul, map_ofNat]
+        have h4C : Polynomial.C (r ^ 4) = Polynomial.C (r ^ 2) ^ 2 := by rw [← map_pow]; congr 1; ring
+        rw [h2C, h4C]; ring
+      have hc0 : (((nonfield_f ^ 2).coeff 0 : subringZSqrt2Half) : ℂ) = r ^ 4 := by
+        change ιC ((nonfield_f ^ 2).coeff 0) = r ^ 4
+        rw [← Polynomial.coeff_map, hf2c]; simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_C]; norm_num
+      have hc1 : (((nonfield_f ^ 2).coeff 1 : subringZSqrt2Half) : ℂ) = 0 := by
+        change ιC ((nonfield_f ^ 2).coeff 1) = 0
+        rw [← Polynomial.coeff_map, hf2c]; simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_C]; norm_num
+      have hc2 : (((nonfield_f ^ 2).coeff 2 : subringZSqrt2Half) : ℂ) = -(2 * r ^ 2) := by
+        change ιC ((nonfield_f ^ 2).coeff 2) = -(2 * r ^ 2)
+        rw [← Polynomial.coeff_map, hf2c]; simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_C]; norm_num
+      have hc3 : (((nonfield_f ^ 2).coeff 3 : subringZSqrt2Half) : ℂ) = 0 := by
+        change ιC ((nonfield_f ^ 2).coeff 3) = 0
+        rw [← Polynomial.coeff_map, hf2c]; simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_C]; norm_num
+      funext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [toComplexMatrix, nonfieldComp, hc0, hc1, hc2, hc3]
+    have hs0 : (finSumFinEquiv (m := 2) (n := 2)).symm (0 : Fin 4) = Sum.inl 0 := by decide
+    have hs1 : (finSumFinEquiv (m := 2) (n := 2)).symm (1 : Fin 4) = Sum.inl 1 := by decide
+    have hs2 : (finSumFinEquiv (m := 2) (n := 2)).symm (2 : Fin 4) = Sum.inr 0 := by decide
+    have hs3 : (finSumFinEquiv (m := 2) (n := 2)).symm (3 : Fin 4) = Sum.inr 1 := by decide
+    have hJ2_eq : J₂ = !![(0 : ℂ), 1, 0, 0; 0, 0, 0, 0; 0, 0, -2 * r, 1; 0, 0, 0, -2 * r] := by
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [J₂, J₂a, J₂b, Matrix.reindex_apply, hs0, hs1, hs2, hs3]
+    have hsim2 : (toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) * U₂ = U₂ * J₂ := by
+      rw [hCf2, hJ2_eq]
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [U₂, Matrix.mul_apply, Fin.sum_univ_four] <;> ring
+    have hJ2b_det : J₂b.det ≠ 0 := by
+      rw [Matrix.det_fin_two]
+      have : J₂b 0 0 * J₂b 1 1 - J₂b 0 1 * J₂b 1 0 = (-2 * r) * (-2 * r) := by simp [J₂b]
+      rw [this]
+      exact mul_ne_zero h2r_ne0 h2r_ne0
+    have hJ2_dim : ∀ k : ℕ,
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) ^ k).mulVecLin) =
+        Module.finrank ℂ (LinearMap.ker (J₂a ^ k).mulVecLin) := by
+      intro k
+      calc Module.finrank ℂ (LinearMap.ker ((toComplexMatrix (nonfieldComp 4 (nonfield_f ^ 2)) - r • 1) ^ k).mulVecLin)
+          = Module.finrank ℂ (LinearMap.ker (J₂ ^ k).mulVecLin) :=
+            ker_finrank_pow_of_similar _ J₂ U₂ U₂_inv hU2 hU2' hsim2 k
+        _ = Module.finrank ℂ (LinearMap.ker (J₂a ^ k).mulVecLin) +
+            Module.finrank ℂ (LinearMap.ker (J₂b ^ k).mulVecLin) :=
+            ker_finrank_pow_fromBlocks J₂a J₂b k
+        _ = Module.finrank ℂ (LinearMap.ker (J₂a ^ k).mulVecLin) := by
+            rw [ker_finrank_pow_eq_zero_of_det_ne_zero J₂b hJ2b_det k, add_zero]
+    constructor
+    · rw [hJ2_dim 1, ker_finrank_eq (pow_one J₂a)]
+      let e2a : LinearMap.ker J₂a.mulVecLin ≃ₗ[ℂ] ℂ :=
+        { toFun := fun v => v.1 0
+          invFun := fun c => ⟨![c, 0], LinearMap.mem_ker.mpr (by
+            rw [Matrix.mulVecLin_apply]
+            funext i; fin_cases i <;> simp [J₂a, Matrix.mulVec, dotProduct, Fin.sum_univ_two])⟩
+          map_add' := fun _ _ => rfl
+          map_smul' := fun _ _ => rfl
+          left_inv := fun v => Subtype.ext (by
+            have hv : J₂a.mulVec v.1 = 0 := LinearMap.mem_ker.mp v.2
+            have hv0 : v.1 1 = 0 := by
+              have := congrFun hv 0
+              simpa [J₂a, Matrix.mulVec, dotProduct, Fin.sum_univ_two] using this
+            funext i; fin_cases i
+            · rfl
+            · exact hv0.symm)
+          right_inv := fun _ => rfl }
+      rw [e2a.finrank_eq, Module.finrank_self]
+    · intro k hk
+      rw [hJ2_dim k]
+      have hJ2a_sq : J₂a ^ 2 = 0 := by
+        rw [sq]; funext i j; fin_cases i <;> fin_cases j <;>
+          simp [J₂a, Matrix.mul_apply, Fin.sum_univ_two]
+      have hJ2a_k : J₂a ^ k = 0 := by
+        obtain ⟨t, rfl⟩ : ∃ t, k = t + 2 := ⟨k - 2, by omega⟩
+        rw [pow_add, hJ2a_sq, Matrix.mul_zero]
+      rw [ker_finrank_eq hJ2a_k, Matrix.mulVecLin_zero, LinearMap.ker_zero, finrank_top, Module.finrank_fin_fun]
+  constructor
+  · rw [hB_split 1, hQ_zero 1, hf2_dim.1, hf_one 1 le_rfl]
+  · intro k hk
+    rw [hB_split k, hQ_zero k, hf2_dim.2 k hk, hf_one k (by omega)]
+
+private lemma nonfield_A_jordan_nullities (A P P_inv : Matrix (Fin 20) (Fin 20) subringZSqrt2Half)
+    (h1 : P * P_inv = 1) (h2 : P_inv * P = 1)
+    (hconj : A * P = P * Matrix.reindex finSumFinEquiv finSumFinEquiv
+      (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0]))
+    (r : ℂ) (hr : (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r) :
+    Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ 1).mulVecLin) = 3 ∧
+    (∀ k : ℕ, 2 ≤ k →
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ k).mulVecLin) = 4) := by
+  let ιC : subringZSqrt2Half →+* ℂ := Complex.ofRealHom.comp subringZSqrt2Half.subtype
+  have hr_ne0 : r ≠ 0 := by
+    have hfr : (nonfield_f.map ιC).eval r = 0 := hr
+    have hr2 : r ^ 2 = (Real.sqrt 2 : ℂ) := by
+      have h1 : r ^ 2 - (Real.sqrt 2 : ℂ) = 0 := by simpa [nonfield_f, ιC, nonfield_u] using hfr
+      exact sub_eq_zero.mp h1
+    intro h0; rw [h0, zero_pow (by norm_num : 2 ≠ 0)] at hr2
+    have hsq : Real.sqrt 2 = 0 := by exact_mod_cast hr2.symm
+    have hpos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+    linarith
+  let J3 : Matrix (Fin 3) (Fin 3) subringZSqrt2Half := !![0, 1, 0; 0, 0, 1; 0, 0, 0]
+  have hmap_mul : ∀ X Y : Matrix (Fin 20) (Fin 20) subringZSqrt2Half,
+      toComplexMatrix (X * Y) = toComplexMatrix X * toComplexMatrix Y := fun X Y => by
+    funext i j; simp [toComplexMatrix, Matrix.mul_apply, map_sum, map_mul]
+  have hP1 : toComplexMatrix P * toComplexMatrix P_inv = 1 := by
+    rw [← hmap_mul, h1]; funext i j; simp [toComplexMatrix, Matrix.one_apply]; split_ifs <;> simp
+  have hP2 : toComplexMatrix P_inv * toComplexMatrix P = 1 := by
+    rw [← hmap_mul, h2]; funext i j; simp [toComplexMatrix, Matrix.one_apply]; split_ifs <;> simp
+  have hsimA : (toComplexMatrix A - r • 1) * toComplexMatrix P =
+      toComplexMatrix P * (toComplexMatrix (Matrix.reindex finSumFinEquiv finSumFinEquiv
+        (Matrix.fromBlocks nonfield_B 0 0 J3)) - r • 1) := by
+    have hA : toComplexMatrix A * toComplexMatrix P =
+        toComplexMatrix P * toComplexMatrix (Matrix.reindex finSumFinEquiv finSumFinEquiv
+          (Matrix.fromBlocks nonfield_B 0 0 J3)) := by
+      rw [← hmap_mul, ← hmap_mul, hconj]
+    rw [Matrix.sub_mul, Matrix.mul_sub, hA, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  have hsub : toComplexMatrix (Matrix.reindex finSumFinEquiv finSumFinEquiv
+      (Matrix.fromBlocks nonfield_B 0 0 J3)) - r • 1 =
+      (Matrix.fromBlocks (toComplexMatrix nonfield_B - r • 1) 0 0 (toComplexMatrix J3 - r • 1)).reindex
+        finSumFinEquiv finSumFinEquiv := by
+    funext i j
+    simp only [toComplexMatrix, Matrix.sub_apply, Matrix.map_apply, Matrix.reindex_apply,
+      Matrix.submatrix_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+    cases hi : finSumFinEquiv.symm i <;> cases hj : finSumFinEquiv.symm j <;>
+      simp [hi, hj, ← finSumFinEquiv.symm.injective.eq_iff, Matrix.one_apply]
+  have hJ3_det : (toComplexMatrix J3 - r • 1).det ≠ 0 := by
+    have hM3 : toComplexMatrix J3 - r • 1 = !![(-r : ℂ), 1, 0; 0, -r, 1; 0, 0, -r] := by
+      funext i j; fin_cases i <;> fin_cases j <;> simp [toComplexMatrix, J3]
+    rw [hM3, Matrix.det_fin_three]
+    have : (-r) * (-r) * (-r) - (-r) * 1 * 0 - 1 * 0 * (-r) + 1 * 1 * 0 + 0 * 0 * 0 - 0 * (-r) * 0 = (-r) ^ 3 := by
+      ring
+    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.head_cons, Matrix.cons_val_two, Matrix.tail_cons]
+    have hval : (-r) * (-r) * (-r) - (-r) * 1 * 0 - 1 * 0 * (-r) + 1 * 1 * 0 + 0 * 0 * 0 - 0 * (-r) * 0 = (-r) ^ 3 :=
+      this
+    rw [hval]
+    exact pow_ne_zero 3 (neg_ne_zero.mpr hr_ne0)
+  have hdim_eq : ∀ k : ℕ,
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ k).mulVecLin) =
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) := by
+    intro k
+    rw [ker_finrank_pow_of_similar _ _ (toComplexMatrix P) (toComplexMatrix P_inv) hP1 hP2 hsimA k,
+      ker_finrank_congr hsub k, ker_finrank_pow_fromBlocks,
+      ker_finrank_pow_eq_zero_of_det_ne_zero _ hJ3_det k, add_zero]
+  have hB := nonfield_jordan_nullities r hr
+  exact ⟨by rw [hdim_eq 1]; exact hB.1, fun k hk => by rw [hdim_eq k]; exact hB.2 k hk⟩
+
+end NonfieldJordanNullities
+
 private lemma hPzPerm_det : PzPerm.det = Pz.det := by
   have h : PzPerm = Pz.submatrix permNonfield id := by
     funext i j
@@ -2713,7 +3316,10 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
     ¬ IsField subringZSqrt2Half ∧
     (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
       (nonfield_Q.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).eval r ≠ 0 ∧
-      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0) ∧
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0 ∧
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ 1).mulVecLin) = 3 ∧
+      (∀ k : ℕ, 2 ≤ k →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) = 4)) ∧
     ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half),
       IsPrimitive A ∧
       StrongShiftEquivalent A nonfield_B ∧
@@ -2727,6 +3333,10 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
         (P.det : ℝ) = (2 : ℝ) ^ 28 ∧
         A * P = P * Matrix.reindex finSumFinEquiv finSumFinEquiv
           (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0])) ∧
+      (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ 1).mulVecLin) = 3 ∧
+        (∀ k : ℕ, 2 ≤ k →
+          Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ k).mulVecLin) = 4)) ∧
       ((A ^ 1).trace : ℝ) = 0 ∧
       ((A ^ 2).trace : ℝ) = 12 * Real.sqrt 2 ∧
       ((A ^ 3).trace : ℝ) = 3 ∧
@@ -2973,7 +3583,10 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
   have hJordan_blocks : ∀ r : ℂ,
       (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
       (nonfield_Q.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).eval r ≠ 0 ∧
-      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0 := by
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0 ∧
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ 1).mulVecLin) = 3 ∧
+      (∀ k : ℕ, 2 ≤ k →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) = 4) := by
     let ιC : subringZSqrt2Half →+* ℂ := Complex.ofRealHom.comp subringZSqrt2Half.subtype
     intro r hr
     have hfr : (nonfield_f.map ιC).eval r = 0 := hr
@@ -2999,11 +3612,18 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
         simp [nonfield_f, huC]
       rw [hfmap]
       simp [Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_C]
-    change (nonfield_Q.map ιC).eval r ≠ 0 ∧ (nonfield_f.map ιC).derivative.eval r ≠ 0
-    rw [hQr, hderiv]
-    exact ⟨neg_ne_zero.mpr (mul_ne_zero two_ne_zero hr_ne0), mul_ne_zero two_ne_zero hr_ne0⟩
+    have hnullB := nonfield_jordan_nullities r hr
+    refine ⟨?_, ?_, hnullB.1, hnullB.2⟩
+    · change (nonfield_Q.map ιC).eval r ≠ 0; rw [hQr]; exact neg_ne_zero.mpr (mul_ne_zero two_ne_zero hr_ne0)
+    · change (nonfield_f.map ιC).derivative.eval r ≠ 0; rw [hderiv]; exact mul_ne_zero two_ne_zero hr_ne0
+  have hJordan_A : ∀ r : ℂ,
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ 1).mulVecLin) = 3 ∧
+      (∀ k : ℕ, 2 ≤ k →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ k).mulVecLin) = 4) := fun r hr =>
+    nonfield_A_jordan_nullities A Ps Pinvs hconj.1 hconj.2.1 (hB_eq ▸ hconj.2.2) r hr
   exact ⟨hne_bot, subringZSqrt2Half_not_isField, hJordan_blocks, A, hprim, hSSE, hSE_B, hlag3,
-    ⟨Ps, Pinvs, hconj.1, hconj.2.1, hPs_det, hB_eq ▸ hconj.2.2⟩,
+    ⟨Ps, Pinvs, hconj.1, hconj.2.1, hPs_det, hB_eq ▸ hconj.2.2⟩, hJordan_A,
     ht1, ht2, ht3, ht4, ht5, ht6, ht7⟩
 
 

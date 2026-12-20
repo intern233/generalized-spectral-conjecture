@@ -66,13 +66,19 @@ abbrev lemma_3_3_integer_two_entry := @GeneralizedSpectralConjecture.lemma_3_3_i
 
 /-! ### Sections 4–6: Graph Mixing, Shared Assembly, and Laurent Presentation -/
 
-/-- **Lemma 4.1 (Nonnegative matrix of return series)**. -/
+/-- **Lemma 4.1 (Nonnegative matrix of return series, literal full-sequence `∀ᶠ L` form)**. -/
+abbrev lemma_4_1_graph_mixing_eventually := @GeneralizedSpectralConjecture.lemma_4_1_graph_mixing_eventually
+
+/-- **Lemma 4.1 (Nonnegative matrix of return series, bundled `GraphMixingData` witness)**. -/
 abbrev lemma_4_1_graph_mixing := @GeneralizedSpectralConjecture.lemma_4_1_graph_mixing
 
 /-- **Lemma 5.1 (Shared set of auxiliary vertices)**. -/
 abbrev lemma_5_1_graph_assembly := @GeneralizedSpectralConjecture.lemma_5_1_graph_assembly
 
-/-- **Proposition 6.1 (Preserving the Laurent presentation)**. -/
+/-- **Proposition 6.1 (Preserving the Laurent presentation, literal private-path subdivision)**. -/
+abbrev proposition_6_1_graph_module_privatePath := @GeneralizedSpectralConjecture.proposition_6_1_graph_module_privatePath
+
+/-- **Proposition 6.1 (Preserving the Laurent presentation, destination-suffix sharing)**. -/
 abbrev proposition_6_1_graph_module := @GeneralizedSpectralConjecture.proposition_6_1_graph_module
 
 /-- **Lemma 6.2 (Shift equivalence from dimension module isomorphism)**. -/

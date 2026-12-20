@@ -247,24 +247,49 @@ structure GraphMixingData (S : Subring ℝ) {l : ℕ} (hl : 1 ≤ l)
   hΔ : ∀ i j, K i j - ((Polynomial.X ^ (a_exp j) : S[X]) : PowerSeries S) * K i ⟨0, hl⟩ = (Δ i j : PowerSeries S)
   hDK_poly : ∀ i, ∃ Q : S[X], (Q : PowerSeries S) = (prefixProd rd.h rd.m : PowerSeries S) * K i ⟨0, hl⟩
 
-/-- **Lemma 4.1 (`lemma_4_1_graph_mixing`)**:
-Given `rd : ScalarRenewalData S B ρ β N₀` with `δ * σ < 1` (and `δ < 1` when `S = ⊥`),
-there exists an elementary polynomial mixing matrix `T ∈ GL_l(S[t])` and a sufficiently
-accurate normalized polynomial pencil `P_L = U_L (I - t B) V_L` producing a nonnegative
-rational return matrix `K` with uniform exponential lower bound and polynomial column
-differences `K_{ij} - w_j K_{i0} ∈ S[t]`. -/
-theorem lemma_4_1_graph_mixing {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
-    (B : Matrix (Fin l) (Fin l) S) {ρ σ β : ℝ} {N₀ : ℕ}
-    (hσ0 : 0 ≤ σ)
-    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
-    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ)
+/-- **Lemma 4.1 (`lemma_4_1_graph_mixing_eventually`, literal full-sequence form)**:
+Given `rd : ScalarRenewalData S B ρ β N₀` with `0 < ρ` (and `rd.δ < 1` when `S = ⊥`),
+there exist a fixed elementary polynomial mixing matrix `T ∈ GL_l(S[t])` (with inverse `T_inv`
+whose first row is `w_j = t^{a_j}`, `a_0 = 0`), a uniform positive constant `c > 0`, and a
+threshold `n₀` such that for **every** sequence of polynomial pencils `P : ℕ → M_l(S[t])`
+eventually agreeing with `diag(revCharPoly B, 1, ..., 1)` through degree `L` and converging
+to it in `‖·‖_δ`, for **all sufficiently large `L`** (`∀ᶠ L in Filter.atTop`), the return
+matrix `K_L = I - T P_L diag(D⁻¹, 1, ..., 1) T⁻¹` has nonnegative entries, zero constant term,
+uniform exponential lower bound `c * δ⁻ⁿ` for `n ≥ n₀`, polynomial column differences
+`K_{ij} - t^{a_j} K_{i0} ∈ S[t]`, and polynomial first column `D K_{i0} ∈ S[t]`. -/
+theorem lemma_4_1_graph_mixing_eventually {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
+    (hρ : 0 < ρ)
     (rd : ScalarRenewalData S B ρ β N₀)
-    (hδσ : rd.δ * σ < 1)
     (hδ_int : S = ⊥ → rd.δ < 1) :
-    Nonempty (GraphMixingData S hl B rd) := by
+    ∃ (T T_inv : Matrix (Fin l) (Fin l) S[X]) (a_exp : Fin l → ℕ) (c : ℝ) (n₀ : ℕ),
+      IsElemPoly T ∧ IsElemPoly T_inv ∧ T * T_inv = 1 ∧ T_inv * T = 1 ∧
+      a_exp ⟨0, hl⟩ = 0 ∧ (∀ j : Fin l, T_inv ⟨0, hl⟩ j = Polynomial.X ^ (a_exp j)) ∧
+      0 < c ∧
+      ∀ P : ℕ → Matrix (Fin l) (Fin l) S[X],
+        (∀ᶠ L in Filter.atTop, ∀ i j : Fin l, ∀ n ≤ L,
+          (P L i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) →
+        Filter.Tendsto (fun L => matWeightedNorm rd.δ
+          (polyMatToRealPS (P L) - polyMatToRealPS (diagTargetPoly (revCharPoly B))))
+          Filter.atTop (nhds 0) →
+        ∀ᶠ L in Filter.atTop,
+          let coePS : S[X] →+* PowerSeries S := Polynomial.coeToPowerSeries.ringHom
+          let diagInvD : Matrix (Fin l) (Fin l) (PowerSeries S) :=
+            Matrix.diagonal fun i : Fin l => if i.val = 0 then polyInvOne (prefixProd rd.h rd.m) else 1
+          let K : Matrix (Fin l) (Fin l) (PowerSeries S) :=
+            (1 : Matrix (Fin l) (Fin l) (PowerSeries S)) -
+              T.map coePS * (P L).map coePS * diagInvD * T_inv.map coePS
+          (∀ i j n, (0 : ℝ) ≤ ((PowerSeries.coeff n (K i j) : S) : ℝ)) ∧
+          (∀ i j, PowerSeries.coeff 0 (K i j) = 0) ∧
+          (∀ i j n, n₀ ≤ n → c * (rd.δ⁻¹) ^ n ≤ ((PowerSeries.coeff n (K i j) : S) : ℝ)) ∧
+          (∃ Δ : Matrix (Fin l) (Fin l) S[X], ∀ i j,
+            K i j - ((Polynomial.X ^ (a_exp j) : S[X]) : PowerSeries S) * K i ⟨0, hl⟩ =
+              (Δ i j : PowerSeries S)) ∧
+          (∀ i, ∃ Q : S[X], (Q : PowerSeries S) =
+            (prefixProd rd.h rd.m : PowerSeries S) * K i ⟨0, hl⟩) := by
   let D : S[X] := prefixProd rd.h rd.m
   let U : PowerSeries S := 1 - (revCharPoly B : PowerSeries S) * polyInvOne D
-  have hδ0 : 0 < rd.δ := lt_trans (div_pos one_pos hdom.1) rd.hδ_lo
+  have hδ0 : 0 < rd.δ := lt_trans (div_pos one_pos hρ) rd.hδ_lo
   have hδinv0 : 0 < rd.δ⁻¹ := inv_pos.mpr hδ0
   have hD_eval0 : D.eval 0 = 1 := prefixProd_eval_zero rd.h_eval_zero rd.m
   -- Step 1: Coefficient bounds for `U` from `rd.prefix_limit 0`.
@@ -827,10 +852,12 @@ theorem lemma_4_1_graph_mixing {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     linarith
   let ε : ℝ := c₁ / (2 * C₁ * C_T)
   have hε : 0 < ε := by positivity
-  rcases proposition_3_1_polynomial_normalization hl B hσ0 hδ0 hδσ hδ_int hdom hsub hε n₀ with
-    ⟨L, hLn₀, U_L, V_L, hU_L, hV_L, _hP_det, hP_agree, hP_norm⟩
-  let P_L : Matrix (Fin l) (Fin l) S[X] :=
-    U_L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_L
+  refine ⟨T, T_inv, a_exp, c₁ / 2, n₀, hT, hT_inv, hT_mul, hT_inv_mul,
+    ha_zero, hT_inv_row0, by linarith, ?_⟩
+  intro P hagree hlim
+  filter_upwards [Filter.eventually_ge_atTop n₀, hagree, hlim.eventually (gt_mem_nhds hε)] with
+    L hLn₀ hP_agree hP_norm
+  let P_L : Matrix (Fin l) (Fin l) S[X] := P L
   let P_star : Matrix (Fin l) (Fin l) S[X] := diagTargetPoly (revCharPoly B)
   let E_L : Matrix (Fin l) (Fin l) S[X] := P_L - P_star
   let coePS : S[X] →+* PowerSeries S := Polynomial.coeToPowerSeries.ringHom
@@ -1152,8 +1179,32 @@ theorem lemma_4_1_graph_mixing {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
           = (TP i ⟨0, hl⟩ : PowerSeries S) * ((D : PowerSeries S) * polyInvOne D) := by ring
         _ = (TP i ⟨0, hl⟩ : PowerSeries S) := by rw [poly_mul_polyInvOne hD_eval0, mul_one]
     rw [hcancel]
-  exact ⟨⟨U_L, V_L, hU_L, hV_L, T, T_inv, hT, hT_inv, hT_mul, hT_inv_mul, a_exp, ha_zero, hT_inv_row0,
-    K, rfl, hK_nn, hK_zero, c₁ / 2, by linarith, n₀, hK_lb, Δ, hΔ, hDK_poly⟩⟩
+  exact ⟨hK_nn, hK_zero, hK_lb, ⟨Δ, hΔ⟩, hDK_poly⟩
+
+/-- **Lemma 4.1 (`lemma_4_1_graph_mixing`, bundled witness form)**:
+Instantiates `lemma_4_1_graph_mixing_eventually` along the normalized polynomial pencil sequence
+from `proposition_3_1_polynomial_normalization_seq` to package a `GraphMixingData` witness for
+Section 5 (`lemma_5_1_graph_assembly`) and Section 6. -/
+theorem lemma_4_1_graph_mixing {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ σ β : ℝ} {N₀ : ℕ}
+    (hσ0 : 0 ≤ σ)
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (hsub : ∀ μ ∈ (toComplexMatrix B).charpoly.roots, μ ≠ (ρ : ℂ) → ‖μ‖ ≤ σ)
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (hδσ : rd.δ * σ < 1)
+    (hδ_int : S = ⊥ → rd.δ < 1) :
+    Nonempty (GraphMixingData S hl B rd) := by
+  have hδ0 : 0 < rd.δ := lt_trans (div_pos one_pos hdom.1) rd.hδ_lo
+  rcases lemma_4_1_graph_mixing_eventually hl B hdom.1 rd hδ_int with
+    ⟨T, T_inv, a_exp, c_lb, n₀, hT, hT_inv, hT_mul, hT_inv_mul, ha_zero, hT_inv_row0, hc_lb, hev⟩
+  rcases proposition_3_1_polynomial_normalization_seq hl B hσ0 hδ0 hδσ hδ_int hdom hsub with
+    ⟨U_seq, V_seq, hUV_seq, _hdet_seq, hagree_seq, hlim_seq⟩
+  let P_seq : ℕ → Matrix (Fin l) (Fin l) S[X] := fun L =>
+    U_seq L * ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C) * V_seq L
+  have hP_ev := hev P_seq (Filter.Eventually.of_forall hagree_seq) hlim_seq
+  rcases hP_ev.exists with ⟨L, hK_nn, hK_zero, hK_lb, ⟨Δ, hΔ⟩, hDK_poly⟩
+  exact ⟨⟨U_seq L, V_seq L, (hUV_seq L).1, (hUV_seq L).2, T, T_inv, hT, hT_inv, hT_mul, hT_inv_mul,
+    a_exp, ha_zero, hT_inv_row0, _, rfl, hK_nn, hK_zero, c_lb, hc_lb, n₀, hK_lb, Δ, hΔ, hDK_poly⟩⟩
 
 /-! ### Part 3: Lemma 5.1 (Shared-Stage Assembly) -/
 
@@ -1817,7 +1868,7 @@ theorem isPrimitive_expandMat {S : Subring ℝ} {M : ℕ} (hM : 0 < M)
   have hpow_reindex : ∀ k : ℕ, (expandMat W) ^ k = (A_s ^ k).reindex e e := by
     intro k
     induction k with
-    | zero => funext i j; simp [Matrix.one_apply, Matrix.reindex_apply]
+    | zero => funext i j; simp [Matrix.one_apply]
     | succ k ih =>
       rw [pow_succ, pow_succ, ih, expandMat, ← hmul_reindex]
   have hnn_fin : ∀ i j : Fin (expandOrder W), (0 : ℝ) ≤ (expandMat W i j : ℝ) := fun i j => by
@@ -1835,14 +1886,16 @@ theorem isPrimitive_expandMat {S : Subring ℝ} {M : ℕ} (hM : 0 < M)
     rw [hpow_reindex (d + 1)]; simpa [v₀, Matrix.reindex_apply] using hedge_walk (by omega) hc2
   exact isPrimitive_of_stronglyConnected_consec_cycles hN_pos hnn_fin hconn_fin hd hcyc1_fin hcyc2_fin
 
-/-- Primitivity of the assembled expanded graph matrix for Sections 4–5! -/
-theorem isPrimitive_stageExpandGraph {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
-    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ} (hN₀ : 1 ≤ N₀)
+/-- Strong connectivity of the delay graph `stageDelayGraph ga`. -/
+lemma stageDelayGraph_stronglyConnected {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
     {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
     (ga : GraphAssemblyData S hl B rd gm) :
-    IsPrimitive (expandMat (stageDelayGraph ga)) := by
+    ∀ u v : Fin (l + rd.m), ∃ path : List (Fin (l + rd.m)),
+      path.head? = some u ∧ path.getLast? = some v ∧
+      ∀ k : ℕ, (hk : k + 1 < path.length) →
+        stageDelayGraph ga (path[k]'(by omega)) (path[k + 1]'hk) ≠ 0 := by
   let W := stageDelayGraph ga
-  have hM : 0 < l + rd.m := by have := rd.hm; omega
   -- Helper: stage `a` reaches stage `0` via descending chain of `X` edges.
   have hdesc : ∀ (a : ℕ) (ha : a < rd.m),
       ∃ p : List (Fin (l + rd.m)),
@@ -2016,7 +2069,17 @@ theorem isPrimitive_stageExpandGraph {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
     rcases hto_st0 u with ⟨p1, h1h, h1l, h1e⟩
     rcases hfrom_st0 v with ⟨p2, h2h, h2l, h2e⟩
     exact hconcat p1 p2 h1h h1l h1e h2h h2l h2e
-  -- Two consecutive positive self-loop degrees `rd.N + 1` and `rd.N + 2` at `stLast`.
+  exact hreach
+
+/-- Primitivity of the destination-suffix expanded graph matrix for Sections 4–5. -/
+theorem isPrimitive_stageExpandGraph {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ} (hN₀ : 1 ≤ N₀)
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    IsPrimitive (expandMat (stageDelayGraph ga)) := by
+  let W := stageDelayGraph ga
+  have hM : 0 < l + rd.m := by have := rd.hm; omega
+  let stLast : Fin (l + rd.m) := ⟨l + (rd.m - 1), by have := rd.hm; omega⟩
   have hloop_eq : W stLast stLast = rd.h ⟨rd.m - 1, by have := rd.hm; omega⟩ := by
     dsimp [W, stageDelayGraph, stLast]
     rw [dif_neg (by omega), dif_neg (by omega), if_pos rfl]
@@ -2027,6 +2090,294 @@ theorem isPrimitive_stageExpandGraph {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
     have hN1 : 1 ≤ rd.N := le_trans hN₀ rd.hN
     rw [hloop_eq]; exact (rd.h_last_support (rd.N + 2)).mpr ⟨by omega, by omega⟩
   exact isPrimitive_expandMat hM (stageDelayGraph_nn ga) (stageDelayGraph_eval_zero ga)
-    (stageDelayGraph_has_incoming ga) hreach (u₀ := stLast) (d := rd.N + 1) (by omega) hc1 hc2
+    (stageDelayGraph_has_incoming ga) (stageDelayGraph_stronglyConnected ga)
+    (u₀ := stLast) (d := rd.N + 1) (by omega) hc1 hc2
+
+/-! ### Part 5: Private-Path Subdivision (Literal Section 5–6 Construction) -/
+
+/-- Maximum polynomial degree across all entries of a delay matrix `W`. -/
+noncomputable def maxEdgeDeg {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : ℕ :=
+  Finset.univ.sup fun p : Fin M × Fin M => (W p.1 p.2).natDegree
+
+/-- Internal vertices of private-path subdivision: each monomial edge `c t^d` (`d ≥ 2`, `c ≠ 0`)
+from `u` to `v` receives a private chain of `d - 1` internal vertices `s = 0, ..., d - 2`. -/
+abbrev PrivInternal {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) :=
+  { x : Fin M × Fin M × Fin (maxEdgeDeg W + 1) × Fin (maxEdgeDeg W) //
+      2 ≤ x.2.2.1.val ∧ (W x.1 x.2.1).coeff x.2.2.1.val ≠ 0 ∧
+      x.2.2.2.val + 1 < x.2.2.1.val }
+
+/-- Vertex set of private-path subdivision: the `M` original vertices plus all private chains. -/
+abbrev PrivVert {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) :=
+  Fin M ⊕ PrivInternal W
+
+/-- Private-path adjacency matrix on `Fin M ⊕ PrivInternal W`:
+parallel degree-1 edges add directly in the `(inl, inl)` block, and each monomial `c t^d`
+(`d ≥ 2`, `c ≠ 0`) of `W u v` is realized by the private path of `d` edges with weights
+`c, 1, ..., 1` from `inl u` through `s = 0, ..., d - 2` to `inl v`. -/
+noncomputable def privMatSum {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : Matrix (PrivVert W) (PrivVert W) R :=
+  Matrix.of fun a b =>
+    match a, b with
+    | Sum.inl u, Sum.inl v => (W u v).coeff 1
+    | Sum.inl u, Sum.inr y =>
+      if y.1.1 = u ∧ y.1.2.2.2.val = 0 then (W u y.1.2.1).coeff y.1.2.2.1.val else 0
+    | Sum.inr x, Sum.inl v =>
+      if x.1.2.1 = v ∧ x.1.2.2.2.val + 2 = x.1.2.2.1.val then 1 else 0
+    | Sum.inr x, Sum.inr y =>
+      if x.1.1 = y.1.1 ∧ x.1.2.1 = y.1.2.1 ∧ x.1.2.2.1 = y.1.2.2.1 ∧
+         x.1.2.2.2.val + 1 = y.1.2.2.2.val then 1 else 0
+
+/-- Canonical `Fintype` structure on `PrivVert W` (finite since it is a subtype of a finite product). -/
+@[instance_reducible] noncomputable def privFintype {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : Fintype (PrivVert W) :=
+  Fintype.ofFinite (PrivVert W)
+
+/-- Total number of vertices in the private-path subdivision of `W`. -/
+noncomputable def privOrder {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : ℕ :=
+  @Fintype.card (PrivVert W) (privFintype W)
+
+/-- Canonical bijection `PrivVert W ≃ Fin (privOrder W)`. -/
+noncomputable def privEquiv {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : PrivVert W ≃ Fin (privOrder W) :=
+  @Fintype.equivFin (PrivVert W) (privFintype W)
+
+/-- Private-path subdivided adjacency matrix indexed by `Fin (privOrder W)`. -/
+noncomputable def privMat {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : Matrix (Fin (privOrder W)) (Fin (privOrder W)) R :=
+  (privMatSum W).reindex (privEquiv W) (privEquiv W)
+
+lemma privMatSum_nonneg {S : Subring ℝ} {M : ℕ} {W : Matrix (Fin M) (Fin M) S[X]}
+    (hnn : ∀ u v n, (0 : ℝ) ≤ ((W u v).coeff n : ℝ)) (a b : PrivVert W) :
+    (0 : ℝ) ≤ ((privMatSum W a b : S) : ℝ) := by
+  cases a with
+  | inl u =>
+    cases b with
+    | inl v => exact hnn u v 1
+    | inr y =>
+      dsimp [privMatSum]
+      split_ifs
+      · exact hnn u y.1.2.1 y.1.2.2.1.val
+      · simp
+  | inr x =>
+    cases b with
+    | inl v =>
+      dsimp [privMatSum]; split_ifs <;> simp
+    | inr y =>
+      dsimp [privMatSum]; split_ifs <;> simp
+
+/-- General primitivity theorem for private-path subdivision of a strongly connected
+nonnegative zero-constant delay graph with two consecutive self-loop degrees. -/
+theorem isPrimitive_privMat {S : Subring ℝ} {M : ℕ} (hM : 0 < M)
+    {W : Matrix (Fin M) (Fin M) S[X]}
+    (hnn : ∀ u v n, (0 : ℝ) ≤ ((W u v).coeff n : ℝ))
+    (h0 : ∀ u v, (W u v).eval 0 = 0)
+    (hreach : ∀ u v : Fin M, ∃ path : List (Fin M),
+      path.head? = some u ∧ path.getLast? = some v ∧
+      ∀ k : ℕ, (hk : k + 1 < path.length) →
+        W (path[k]'(by omega)) (path[k + 1]'hk) ≠ 0)
+    {u₀ : Fin M} {d : ℕ} (hd : 1 ≤ d)
+    (hc1 : (0 : ℝ) < ((W u₀ u₀).coeff d : ℝ))
+    (hc2 : (0 : ℝ) < ((W u₀ u₀).coeff (d + 1) : ℝ)) :
+    IsPrimitive (privMat W) := by
+  let _ : Fintype (PrivVert W) := privFintype W
+  let _ : DecidableEq (PrivVert W) := Classical.decEq (PrivVert W)
+  let A_s : Matrix (PrivVert W) (PrivVert W) S := privMatSum W
+  have hA_nn : ∀ a b, (0 : ℝ) ≤ (A_s a b : ℝ) := privMatSum_nonneg hnn
+  have hchain : ∀ (u v : Fin M) (deg : Fin (maxEdgeDeg W + 1))
+      (hdeg2 : 2 ≤ deg.val) (hc_ne : (W u v).coeff deg.val ≠ 0)
+      (s₁ s₂ : Fin (maxEdgeDeg W)) (hs₁ : s₁.val + 1 < deg.val) (hs₂ : s₂.val + 1 < deg.val)
+      (hle : s₁.val ≤ s₂.val),
+      (0 : ℝ) < ((A_s ^ (s₂.val - s₁.val))
+        (Sum.inr ⟨(u, v, deg, s₁), hdeg2, hc_ne, hs₁⟩)
+        (Sum.inr ⟨(u, v, deg, s₂), hdeg2, hc_ne, hs₂⟩) : ℝ) := by
+    intro u v deg hdeg2 hc_ne s₁ s₂ hs₁ hs₂ hle
+    obtain ⟨t, ht⟩ : ∃ t : ℕ, s₂.val = s₁.val + t := ⟨s₂.val - s₁.val, by omega⟩
+    have hsub : s₂.val - s₁.val = t := by omega
+    rw [hsub]
+    induction t generalizing s₂ with
+    | zero =>
+      have hs_eq : s₁ = s₂ := Fin.ext (by omega)
+      subst hs_eq
+      simp
+    | succ t ih =>
+      let sprev : Fin (maxEdgeDeg W) := ⟨s₁.val + t, by omega⟩
+      have hsprev : sprev.val + 1 < deg.val := by dsimp [sprev]; omega
+      have hstep1 := ih sprev hsprev (by dsimp [sprev]; omega) rfl (by dsimp [sprev]; omega)
+      have hstep2 : (0 : ℝ) < ((A_s ^ 1)
+          (Sum.inr ⟨(u, v, deg, sprev), hdeg2, hc_ne, hsprev⟩)
+          (Sum.inr ⟨(u, v, deg, s₂), hdeg2, hc_ne, hs₂⟩) : ℝ) := by
+        rw [pow_one]
+        dsimp [A_s, privMatSum, sprev]
+        rw [if_pos ⟨rfl, rfl, rfl, by omega⟩]
+        norm_num
+      exact mat_pow_mul_pos hA_nn hstep1 hstep2
+  have hedge_walk : ∀ {u v : Fin M} {deg : ℕ}, 1 ≤ deg →
+      (0 : ℝ) < ((W u v).coeff deg : ℝ) →
+      (0 : ℝ) < ((A_s ^ deg) (Sum.inl u) (Sum.inl v) : ℝ) := by
+    intro u v deg hdeg1 hcpos
+    by_cases h1 : deg = 1
+    · subst h1; rw [pow_one]; exact hcpos
+    · have hdeg2 : 2 ≤ deg := by omega
+      have hc_ne : (W u v).coeff deg ≠ 0 := by
+        intro hz; rw [hz] at hcpos; simp at hcpos
+      have hdeg_le_nat : deg ≤ (W u v).natDegree := Polynomial.le_natDegree_of_ne_zero hc_ne
+      have hdeg_le_max : deg ≤ maxEdgeDeg W :=
+        hdeg_le_nat.trans (Finset.le_sup (f := fun p : Fin M × Fin M => (W p.1 p.2).natDegree)
+          (Finset.mem_univ (u, v)))
+      let dfin : Fin (maxEdgeDeg W + 1) := ⟨deg, by omega⟩
+      let s0 : Fin (maxEdgeDeg W) := ⟨0, by omega⟩
+      let slast : Fin (maxEdgeDeg W) := ⟨deg - 2, by omega⟩
+      have hs0 : s0.val + 1 < dfin.val := by dsimp [s0, dfin]; omega
+      have hslast : slast.val + 1 < dfin.val := by dsimp [slast, dfin]; omega
+      have hfirst : (0 : ℝ) < ((A_s ^ 1) (Sum.inl u)
+          (Sum.inr ⟨(u, v, dfin, s0), hdeg2, hc_ne, hs0⟩) : ℝ) := by
+        rw [pow_one]; dsimp [A_s, privMatSum, s0, dfin]
+        rw [if_pos ⟨rfl, rfl⟩]; exact hcpos
+      have hmid := hchain u v dfin hdeg2 hc_ne s0 slast hs0 hslast (Nat.zero_le _)
+      have hexit : (0 : ℝ) < ((A_s ^ 1)
+          (Sum.inr ⟨(u, v, dfin, slast), hdeg2, hc_ne, hslast⟩) (Sum.inl v) : ℝ) := by
+        rw [pow_one]; dsimp [A_s, privMatSum, slast, dfin]
+        rw [if_pos ⟨rfl, by omega⟩]; norm_num
+      have htot := mat_pow_mul_pos hA_nn (mat_pow_mul_pos hA_nn hfirst hmid) hexit
+      have hexp : 1 + (slast.val - s0.val) + 1 = deg := by dsimp [slast, s0]; omega
+      rwa [hexp] at htot
+  have hedge_any : ∀ {u v : Fin M}, W u v ≠ 0 →
+      ∃ k : ℕ, 1 ≤ k ∧ (0 : ℝ) < ((A_s ^ k) (Sum.inl u) (Sum.inl v) : ℝ) := by
+    intro u v hne
+    have hdeg1 : 1 ≤ (W u v).natDegree := by
+      by_contra hlt
+      have hd0 : (W u v).natDegree = 0 := by omega
+      have hconst := Polynomial.eq_C_of_natDegree_eq_zero hd0
+      have hc0 : (W u v).coeff 0 = 0 := by rw [Polynomial.coeff_zero_eq_eval_zero, h0 u v]
+      rw [hc0, map_zero] at hconst
+      exact hne hconst
+    have hlc_ne : (W u v).coeff (W u v).natDegree ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hne
+    have hlc_pos : (0 : ℝ) < ((W u v).coeff (W u v).natDegree : ℝ) :=
+      lt_of_le_of_ne (hnn u v _) (fun h => hlc_ne (Subtype.ext h.symm))
+    exact ⟨(W u v).natDegree, hdeg1, hedge_walk hdeg1 hlc_pos⟩
+  have hmain_reach0 : ∀ u v : Fin M, ∃ k : ℕ,
+      (0 : ℝ) < ((A_s ^ k) (Sum.inl u) (Sum.inl v) : ℝ) := by
+    intro u v
+    rcases hreach u v with ⟨path, hhead, hlast, hedges⟩
+    induction path generalizing u with
+    | nil => simp at hhead
+    | cons a rest ih =>
+      simp only [List.head?_cons, Option.some.injEq] at hhead
+      subst hhead
+      cases rest with
+      | nil =>
+        simp only [List.getLast?_singleton, Option.some.injEq] at hlast
+        subst hlast
+        exact ⟨0, by simp⟩
+      | cons b rest' =>
+        have hlen : 0 + 1 < (a :: b :: rest').length := by simp
+        have hab : W a b ≠ 0 := hedges 0 hlen
+        rcases hedge_any hab with ⟨k1, _, hk1⟩
+        have hlast' : (b :: rest').getLast? = some v := by simpa using hlast
+        have hedges' : ∀ k : ℕ, (hk : k + 1 < (b :: rest').length) →
+            W ((b :: rest')[k]'(by omega)) ((b :: rest')[k + 1]'hk) ≠ 0 := fun k hk =>
+          hedges (k + 1) (by simpa using hk)
+        rcases ih b rfl hlast' hedges' with ⟨k2, hk2⟩
+        exact ⟨k1 + k2, mat_pow_mul_pos hA_nn hk1 hk2⟩
+  have hto_main : ∀ a : PrivVert W, ∃ (u : Fin M) (k : ℕ),
+      (0 : ℝ) < ((A_s ^ k) a (Sum.inl u) : ℝ) := by
+    intro a
+    cases a with
+    | inl u => exact ⟨u, 0, by simp⟩
+    | inr x =>
+      rcases x with ⟨⟨u, v, deg, s⟩, hdeg2, hc_ne, hs⟩
+      dsimp only at hdeg2 hc_ne hs
+      let slast : Fin (maxEdgeDeg W) := ⟨deg.val - 2, by have := deg.isLt; omega⟩
+      have hslast : slast.val + 1 < deg.val := by dsimp [slast]; omega
+      have hmid := hchain u v deg hdeg2 hc_ne s slast hs hslast (by dsimp [slast]; omega)
+      have hexit : (0 : ℝ) < ((A_s ^ 1)
+          (Sum.inr ⟨(u, v, deg, slast), hdeg2, hc_ne, hslast⟩) (Sum.inl v) : ℝ) := by
+        rw [pow_one]; dsimp [A_s, privMatSum, slast]
+        rw [if_pos ⟨rfl, by omega⟩]; norm_num
+      exact ⟨v, (slast.val - s.val) + 1, mat_pow_mul_pos hA_nn hmid hexit⟩
+  have hfrom_main : ∀ b : PrivVert W, ∃ (u : Fin M) (k : ℕ),
+      (0 : ℝ) < ((A_s ^ k) (Sum.inl u) b : ℝ) := by
+    intro b
+    cases b with
+    | inl v => exact ⟨v, 0, by simp⟩
+    | inr y =>
+      rcases y with ⟨⟨u, v, deg, s⟩, hdeg2, hc_ne, hs⟩
+      dsimp only at hdeg2 hc_ne hs
+      have hcpos : (0 : ℝ) < ((W u v).coeff deg.val : ℝ) :=
+        lt_of_le_of_ne (hnn u v deg.val) (fun h => hc_ne (Subtype.ext h.symm))
+      let s0 : Fin (maxEdgeDeg W) := ⟨0, by have := deg.isLt; omega⟩
+      have hs0 : s0.val + 1 < deg.val := by dsimp [s0]; omega
+      have hfirst : (0 : ℝ) < ((A_s ^ 1) (Sum.inl u)
+          (Sum.inr ⟨(u, v, deg, s0), hdeg2, hc_ne, hs0⟩) : ℝ) := by
+        rw [pow_one]; dsimp [A_s, privMatSum, s0]
+        rw [if_pos ⟨rfl, rfl⟩]; exact hcpos
+      have hmid := hchain u v deg hdeg2 hc_ne s0 s hs0 hs (Nat.zero_le _)
+      exact ⟨u, 1 + (s.val - s0.val), mat_pow_mul_pos hA_nn hfirst hmid⟩
+  have hcyc1 : (0 : ℝ) < ((A_s ^ d) (Sum.inl u₀) (Sum.inl u₀) : ℝ) := hedge_walk hd hc1
+  have hcyc2 : (0 : ℝ) < ((A_s ^ (d + 1)) (Sum.inl u₀) (Sum.inl u₀) : ℝ) := hedge_walk (by omega) hc2
+  have hconn_s : ∀ a b : PrivVert W, ∃ k : ℕ, 1 ≤ k ∧ (0 : ℝ) < ((A_s ^ k) a b : ℝ) := by
+    intro a b
+    rcases hto_main a with ⟨ua, ka, hka⟩
+    rcases hmain_reach0 ua u₀ with ⟨k1, hk1⟩
+    rcases hfrom_main b with ⟨ub, kb, hkb⟩
+    rcases hmain_reach0 u₀ ub with ⟨k2, hk2⟩
+    refine ⟨ka + k1 + d + k2 + kb, by omega, ?_⟩
+    exact mat_pow_mul_pos hA_nn
+      (mat_pow_mul_pos hA_nn
+        (mat_pow_mul_pos hA_nn (mat_pow_mul_pos hA_nn hka hk1) hcyc1) hk2) hkb
+  let e := privEquiv W
+  have hN_pos : 0 < privOrder W := by
+    dsimp [privOrder]
+    have : Nonempty (PrivVert W) := ⟨Sum.inl ⟨0, hM⟩⟩
+    exact Fintype.card_pos
+  have hmul_reindex : ∀ X Y : Matrix (PrivVert W) (PrivVert W) S,
+      (X * Y).reindex e e = X.reindex e e * Y.reindex e e := by
+    intro X Y; funext i j
+    simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.mul_apply]
+    exact (Equiv.sum_comp e.symm fun k => X (e.symm i) k * Y k (e.symm j)).symm
+  have hpow_reindex : ∀ k : ℕ, (privMat W) ^ k = (A_s ^ k).reindex e e := by
+    intro k
+    induction k with
+    | zero => funext i j; simp [Matrix.one_apply, Matrix.reindex_apply]
+    | succ k ih => rw [pow_succ, pow_succ, ih, privMat, ← hmul_reindex]
+  have hnn_fin : ∀ i j : Fin (privOrder W), (0 : ℝ) ≤ (privMat W i j : ℝ) := fun i j => by
+    simp only [privMat, Matrix.reindex_apply, Matrix.submatrix_apply]
+    exact hA_nn (e.symm i) (e.symm j)
+  have hconn_fin : ∀ i j : Fin (privOrder W), ∃ k : ℕ, 1 ≤ k ∧ (0 : ℝ) < (((privMat W) ^ k) i j : ℝ) := by
+    intro i j
+    rcases hconn_s (e.symm i) (e.symm j) with ⟨k, hk1, hkpos⟩
+    refine ⟨k, hk1, ?_⟩
+    rw [hpow_reindex k]; simpa [Matrix.reindex_apply] using hkpos
+  let v₀ : Fin (privOrder W) := e (Sum.inl u₀)
+  have hcyc1_fin : (0 : ℝ) < (((privMat W) ^ d) v₀ v₀ : ℝ) := by
+    rw [hpow_reindex d]; simpa [v₀, Matrix.reindex_apply] using hcyc1
+  have hcyc2_fin : (0 : ℝ) < (((privMat W) ^ (d + 1)) v₀ v₀ : ℝ) := by
+    rw [hpow_reindex (d + 1)]; simpa [v₀, Matrix.reindex_apply] using hcyc2
+  exact isPrimitive_of_stronglyConnected_consec_cycles hN_pos hnn_fin hconn_fin hd hcyc1_fin hcyc2_fin
+
+/-- Primitivity of the literal private-path subdivided graph matrix for Sections 5–6. -/
+theorem isPrimitive_stagePrivGraph {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ} (hN₀ : 1 ≤ N₀)
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    IsPrimitive (privMat (stageDelayGraph ga)) := by
+  let W := stageDelayGraph ga
+  have hM : 0 < l + rd.m := by have := rd.hm; omega
+  let stLast : Fin (l + rd.m) := ⟨l + (rd.m - 1), by have := rd.hm; omega⟩
+  have hloop_eq : W stLast stLast = rd.h ⟨rd.m - 1, by have := rd.hm; omega⟩ := by
+    dsimp [W, stageDelayGraph, stLast]
+    rw [dif_neg (by omega), dif_neg (by omega), if_pos rfl]
+    congr 1; ext; dsimp; omega
+  have hc1 : (0 : ℝ) < ((W stLast stLast).coeff (rd.N + 1) : ℝ) := by
+    rw [hloop_eq]; exact (rd.h_last_support (rd.N + 1)).mpr ⟨le_rfl, by omega⟩
+  have hc2 : (0 : ℝ) < ((W stLast stLast).coeff (rd.N + 2) : ℝ) := by
+    have hN1 : 1 ≤ rd.N := le_trans hN₀ rd.hN
+    rw [hloop_eq]; exact (rd.h_last_support (rd.N + 2)).mpr ⟨by omega, by omega⟩
+  exact isPrimitive_privMat hM (stageDelayGraph_nn ga) (stageDelayGraph_eval_zero ga)
+    (stageDelayGraph_stronglyConnected ga) (u₀ := stLast) (d := rd.N + 1) (by omega) hc1 hc2
 
 end GeneralizedSpectralConjecture

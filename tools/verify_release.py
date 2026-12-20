@@ -161,6 +161,7 @@ def build_inventory_dict(root: Path) -> dict:
         "total_source_lines": total_lines,
         "audit_lean_sha256": sha256(audit_path),
         "statement_check_lean_sha256": sha256(stmt_path),
+        "verify_release_py_sha256": sha256(root / "tools" / "verify_release.py"),
         "lakefile_toml_sha256": sha256(root / "lakefile.toml"),
         "lake_manifest_sha256": sha256(root / "lake-manifest.json"),
         "sources": entries,
@@ -169,6 +170,8 @@ def build_inventory_dict(root: Path) -> dict:
 
 def lexical_scan(root: Path) -> dict:
     pattern = re.compile(r"\b(" + "|".join(FORBIDDEN_IDENTIFIERS) + r")\b")
+    audit_forbidden = [t for t in FORBIDDEN_IDENTIFIERS if t != "partial"]
+    audit_pattern = re.compile(r"\b(" + "|".join(audit_forbidden) + r")\b")
     hits: list[dict] = []
     files = collect_project_lean_files(root) + [root / "tools" / "StatementCheck.lean"]
     for f in files:
@@ -177,7 +180,12 @@ def lexical_scan(root: Path) -> dict:
         for lineno, line in enumerate(cleaned.splitlines(), 1):
             for m in pattern.finditer(line):
                 hits.append({"file": rel, "line": lineno, "token": m.group(1), "text": line.strip()})
-    return {"files_scanned": len(files), "forbidden_hits": hits}
+    audit_file = root / "tools" / "Audit.lean"
+    cleaned_audit = strip_lean_comments_and_strings(audit_file.read_text(encoding="utf-8"))
+    for lineno, line in enumerate(cleaned_audit.splitlines(), 1):
+        for m in audit_pattern.finditer(line):
+            hits.append({"file": "tools/Audit.lean", "line": lineno, "token": m.group(1), "text": line.strip()})
+    return {"files_scanned": len(files) + 1, "forbidden_hits": hits}
 
 
 def verify_inventory(root: Path) -> dict:
@@ -209,6 +217,7 @@ def verify_inventory(root: Path) -> dict:
         "inventory_sha256": sha256(inv_path),
         "audit_lean_sha256": actual["audit_lean_sha256"],
         "statement_check_lean_sha256": actual["statement_check_lean_sha256"],
+        "verify_release_py_sha256": actual["verify_release_py_sha256"],
         "toolchain": TOOLCHAIN,
         "mathlib_revision": MATHLIB_REV,
     }
@@ -256,10 +265,13 @@ def main() -> int:
     else:
         print(f"LEXICAL_SCAN_PASSED ({lex['files_scanned']} files, 0 forbidden tokens)", flush=True)
 
-    def run_cmd(label: str, cmd: list[str], expected_marker: str | None = None) -> str:
+    def run_cmd(label: str, cmd: list[str], expected_marker: str | None = None, extra_env: dict[str, str] | None = None) -> str:
         nonlocal failed
         t0 = time.monotonic()
-        res = subprocess.run(cmd, cwd=ROOT, env=os.environ.copy(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        env = os.environ.copy()
+        if extra_env:
+            env.update(extra_env)
+        res = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         dt = round(time.monotonic() - t0, 2)
         ok = res.returncode == 0 and (expected_marker is None or expected_marker in res.stdout)
         rec = {
@@ -283,14 +295,31 @@ def main() -> int:
             run_cmd("StrictBuild", ["lake", "--wfail", "build"])
         run_cmd(
             "StatementCheck",
-            ["lake", "env", "lean", "-DwarningAsError=true", "tools/StatementCheck.lean"],
+            [
+                "lake", "env", "lean",
+                "-DwarningAsError=true",
+                "-DautoImplicit=false",
+                "-DrelaxedAutoImplicit=false",
+                "tools/StatementCheck.lean",
+            ],
         )
         audit_out = run_cmd(
             "ThreeAxiomAudit",
-            ["lake", "env", "lean", "-DwarningAsError=true", "tools/Audit.lean"],
+            [
+                "lake", "env", "lean",
+                "-DwarningAsError=true",
+                "-DautoImplicit=false",
+                "-DrelaxedAutoImplicit=false",
+                "tools/Audit.lean",
+            ],
             "OWNED_AXIOM_AUDIT_PASSED",
         )
-        # Parse summary counters from Audit.lean output
+        run_cmd(
+            "LeanCheckerReplay",
+            ["lake", "env", "leanchecker", "-v", PROJECT_PREFIX],
+            extra_env={"LEAN_NUM_THREADS": os.environ.get("LEAN_NUM_THREADS", "2")},
+        )
+        # Parse and assert summary counters from Audit.lean output
         audit_summary: dict = {"paper_declarations": []}
         for line in audit_out.splitlines():
             if line.startswith("PAPER_DECL_OK "):
@@ -299,8 +328,18 @@ def main() -> int:
                 audit_summary["audited_modules"] = int(line.split()[1])
             elif line.startswith("AUDITED_OWNED_DECLARATIONS "):
                 audit_summary["audited_owned_declarations"] = int(line.split()[1])
+            elif line.startswith("AUDITED_COMPILER_PARTIAL_AUX "):
+                audit_summary["compiler_partial_aux"] = line[len("AUDITED_COMPILER_PARTIAL_AUX ") :]
             elif line.startswith("AUDITED_PAPER_DECLARATIONS "):
                 audit_summary["audited_paper_declarations"] = int(line.split()[1])
+        if (
+            audit_summary.get("audited_modules") != 18
+            or audit_summary.get("audited_paper_declarations") != 33
+            or len(audit_summary["paper_declarations"]) != 33
+            or audit_summary.get("audited_owned_declarations", 0) < 3100
+        ):
+            print("AUDIT_COUNTER_ASSERTION_FAILED:", audit_summary, flush=True)
+            failed = True
         receipt["audit_summary"] = audit_summary
 
     receipt["finished_utc"] = utc_now()

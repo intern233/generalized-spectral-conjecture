@@ -488,6 +488,506 @@ theorem expandMat_elemPoly_equiv {R : Type*} [CommRing R] {M : ℕ}
               · intro h; rw [h]
             simp [hiff, Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
 
+/-! ### Part 2b: Elementary Polynomial Elimination of Private-Path Subdivision -/
+
+lemma privOrder_ge {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X]) : M ≤ privOrder W := by
+  let _ : Fintype (PrivVert W) := privFintype W
+  have hinj : Function.Injective (Sum.inl : Fin M → PrivVert W) := Sum.inl_injective
+  simpa [privOrder] using Fintype.card_le_of_injective _ hinj
+
+/-- **Private-path subdivision preserves the `IsElemPoly` class**:
+For any zero-constant polynomial delay matrix `W ∈ M_M(R[X])` over an arbitrary commutative ring `R`,
+`I - X • privMat W` is `IsElemPoly`-equivalent over `R[X]` to `(I - W) ⊕ I_{privOrder W - M}`. -/
+theorem privMat_elemPoly_equiv {R : Type*} [CommRing R] {M : ℕ}
+    (W : Matrix (Fin M) (Fin M) R[X])
+    (h0 : ∀ u v, (W u v).eval 0 = 0) :
+    ∃ (U V : Matrix (Fin (privOrder W)) (Fin (privOrder W)) R[X]),
+      IsElemPoly U ∧ IsElemPoly V ∧
+      U * ((1 : Matrix (Fin (privOrder W)) (Fin (privOrder W)) R[X]) -
+        (Polynomial.X : R[X]) • (privMat W).map Polynomial.C) * V =
+      ((Matrix.fromBlocks
+        ((1 : Matrix (Fin M) (Fin M) R[X]) - W)
+        0 0 (1 : Matrix (Fin (privOrder W - M)) (Fin (privOrder W - M)) R[X])).reindex
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le (privOrder_ge W))))
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le (privOrder_ge W))))) := by
+  let _ : DecidableEq R := Classical.decEq R
+  let _ : Fintype (PrivInternal W) := Fintype.ofFinite (PrivInternal W)
+  let _ : DecidableEq (PrivInternal W) := Classical.decEq (PrivInternal W)
+  let N : ℕ := privOrder W
+  have hMN : M ≤ N := privOrder_ge W
+  have hsz : M + (N - M) = N := Nat.add_sub_of_le hMN
+  have hcard_sum : M + Fintype.card (PrivInternal W) = N := by
+    have h1 : Fintype.card (PrivVert W) = Fintype.card (Fin M) + Fintype.card (PrivInternal W) :=
+      Fintype.card_sum
+    have h2 : N = Fintype.card (PrivVert W) := by
+      dsimp [N, privOrder]
+      exact @Fintype.card_congr _ _ (privFintype W) _ (Equiv.refl _)
+    rw [h2, h1, Fintype.card_fin]
+  have hcard_int : Fintype.card (PrivInternal W) = N - M := by omega
+  let e_int : Fin (N - M) ≃ PrivInternal W :=
+    (finCongr hcard_int.symm).trans (Fintype.equivFin (PrivInternal W)).symm
+  let e_split : Fin M ⊕ Fin (N - M) ≃ PrivVert W :=
+    Equiv.sumCongr (Equiv.refl (Fin M)) e_int
+  let e_block : Fin M ⊕ Fin (N - M) ≃ Fin N := finSumFinEquiv.trans (finCongr hsz)
+  let e_target : PrivVert W ≃ Fin N := e_split.symm.trans e_block
+  let P_sum : Matrix (PrivVert W) (PrivVert W) R[X] :=
+    (1 : Matrix (PrivVert W) (PrivVert W) R[X]) -
+      (Polynomial.X : R[X]) • (privMatSum W).map Polynomial.C
+  let V_sum : Matrix (PrivVert W) (PrivVert W) R[X] :=
+    Matrix.of fun a b =>
+      match a, b with
+      | Sum.inl u, Sum.inl v => if u = v then 1 else 0
+      | Sum.inl _, Sum.inr _ => 0
+      | Sum.inr x, Sum.inl v =>
+        if x.1.2.1 = v then (Polynomial.X : R[X]) ^ (x.1.2.2.1.val - 1 - x.1.2.2.2.val) else 0
+      | Sum.inr x, Sum.inr y =>
+        if x.1.1 = y.1.1 ∧ x.1.2.1 = y.1.2.1 ∧ x.1.2.2.1 = y.1.2.2.1 ∧
+           x.1.2.2.2.val ≤ y.1.2.2.2.val then
+          (Polynomial.X : R[X]) ^ (y.1.2.2.2.val - x.1.2.2.2.val)
+        else 0
+  have hPV_inr : ∀ (x : PrivInternal W) (b : PrivVert W),
+      (P_sum * V_sum) (Sum.inr x) b = if Sum.inr x = b then 1 else 0 := by
+    intro x b
+    rcases x with ⟨⟨u, v, deg, s⟩, hdeg2, hc_ne, hs⟩
+    dsimp only at hdeg2 hc_ne hs
+    rw [Matrix.mul_apply]
+    by_cases hlast : s.val + 2 = deg.val
+    · have hne_pair : (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩ : PrivVert W) ≠ Sum.inl v := by simp
+      have hsub : ({Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩, Sum.inl v} : Finset (PrivVert W)) ⊆
+          Finset.univ := Finset.subset_univ _
+      rw [← Finset.sum_subset hsub]
+      · rw [Finset.sum_pair hne_pair]
+        have hP_diag : P_sum (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩)
+            (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩) = 1 := by
+          simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+            privMatSum, Matrix.of_apply, ↓reduceIte, smul_eq_mul]
+          simp
+        have hP_exit : P_sum (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩) (Sum.inl v) = -Polynomial.X := by
+          simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+            privMatSum, Matrix.of_apply, smul_eq_mul, hne_pair, ↓reduceIte, hlast, and_self, map_one,
+            mul_one, zero_sub]
+        rw [hP_diag, hP_exit, one_mul]
+        cases b with
+        | inl w =>
+          rw [if_neg (by simp)]
+          dsimp only [V_sum, Matrix.of_apply]
+          have hexp : deg.val - 1 - s.val = 1 := by omega
+          rw [hexp, pow_one]
+          by_cases hvw : v = w
+          · subst hvw; simp
+          · simp [hvw]
+        | inr y =>
+          dsimp only [V_sum, Matrix.of_apply]
+          rw [mul_zero, add_zero]
+          by_cases hxy : (⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩ : PrivInternal W) = y
+          · subst hxy; simp
+          · rw [if_neg (fun h => hxy (Sum.inr.inj h))]
+            have hcond : ¬ (u = y.1.1 ∧ v = y.1.2.1 ∧ deg = y.1.2.2.1 ∧ s.val ≤ y.1.2.2.2.val) := by
+              rintro ⟨h1, h2, h3, h4⟩
+              apply hxy
+              rcases y with ⟨⟨uy, vy, degy, sy⟩, _, _, hsy⟩
+              dsimp only at h1 h2 h3 h4 hsy
+              subst h1 h2 h3
+              have hseq : s = sy := Fin.ext (by omega)
+              subst hseq; rfl
+            rw [if_neg hcond]
+      · intro z _ hz
+        have hz1 : z ≠ Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩ := fun h => hz (by simp [h])
+        have hz2 : z ≠ Sum.inl v := fun h => hz (by simp [h])
+        have hPz : P_sum (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩) z = 0 := by
+          cases z with
+          | inl w =>
+            have hvw : v ≠ w := fun h => hz2 (by rw [h])
+            simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+              privMatSum, Matrix.of_apply, smul_eq_mul]
+            rw [if_neg hz1.symm, if_neg (fun h => hvw h.1), map_zero, mul_zero, sub_zero]
+          | inr y =>
+            simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+              privMatSum, Matrix.of_apply, smul_eq_mul]
+            rw [if_neg hz1.symm]
+            have hnot : ¬ (u = y.1.1 ∧ v = y.1.2.1 ∧ deg = y.1.2.2.1 ∧ s.val + 1 = y.1.2.2.2.val) := by
+              rintro ⟨_, _, h3, h4⟩
+              have hsy := y.2.2.2
+              rw [← h3] at hsy
+              omega
+            rw [if_neg hnot, map_zero, mul_zero, sub_zero]
+        rw [hPz, zero_mul]
+    · have hsnext_lt : s.val + 1 < maxEdgeDeg W := by have := deg.isLt; omega
+      let snext : Fin (maxEdgeDeg W) := ⟨s.val + 1, hsnext_lt⟩
+      have hsnext : snext.val + 1 < deg.val := by dsimp [snext]; omega
+      let xnext : PrivInternal W := ⟨(u, v, deg, snext), hdeg2, hc_ne, hsnext⟩
+      have hne_pair : (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩ : PrivVert W) ≠ Sum.inr xnext := by
+        intro h
+        have h1 := congrArg (fun a : PrivInternal W => a.1.2.2.2.val) (Sum.inr.inj h)
+        dsimp [xnext, snext] at h1; omega
+      have hsub : ({Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩, Sum.inr xnext} : Finset (PrivVert W)) ⊆
+          Finset.univ := Finset.subset_univ _
+      rw [← Finset.sum_subset hsub]
+      · rw [Finset.sum_pair hne_pair]
+        have hP_diag : P_sum (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩)
+            (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩) = 1 := by
+          simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+            privMatSum, Matrix.of_apply, ↓reduceIte, smul_eq_mul]
+          simp
+        have hP_next : P_sum (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩) (Sum.inr xnext) = -Polynomial.X := by
+          simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+            privMatSum, Matrix.of_apply, smul_eq_mul, hne_pair, ↓reduceIte, xnext, snext,
+            and_self, map_one, mul_one, zero_sub]
+        rw [hP_diag, hP_next, one_mul]
+        cases b with
+        | inl w =>
+          rw [if_neg (by simp)]
+          dsimp only [V_sum, Matrix.of_apply, xnext, snext]
+          by_cases hvw : v = w
+          · subst hvw
+            rw [if_pos rfl, if_pos rfl]
+            have hexp : deg.val - 1 - s.val = (deg.val - 1 - (s.val + 1)) + 1 := by omega
+            rw [hexp, pow_succ']; ring
+          · simp [hvw]
+        | inr y =>
+          dsimp only [V_sum, Matrix.of_apply, xnext, snext]
+          by_cases hxy : (⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩ : PrivInternal W) = y
+          · subst hxy
+            rw [if_pos rfl, if_pos ⟨rfl, rfl, rfl, le_rfl⟩, Nat.sub_self, pow_zero]
+            have hnot : ¬ (u = u ∧ v = v ∧ deg = deg ∧ s.val + 1 ≤ s.val) := by omega
+            rw [if_neg hnot, mul_zero, add_zero]
+          · rw [if_neg (fun h => hxy (Sum.inr.inj h))]
+            by_cases hsame : u = y.1.1 ∧ v = y.1.2.1 ∧ deg = y.1.2.2.1 ∧ s.val ≤ y.1.2.2.2.val
+            · rcases hsame with ⟨h1, h2, h3, h4⟩
+              have hlt : s.val + 1 ≤ y.1.2.2.2.val := by
+                by_contra hge
+                apply hxy
+                rcases y with ⟨⟨uy, vy, degy, sy⟩, _, _, _⟩
+                dsimp only at h1 h2 h3 h4 hge
+                subst h1 h2 h3
+                have hseq : s = sy := Fin.ext (by omega)
+                subst hseq; rfl
+              rw [if_pos ⟨h1, h2, h3, h4⟩, if_pos ⟨h1, h2, h3, hlt⟩]
+              have hexp : y.1.2.2.2.val - s.val = (y.1.2.2.2.val - (s.val + 1)) + 1 := by omega
+              rw [hexp, pow_succ']; ring
+            · have hnot2 : ¬ (u = y.1.1 ∧ v = y.1.2.1 ∧ deg = y.1.2.2.1 ∧ s.val + 1 ≤ y.1.2.2.2.val) := by
+                rintro ⟨h1, h2, h3, h4⟩; exact hsame ⟨h1, h2, h3, by omega⟩
+              rw [if_neg hsame, if_neg hnot2, mul_zero, add_zero]
+      · intro z _ hz
+        have hz1 : z ≠ Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩ := fun h => hz (by simp [h])
+        have hz2 : z ≠ Sum.inr xnext := fun h => hz (by simp [h])
+        have hPz : P_sum (Sum.inr ⟨(u, v, deg, s), hdeg2, hc_ne, hs⟩) z = 0 := by
+          cases z with
+          | inl w =>
+            simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+              privMatSum, Matrix.of_apply, smul_eq_mul]
+            rw [if_neg hz1.symm, if_neg (fun h => hlast h.2), map_zero, mul_zero, sub_zero]
+          | inr y =>
+            simp only [P_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.map_apply,
+              privMatSum, Matrix.of_apply, smul_eq_mul]
+            rw [if_neg hz1.symm]
+            have hnot : ¬ (u = y.1.1 ∧ v = y.1.2.1 ∧ deg = y.1.2.2.1 ∧ s.val + 1 = y.1.2.2.2.val) := by
+              rintro ⟨h1, h2, h3, h4⟩
+              apply hz2
+              congr 1
+              rcases y with ⟨⟨uy, vy, degy, sy⟩, _, _, _⟩
+              dsimp only at h1 h2 h3 h4
+              subst h1 h2 h3
+              have hseq : sy = snext := Fin.ext (by dsimp [snext]; omega)
+              subst hseq; rfl
+            rw [if_neg hnot, map_zero, mul_zero, sub_zero]
+        rw [hPz, zero_mul]
+  have hPV_main : ∀ u v : Fin M,
+      (P_sum * V_sum) (Sum.inl u) (Sum.inl v) = (if u = v then 1 else 0) - W u v := by
+    intro u v
+    rw [Matrix.mul_apply, Fintype.sum_sum_type]
+    have hsum_inl : ∑ w : Fin M, P_sum (Sum.inl u) (Sum.inl w) * V_sum (Sum.inl w) (Sum.inl v) =
+        (if u = v then 1 else 0) - Polynomial.C ((W u v).coeff 1) * Polynomial.X := by
+      rw [Finset.sum_eq_single v]
+      · simp only [P_sum, V_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply,
+          Matrix.map_apply, privMatSum, Matrix.of_apply, ↓reduceIte, mul_one, smul_eq_mul,
+          Sum.inl.injEq]
+        ring
+      · intro w _ hwv; simp [V_sum, hwv]
+      · intro h; exact absurd (Finset.mem_univ v) h
+    have hsum_inr : ∑ x : PrivInternal W, P_sum (Sum.inl u) (Sum.inr x) * V_sum (Sum.inr x) (Sum.inl v) =
+        -(∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+          if 2 ≤ d then Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d else 0) := by
+      have hterm : ∀ x : PrivInternal W,
+          P_sum (Sum.inl u) (Sum.inr x) * V_sum (Sum.inr x) (Sum.inl v) =
+          -(if x.1.1 = u ∧ x.1.2.1 = v ∧ x.1.2.2.2.val = 0 then
+            Polynomial.C ((W u v).coeff x.1.2.2.1.val) * Polynomial.X ^ x.1.2.2.1.val else 0) := by
+        intro x
+        simp only [P_sum, V_sum, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply,
+          Matrix.map_apply, privMatSum, Matrix.of_apply, smul_eq_mul, reduceCtorEq, ↓reduceIte, zero_sub]
+        by_cases h1 : x.1.1 = u ∧ x.1.2.2.2.val = 0
+        · by_cases h2 : x.1.2.1 = v
+          · rw [if_pos h1, if_pos h2, if_pos ⟨h1.1, h2, h1.2⟩, h2, h1.2, Nat.sub_zero]
+            have hdeg2 : 2 ≤ x.1.2.2.1.val := x.2.1
+            have hxpow : (Polynomial.X : R[X]) * Polynomial.X ^ (x.1.2.2.1.val - 1) =
+                Polynomial.X ^ x.1.2.2.1.val := by
+              rw [← pow_succ', Nat.sub_add_cancel (by omega)]
+            calc -(Polynomial.X * Polynomial.C ((W u v).coeff x.1.2.2.1.val)) *
+                  Polynomial.X ^ (x.1.2.2.1.val - 1)
+                = -(Polynomial.C ((W u v).coeff x.1.2.2.1.val) *
+                    (Polynomial.X * Polynomial.X ^ (x.1.2.2.1.val - 1))) := by ring
+              _ = -(Polynomial.C ((W u v).coeff x.1.2.2.1.val) * Polynomial.X ^ x.1.2.2.1.val) := by
+                    rw [hxpow]
+          · simp [h1, h2]
+        · simp [h1]; intro ha _ hb; exact absurd ⟨ha, hb⟩ h1
+      simp_rw [hterm, Finset.sum_neg_distrib]
+      congr 1
+      let S_lhs : Finset (PrivInternal W) :=
+        Finset.univ.filter fun x : PrivInternal W => x.1.1 = u ∧ x.1.2.1 = v ∧ x.1.2.2.2.val = 0
+      let S_rhs : Finset ℕ :=
+        (Finset.range (maxEdgeDeg W + 1)).filter fun d => 2 ≤ d ∧ (W u v).coeff d ≠ 0
+      have hlhs_eq : (∑ x : PrivInternal W,
+          if x.1.1 = u ∧ x.1.2.1 = v ∧ x.1.2.2.2.val = 0 then
+            Polynomial.C ((W u v).coeff x.1.2.2.1.val) * Polynomial.X ^ x.1.2.2.1.val else 0) =
+          ∑ x ∈ S_lhs, Polynomial.C ((W u v).coeff x.1.2.2.1.val) * Polynomial.X ^ x.1.2.2.1.val := by
+        rw [Finset.sum_filter]
+      have hrhs_eq : (∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+          if 2 ≤ d then Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d else 0) =
+          ∑ d ∈ S_rhs, Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun d _ => ?_
+        by_cases h2 : 2 ≤ d
+        · by_cases hc : (W u v).coeff d ≠ 0
+          · rw [if_pos h2, if_pos ⟨h2, hc⟩]
+          · push Not at hc; rw [if_pos h2, if_neg (fun h => h.2 hc), hc, map_zero, zero_mul]
+        · rw [if_neg h2, if_neg (fun h => h2 h.1)]
+      rw [hlhs_eq, hrhs_eq]
+      refine Finset.sum_nbij (fun x : PrivInternal W => x.1.2.2.1.val) ?_ ?_ ?_ ?_
+      · intro x hx
+        have hx' : x.1.1 = u ∧ x.1.2.1 = v ∧ x.1.2.2.2.val = 0 := (Finset.mem_filter.mp hx).2
+        refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr x.1.2.2.1.isLt, x.2.1, ?_⟩
+        rw [← hx'.1, ← hx'.2.1]; exact x.2.2.1
+      · intro x hx y hy hxy
+        have hx' : x.1.1 = u ∧ x.1.2.1 = v ∧ x.1.2.2.2.val = 0 :=
+          (Finset.mem_filter.mp (Finset.mem_coe.mp hx)).2
+        have hy' : y.1.1 = u ∧ y.1.2.1 = v ∧ y.1.2.2.2.val = 0 :=
+          (Finset.mem_filter.mp (Finset.mem_coe.mp hy)).2
+        apply Subtype.ext
+        rcases x with ⟨⟨ux, vx, degx, sx⟩, _, _, _⟩
+        rcases y with ⟨⟨uy, vy, degy, sy⟩, _, _, _⟩
+        dsimp only at hx' hy' hxy
+        have hux : ux = uy := hx'.1.trans hy'.1.symm
+        have hvx : vx = vy := hx'.2.1.trans hy'.2.1.symm
+        have hdeg : degx = degy := Fin.ext hxy
+        have hsx : sx = sy := Fin.ext (hx'.2.2.trans hy'.2.2.symm)
+        subst hux hvx hdeg hsx; rfl
+      · intro d hd
+        have hd_mem := Finset.mem_filter.mp (Finset.mem_coe.mp hd)
+        have hd_lt : d < maxEdgeDeg W + 1 := Finset.mem_range.mp hd_mem.1
+        have hd2 : 2 ≤ d := hd_mem.2.1
+        have hdc : (W u v).coeff d ≠ 0 := hd_mem.2.2
+        have hmax_pos : 0 < maxEdgeDeg W := by omega
+        let x : PrivInternal W := ⟨(u, v, ⟨d, hd_lt⟩, ⟨0, hmax_pos⟩), hd2, hdc, by dsimp; omega⟩
+        exact ⟨x, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ x, rfl, rfl, rfl⟩), rfl⟩
+      · intro _ _; rfl
+    rw [hsum_inl, hsum_inr]
+    have hdeg_le : (W u v).natDegree ≤ maxEdgeDeg W :=
+      Finset.le_sup (f := fun p : Fin M × Fin M => (W p.1 p.2).natDegree) (Finset.mem_univ (u, v))
+    have hW_eq : W u v = ∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+        Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d :=
+      Polynomial.as_sum_range_C_mul_X_pow' (W u v) (Nat.lt_succ_of_le hdeg_le)
+    have hsplit_W : W u v = Polynomial.C ((W u v).coeff 1) * Polynomial.X +
+        ∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+          if 2 ≤ d then Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d else 0 := by
+      have hc0 : (W u v).coeff 0 = 0 := by rw [Polynomial.coeff_zero_eq_eval_zero, h0 u v]
+      by_cases hM0 : maxEdgeDeg W = 0
+      · have hW0 : W u v = 0 := by
+          have hd0 : (W u v).natDegree = 0 := by omega
+          have := Polynomial.eq_C_of_natDegree_eq_zero hd0
+          rw [hc0, map_zero] at this; exact this
+        rw [hW0, hM0]; simp
+      · conv_lhs => rw [hW_eq]
+        have hsub0 : ∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+            Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d =
+            (∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+              if d = 1 then Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d else 0) +
+            (∑ d ∈ Finset.range (maxEdgeDeg W + 1),
+              if 2 ≤ d then Polynomial.C ((W u v).coeff d) * Polynomial.X ^ d else 0) := by
+          rw [← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun d _ => ?_
+          rcases d with _ | _ | d
+          · simp [hc0]
+          · simp
+          · simp
+        rw [hsub0]
+        congr 1
+        rw [Finset.sum_ite_eq']
+        rw [if_pos (Finset.mem_range.mpr (by omega)), pow_one]
+    conv_rhs => rw [hsplit_W]
+    ring
+  let U_sum : Matrix (PrivVert W) (PrivVert W) R[X] :=
+    Matrix.of fun a b =>
+      match a, b with
+      | Sum.inl u, Sum.inl v => if u = v then 1 else 0
+      | Sum.inl u, Sum.inr y => -((P_sum * V_sum) (Sum.inl u) (Sum.inr y))
+      | Sum.inr _, Sum.inl _ => 0
+      | Sum.inr x, Sum.inr y => if x = y then 1 else 0
+  have hUPV : ∀ a b : PrivVert W,
+      (U_sum * (P_sum * V_sum)) a b =
+        match a, b with
+        | Sum.inl u, Sum.inl v => (if u = v then 1 else 0) - W u v
+        | Sum.inl _, Sum.inr _ => 0
+        | Sum.inr _, Sum.inl _ => 0
+        | Sum.inr x, Sum.inr y => if x = y then 1 else 0 := by
+    intro a b
+    rw [Matrix.mul_apply, Fintype.sum_sum_type]
+    cases a with
+    | inl u =>
+      cases b with
+      | inl v =>
+        have h1 : ∑ w : Fin M, U_sum (Sum.inl u) (Sum.inl w) * (P_sum * V_sum) (Sum.inl w) (Sum.inl v) =
+            (if u = v then 1 else 0) - W u v := by
+          rw [Finset.sum_eq_single u]
+          · dsimp only [U_sum, Matrix.of_apply]; rw [if_pos rfl, one_mul]; exact hPV_main u v
+          · intro w _ hwu; dsimp only [U_sum, Matrix.of_apply]; rw [if_neg hwu.symm, zero_mul]
+          · intro h; exact absurd (Finset.mem_univ u) h
+        have h2 : ∑ x : PrivInternal W, U_sum (Sum.inl u) (Sum.inr x) * (P_sum * V_sum) (Sum.inr x) (Sum.inl v) = 0 := by
+          refine Finset.sum_eq_zero fun x _ => ?_
+          rw [hPV_inr x (Sum.inl v), if_neg (by simp), mul_zero]
+        rw [h1, h2, add_zero]
+      | inr y =>
+        have h1 : ∑ w : Fin M, U_sum (Sum.inl u) (Sum.inl w) * (P_sum * V_sum) (Sum.inl w) (Sum.inr y) =
+            (P_sum * V_sum) (Sum.inl u) (Sum.inr y) := by
+          rw [Finset.sum_eq_single u]
+          · dsimp only [U_sum, Matrix.of_apply]; rw [if_pos rfl, one_mul]
+          · intro w _ hwu; dsimp only [U_sum, Matrix.of_apply]; rw [if_neg hwu.symm, zero_mul]
+          · intro h; exact absurd (Finset.mem_univ u) h
+        have h2 : ∑ x : PrivInternal W, U_sum (Sum.inl u) (Sum.inr x) * (P_sum * V_sum) (Sum.inr x) (Sum.inr y) =
+            -((P_sum * V_sum) (Sum.inl u) (Sum.inr y)) := by
+          rw [Finset.sum_eq_single y]
+          · dsimp only [U_sum, Matrix.of_apply]; rw [hPV_inr y (Sum.inr y), if_pos rfl, mul_one]
+          · intro x _ hxy; rw [hPV_inr x (Sum.inr y), if_neg (fun h => hxy (Sum.inr.inj h)), mul_zero]
+          · intro h; exact absurd (Finset.mem_univ y) h
+        rw [h1, h2, add_neg_cancel]
+    | inr x =>
+      have h1 : ∑ w : Fin M, U_sum (Sum.inr x) (Sum.inl w) * (P_sum * V_sum) (Sum.inl w) b = 0 :=
+        Finset.sum_eq_zero fun w _ => by simp [U_sum]
+      have h2 : ∑ z : PrivInternal W, U_sum (Sum.inr x) (Sum.inr z) * (P_sum * V_sum) (Sum.inr z) b =
+          (P_sum * V_sum) (Sum.inr x) b := by
+        rw [Finset.sum_eq_single x]
+        · dsimp only [U_sum, Matrix.of_apply]; rw [if_pos rfl, one_mul]
+        · intro z _ hzx; dsimp only [U_sum, Matrix.of_apply]; rw [if_neg hzx.symm, zero_mul]
+        · intro h; exact absurd (Finset.mem_univ x) h
+      rw [h1, zero_add, h2, hPV_inr x b]
+      cases b with
+      | inl _ => simp
+      | inr y => simp [Sum.inr.injEq]
+  let U_t : Matrix (Fin N) (Fin N) R[X] := U_sum.reindex e_target e_target
+  let V_t : Matrix (Fin N) (Fin N) R[X] := V_sum.reindex e_target e_target
+  have hU_t : IsElemPoly U_t := by
+    refine isElemPoly_of_rank_unitriangular
+      (fun i => match e_target.symm i with | Sum.inl _ => 1 | Sum.inr _ => 0) U_t ?_ ?_
+    · intro i
+      simp only [U_t, Matrix.reindex_apply, Matrix.submatrix_apply]
+      cases e_target.symm i <;> simp [U_sum]
+    · intro i j hij hne
+      simp only [U_t, Matrix.reindex_apply, Matrix.submatrix_apply] at hne
+      have hne_sym : e_target.symm i ≠ e_target.symm j := fun h => hij (e_target.symm.injective h)
+      cases hi : e_target.symm i with
+      | inl u =>
+        cases hj : e_target.symm j with
+        | inl v =>
+          rw [hi, hj] at hne hne_sym
+          have huv : u ≠ v := fun h => hne_sym (by rw [h])
+          simp [U_sum, huv] at hne
+        | inr y => simp
+      | inr x =>
+        cases hj : e_target.symm j with
+        | inl v => rw [hi, hj] at hne; simp [U_sum] at hne
+        | inr y =>
+          rw [hi, hj] at hne hne_sym
+          have hxy : x ≠ y := fun h => hne_sym (by rw [h])
+          simp [U_sum, hxy] at hne
+  have hV_t : IsElemPoly V_t := by
+    refine isElemPoly_of_rank_unitriangular
+      (fun i => match e_target.symm i with | Sum.inl _ => 0 | Sum.inr x => x.1.2.2.1.val - x.1.2.2.2.val)
+      V_t ?_ ?_
+    · intro i
+      simp only [V_t, Matrix.reindex_apply, Matrix.submatrix_apply]
+      cases e_target.symm i with
+      | inl u => simp [V_sum]
+      | inr x => simp [V_sum]
+    · intro i j hij hne
+      simp only [V_t, Matrix.reindex_apply, Matrix.submatrix_apply] at hne
+      have hne_sym : e_target.symm i ≠ e_target.symm j := fun h => hij (e_target.symm.injective h)
+      cases hi : e_target.symm i with
+      | inl u =>
+        cases hj : e_target.symm j with
+        | inl v =>
+          rw [hi, hj] at hne hne_sym
+          have huv : u ≠ v := fun h => hne_sym (by rw [h])
+          simp [V_sum, huv] at hne
+        | inr y => rw [hi, hj] at hne; simp [V_sum] at hne
+      | inr x =>
+        cases hj : e_target.symm j with
+        | inl v =>
+          have hxs := x.2.2.2
+          dsimp; omega
+        | inr y =>
+          rw [hi, hj] at hne hne_sym
+          have hxy : x ≠ y := fun h => hne_sym (by rw [h])
+          dsimp only [V_sum, Matrix.of_apply] at hne
+          split_ifs at hne with hcond
+          · rcases hcond with ⟨h1, h2, h3, h4⟩
+            have hlt : x.1.2.2.2.val < y.1.2.2.2.val := by
+              by_contra hge
+              apply hxy
+              apply Subtype.ext
+              rcases x with ⟨⟨ux, vx, degx, sx⟩, _, _, _⟩
+              rcases y with ⟨⟨uy, vy, degy, sy⟩, _, _, _⟩
+              dsimp only at h1 h2 h3 h4 hge
+              subst h1 h2 h3
+              have hseq : sx = sy := Fin.ext (by omega)
+              subst hseq; rfl
+            have hys := y.2.2.2
+            dsimp; rw [← h3]; omega
+          · exact absurd rfl hne
+  let π : Fin N ≃ Fin N := (privEquiv W).symm.trans e_target
+  let P_perm : Matrix (Fin N) (Fin N) R[X] := (permMat (R := R) π).map Polynomial.C
+  let P_perm_inv : Matrix (Fin N) (Fin N) R[X] := (permMat (R := R) π.symm).map Polynomial.C
+  refine ⟨U_t * P_perm, P_perm_inv * V_t,
+    IsElemPoly.mul hU_t (isElemPoly_permMat π),
+    IsElemPoly.mul (isElemPoly_permMat π.symm) hV_t, ?_⟩
+  have hconj : P_perm * ((1 : Matrix (Fin N) (Fin N) R[X]) - (Polynomial.X : R[X]) • (privMat W).map Polynomial.C) *
+      P_perm_inv = P_sum.reindex e_target e_target := by
+    rw [permMat_conj π]
+    funext i j
+    simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.sub_apply, Matrix.one_apply,
+      Matrix.smul_apply, Matrix.map_apply, privMat, P_sum, π, Equiv.symm_trans_apply,
+      Equiv.symm_symm, Equiv.symm_apply_apply, smul_eq_mul]
+    by_cases hij : i = j
+    · subst hij; simp
+    · have : e_target.symm i ≠ e_target.symm j := fun h => hij (e_target.symm.injective h)
+      simp [this]
+  have hmul_re : ∀ A B : Matrix (PrivVert W) (PrivVert W) R[X],
+      A.reindex e_target e_target * B.reindex e_target e_target = (A * B).reindex e_target e_target := by
+    intro A B; funext i j
+    simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
+    exact Equiv.sum_comp e_target.symm fun k => A (e_target.symm i) k * B k (e_target.symm j)
+  calc (U_t * P_perm) * ((1 : Matrix (Fin N) (Fin N) R[X]) - (Polynomial.X : R[X]) • (privMat W).map Polynomial.C) *
+          (P_perm_inv * V_t)
+      = U_t * (P_perm * ((1 : Matrix (Fin N) (Fin N) R[X]) - (Polynomial.X : R[X]) • (privMat W).map Polynomial.C) *
+          P_perm_inv) * V_t := by simp only [Matrix.mul_assoc]
+    _ = U_t * (P_sum.reindex e_target e_target * V_t) := by rw [hconj, Matrix.mul_assoc]
+    _ = (U_sum * (P_sum * V_sum)).reindex e_target e_target := by
+        dsimp only [U_t, V_t]; rw [hmul_re, hmul_re]
+    _ = _ := by
+        funext i j
+        simp only [Matrix.reindex_apply, Matrix.submatrix_apply, hUPV]
+        have hsym : ∀ k : Fin N, e_target.symm k = e_split (e_block.symm k) := fun k => by
+          dsimp [e_target]
+        rw [hsym i, hsym j]
+        cases hi : e_block.symm i with
+        | inl u =>
+          cases hj : e_block.symm j with
+          | inl v => simp [e_split, Matrix.fromBlocks_apply₁₁, Matrix.one_apply]
+          | inr k => simp [e_split, Matrix.fromBlocks_apply₁₂]
+        | inr k =>
+          cases hj : e_block.symm j with
+          | inl v => simp [e_split, Matrix.fromBlocks_apply₂₁]
+          | inr r => simp [e_split, Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
+
 /-! ### Part 3: Pure-Polynomial 2-Transvection Stage Elimination -/
 
 /-- One-step pure-polynomial pivot elimination over `R[X]`:
@@ -1570,6 +2070,227 @@ theorem stageExpandGraph_strongShiftEquivalent {S : Subring ℝ} {l : ℕ} {hl :
       ((1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (expandMat (stageDelayGraph ga)).map Polynomial.C)
       0 0 (1 : Matrix (Fin 0) (Fin 0) S[X])).reindex finSumFinEquiv finSumFinEquiv) =
       (1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (expandMat (stageDelayGraph ga)).map Polynomial.C := by
+    funext i j
+    simp [Matrix.reindex_apply, finSumFinEquiv_symm_zero_right]
+  rw [hLHS, hUV]
+
+/-- Combined pure-polynomial `IsElemPoly` equivalence between `I - X • A_priv` (where
+`A_priv = privMat (stageDelayGraph ga)` is the literal private-path subdivision of Sections 5–6)
+and `(I - X • B) ⊕ I_{N_priv - l}`. -/
+theorem stagePrivGraph_elemPoly_equiv {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    let W := stageDelayGraph ga
+    let N := privOrder W
+    ∃ (hNl : l ≤ N) (U V : Matrix (Fin N) (Fin N) S[X]),
+      IsElemPoly U ∧ IsElemPoly V ∧
+      U * ((1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (privMat W).map Polynomial.C) * V =
+      ((Matrix.fromBlocks
+        ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C)
+        0 0 (1 : Matrix (Fin (N - l)) (Fin (N - l)) S[X])).reindex
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) := by
+  let W := stageDelayGraph ga
+  let N := privOrder W
+  have hMN : l + rd.m ≤ N := privOrder_ge W
+  have hNl : l ≤ N := by omega
+  rcases privMat_elemPoly_equiv W (stageDelayGraph_eval_zero ga) with ⟨U₁, V₁, hU₁, hV₁, hUV₁⟩
+  rcases stage_pencil_elemPoly_equiv ga with ⟨U₂, V₂, hU₂, hV₂, hUV₂⟩
+  have hsz1 : (l + rd.m) + (N - (l + rd.m)) = N := Nat.add_sub_of_le hMN
+  let U₂_pad : Matrix (Fin N) (Fin N) S[X] :=
+    (padId (k := N - (l + rd.m)) U₂).reindex (finCongr hsz1) (finCongr hsz1)
+  let V₂_pad : Matrix (Fin N) (Fin N) S[X] :=
+    (padId (k := N - (l + rd.m)) V₂).reindex (finCongr hsz1) (finCongr hsz1)
+  have hU₂_pad : IsElemPoly U₂_pad := isElemPoly_finCongr hsz1 (IsElemPoly.padId hU₂)
+  have hV₂_pad : IsElemPoly V₂_pad := isElemPoly_finCongr hsz1 (IsElemPoly.padId hV₂)
+  refine ⟨hNl, U₂_pad * U₁, V₁ * V₂_pad, IsElemPoly.mul hU₂_pad hU₁, IsElemPoly.mul hV₁ hV₂_pad, ?_⟩
+  have hassoc : (U₂_pad * U₁) * ((1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (privMat W).map Polynomial.C) * (V₁ * V₂_pad) =
+      U₂_pad * (U₁ * ((1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (privMat W).map Polynomial.C) * V₁) * V₂_pad := by
+    simp only [Matrix.mul_assoc]
+  rw [hassoc, hUV₁]
+  let e1 : Fin (l + rd.m) ⊕ Fin (N - (l + rd.m)) ≃ Fin N := finSumFinEquiv.trans (finCongr hsz1)
+  have hmul_re : ∀ A B : Matrix (Fin (l + rd.m) ⊕ Fin (N - (l + rd.m))) (Fin (l + rd.m) ⊕ Fin (N - (l + rd.m))) S[X],
+      A.reindex e1 e1 * B.reindex e1 e1 = (A * B).reindex e1 e1 := by
+    intro A B; funext i j
+    simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
+    exact Equiv.sum_comp e1.symm fun k => A (e1.symm i) k * B k (e1.symm j)
+  have hU2_re : U₂_pad = (Matrix.fromBlocks U₂ 0 0 (1 : Matrix (Fin (N - (l + rd.m))) (Fin (N - (l + rd.m))) S[X])).reindex e1 e1 := by
+    funext i j; simp [U₂_pad, padId, e1, Matrix.reindex_apply]
+  have hV2_re : V₂_pad = (Matrix.fromBlocks V₂ 0 0 (1 : Matrix (Fin (N - (l + rd.m))) (Fin (N - (l + rd.m))) S[X])).reindex e1 e1 := by
+    funext i j; simp [V₂_pad, padId, e1, Matrix.reindex_apply]
+  rw [hU2_re, hV2_re, hmul_re, hmul_re]
+  have hblk_prod :
+      Matrix.fromBlocks U₂ 0 0 (1 : Matrix (Fin (N - (l + rd.m))) (Fin (N - (l + rd.m))) S[X]) *
+      Matrix.fromBlocks ((1 : Matrix (Fin (l + rd.m)) (Fin (l + rd.m)) S[X]) - W) 0 0 1 *
+      Matrix.fromBlocks V₂ 0 0 1 =
+      Matrix.fromBlocks (U₂ * (1 - W) * V₂) 0 0 1 := by
+    rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]; simp
+  rw [hblk_prod, hUV₂]
+  funext i j
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply]
+  by_cases hi : i.val < l
+  · have h2i : (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm i = Sum.inl ⟨i.val, hi⟩ := by
+      apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).injective; simp
+    have h1i : e1.symm i = Sum.inl ⟨i.val, by omega⟩ := by apply e1.injective; simp [e1]
+    have h3i : finSumFinEquiv.symm (⟨i.val, by omega⟩ : Fin (l + rd.m)) = Sum.inl ⟨i.val, hi⟩ := by
+      apply finSumFinEquiv.injective; simp
+    rw [h1i, h2i]
+    by_cases hj : j.val < l
+    · have h2j : (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm j = Sum.inl ⟨j.val, hj⟩ := by
+        apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).injective; simp
+      have h1j : e1.symm j = Sum.inl ⟨j.val, by omega⟩ := by apply e1.injective; simp [e1]
+      have h3j : finSumFinEquiv.symm (⟨j.val, by omega⟩ : Fin (l + rd.m)) = Sum.inl ⟨j.val, hj⟩ := by
+        apply finSumFinEquiv.injective; simp
+      rw [h1j, h2j, Matrix.fromBlocks_apply₁₁, Matrix.submatrix_apply, h3i, h3j,
+        Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₁]
+    · have h2j : (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm j = Sum.inr ⟨j.val - l, by omega⟩ := by
+        apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).injective; simp [Fin.ext_iff]; omega
+      rw [h2j, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
+      by_cases hjm : j.val < l + rd.m
+      · have h1j : e1.symm j = Sum.inl ⟨j.val, hjm⟩ := by apply e1.injective; simp [e1]
+        have h3j : finSumFinEquiv.symm (⟨j.val, hjm⟩ : Fin (l + rd.m)) = Sum.inr ⟨j.val - l, by omega⟩ := by
+          apply finSumFinEquiv.injective; simp [Fin.ext_iff]; omega
+        rw [h1j, Matrix.fromBlocks_apply₁₁, Matrix.submatrix_apply, h3i, h3j,
+          Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
+      · have h1j : e1.symm j = Sum.inr ⟨j.val - (l + rd.m), by omega⟩ := by
+          apply e1.injective; simp [e1, Fin.ext_iff]; omega
+        rw [h1j, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
+  · have h2i : (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm i = Sum.inr ⟨i.val - l, by omega⟩ := by
+      apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).injective; simp [Fin.ext_iff]; omega
+    by_cases hj : j.val < l
+    · have h2j : (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm j = Sum.inl ⟨j.val, hj⟩ := by
+        apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).injective; simp
+      have h1j : e1.symm j = Sum.inl ⟨j.val, by omega⟩ := by apply e1.injective; simp [e1]
+      have h3j : finSumFinEquiv.symm (⟨j.val, by omega⟩ : Fin (l + rd.m)) = Sum.inl ⟨j.val, hj⟩ := by
+        apply finSumFinEquiv.injective; simp
+      rw [h1j, h2i, h2j, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
+      by_cases him : i.val < l + rd.m
+      · have h1i : e1.symm i = Sum.inl ⟨i.val, him⟩ := by apply e1.injective; simp [e1]
+        have h3i : finSumFinEquiv.symm (⟨i.val, him⟩ : Fin (l + rd.m)) = Sum.inr ⟨i.val - l, by omega⟩ := by
+          apply finSumFinEquiv.injective; simp [Fin.ext_iff]; omega
+        rw [h1i, Matrix.fromBlocks_apply₁₁, Matrix.submatrix_apply, h3i, h3j,
+          Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
+      · have h1i : e1.symm i = Sum.inr ⟨i.val - (l + rd.m), by omega⟩ := by
+          apply e1.injective; simp [e1, Fin.ext_iff]; omega
+        rw [h1i, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
+    · have h2j : (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm j = Sum.inr ⟨j.val - l, by omega⟩ := by
+        apply (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).injective; simp [Fin.ext_iff]; omega
+      rw [h2i, h2j, Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
+      have hiff_ij : (⟨i.val - l, by omega⟩ : Fin (N - l)) = ⟨j.val - l, by omega⟩ ↔ i = j := by
+        simp only [Fin.ext_iff]; omega
+      simp only [hiff_ij]
+      by_cases him : i.val < l + rd.m
+      · have h1i : e1.symm i = Sum.inl ⟨i.val, him⟩ := by apply e1.injective; simp [e1]
+        have h3i : finSumFinEquiv.symm (⟨i.val, him⟩ : Fin (l + rd.m)) = Sum.inr ⟨i.val - l, by omega⟩ := by
+          apply finSumFinEquiv.injective; simp [Fin.ext_iff]; omega
+        by_cases hjm : j.val < l + rd.m
+        · have h1j : e1.symm j = Sum.inl ⟨j.val, hjm⟩ := by apply e1.injective; simp [e1]
+          have h3j : finSumFinEquiv.symm (⟨j.val, hjm⟩ : Fin (l + rd.m)) = Sum.inr ⟨j.val - l, by omega⟩ := by
+            apply finSumFinEquiv.injective; simp [Fin.ext_iff]; omega
+          rw [h1i, h1j, Matrix.fromBlocks_apply₁₁, Matrix.submatrix_apply, h3i, h3j,
+            Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
+          have hiff2 : (⟨i.val - l, by omega⟩ : Fin rd.m) = ⟨j.val - l, by omega⟩ ↔ i = j := by
+            simp only [Fin.ext_iff]; omega
+          simp [hiff2]
+        · have h1j : e1.symm j = Sum.inr ⟨j.val - (l + rd.m), by omega⟩ := by
+            apply e1.injective; simp [e1, Fin.ext_iff]; omega
+          rw [h1i, h1j, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, if_neg (fun h : i = j => hjm (h ▸ him))]
+      · have h1i : e1.symm i = Sum.inr ⟨i.val - (l + rd.m), by omega⟩ := by
+          apply e1.injective; simp [e1, Fin.ext_iff]; omega
+        by_cases hjm : j.val < l + rd.m
+        · have h1j : e1.symm j = Sum.inl ⟨j.val, hjm⟩ := by apply e1.injective; simp [e1]
+          rw [h1i, h1j, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, if_neg (fun h : i = j => him (h.symm ▸ hjm))]
+        · have h1j : e1.symm j = Sum.inr ⟨j.val - (l + rd.m), by omega⟩ := by
+            apply e1.injective; simp [e1, Fin.ext_iff]; omega
+          rw [h1i, h1j, Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
+          have hiff2 : (⟨i.val - (l + rd.m), by omega⟩ : Fin (N - (l + rd.m))) =
+              ⟨j.val - (l + rd.m), by omega⟩ ↔ i = j := by
+            simp only [Fin.ext_iff]; omega
+          simp [hiff2]
+
+/-- **Proposition 6.1 (Private-path subdivision form, `proposition_6_1_graph_module_privatePath`)**:
+Over `S[T;T⁻¹]`, the Laurent presentations `I - T A_priv` (for the literal private-path
+subdivision `A_priv = privMat (stageDelayGraph ga)` of Sections 5–6) and `I - T B` are
+unimodularly equivalent after adjoining identity blocks. -/
+theorem proposition_6_1_graph_module_privatePath {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    let W := stageDelayGraph ga
+    let N := privOrder W
+    let A := privMat W
+    ∃ (hNl : l ≤ N) (U V : (Matrix (Fin (N + 0)) (Fin (N + 0)) S[T;T⁻¹])ˣ),
+      U.val *
+        ((Matrix.fromBlocks (DimensionModule.laurentPencil A) 0 0 (1 : Matrix (Fin 0) (Fin 0) S[T;T⁻¹])).reindex
+          finSumFinEquiv finSumFinEquiv) * V.val =
+      ((Matrix.fromBlocks (DimensionModule.laurentPencil B) 0 0 (1 : Matrix (Fin (N - l)) (Fin (N - l)) S[T;T⁻¹])).reindex
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) := by
+  rcases stagePrivGraph_elemPoly_equiv ga with ⟨hNl, U, V, hU, hV, hUV⟩
+  rcases hU.toLaurentUnit with ⟨uU, huU⟩
+  rcases hV.toLaurentUnit with ⟨uV, huV⟩
+  let toL : S[X] →+* S[T;T⁻¹] := Polynomial.toLaurentAlg.toRingHom
+  refine ⟨hNl, uU, uV, ?_⟩
+  have hmap := congrArg toL.mapMatrix hUV
+  simp only [map_mul] at hmap
+  have h1 : toL.mapMatrix U = uU.val := by rw [huU]; funext i j; simp [toL]
+  have h2 : toL.mapMatrix V = uV.val := by rw [huV]; funext i j; simp [toL]
+  rw [h1, h2] at hmap
+  have hpen : ∀ {k : ℕ} (C : Matrix (Fin k) (Fin k) S),
+      toL.mapMatrix ((1 : Matrix (Fin k) (Fin k) S[X]) - (Polynomial.X : S[X]) • C.map Polynomial.C) =
+      DimensionModule.laurentPencil C := by
+    intro k C; funext i j
+    simp only [toL, DimensionModule.laurentPencil, RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply,
+      Matrix.one_apply, Matrix.smul_apply, smul_eq_mul, map_sub, map_mul, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, Polynomial.toLaurentAlg_apply, Polynomial.toLaurent_X, Polynomial.toLaurent_C,
+      map_one]
+  have hLHS : toL.mapMatrix ((1 : Matrix (Fin (privOrder (stageDelayGraph ga))) (Fin (privOrder (stageDelayGraph ga))) S[X]) -
+        (Polynomial.X : S[X]) • (privMat (stageDelayGraph ga)).map Polynomial.C) =
+      (Matrix.fromBlocks (DimensionModule.laurentPencil (privMat (stageDelayGraph ga))) 0 0
+        (1 : Matrix (Fin 0) (Fin 0) S[T;T⁻¹])).reindex finSumFinEquiv finSumFinEquiv := by
+    rw [hpen]; funext i j; simp [Matrix.reindex_apply, finSumFinEquiv_symm_zero_right]
+  have hRHS : toL.mapMatrix
+      ((Matrix.fromBlocks
+        ((1 : Matrix (Fin l) (Fin l) S[X]) - (Polynomial.X : S[X]) • B.map Polynomial.C)
+        0 0 (1 : Matrix (Fin (privOrder (stageDelayGraph ga) - l)) (Fin (privOrder (stageDelayGraph ga) - l)) S[X])).reindex
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) =
+      (Matrix.fromBlocks (DimensionModule.laurentPencil B) 0 0
+        (1 : Matrix (Fin (privOrder (stageDelayGraph ga) - l)) (Fin (privOrder (stageDelayGraph ga) - l)) S[T;T⁻¹])).reindex
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))) := by
+    funext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
+    cases (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm i with
+    | inl a =>
+      cases (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm j with
+      | inl b =>
+        simp only [Matrix.fromBlocks_apply₁₁]
+        simpa [RingHom.mapMatrix_apply, Matrix.map_apply] using congrFun (congrFun (hpen B) a) b
+      | inr b => simp
+    | inr a =>
+      cases (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl))).symm j with
+      | inl b => simp
+      | inr b => simp [Matrix.one_apply]
+  rw [hLHS, hRHS] at hmap
+  exact hmap
+
+/-- Strong shift equivalence of the private-path subdivided matrix `privMat (stageDelayGraph ga)`
+and `B` over `S`. -/
+theorem stagePrivGraph_strongShiftEquivalent {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    StrongShiftEquivalent (privMat (stageDelayGraph ga)) B := by
+  rcases stagePrivGraph_elemPoly_equiv ga with ⟨hNl, U, V, hU, hV, hUV⟩
+  let N := privOrder (stageDelayGraph ga)
+  have hsz : N + 0 = l + (N - l) := (Nat.add_sub_of_le hNl).symm
+  refine strongShiftEquivalent_of_elemPolyEquiv hsz hU hV ?_
+  have hLHS : ((Matrix.fromBlocks
+      ((1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (privMat (stageDelayGraph ga)).map Polynomial.C)
+      0 0 (1 : Matrix (Fin 0) (Fin 0) S[X])).reindex finSumFinEquiv finSumFinEquiv) =
+      (1 : Matrix (Fin N) (Fin N) S[X]) - (Polynomial.X : S[X]) • (privMat (stageDelayGraph ga)).map Polynomial.C := by
     funext i j
     simp [Matrix.reindex_apply, finSumFinEquiv_symm_zero_right]
   rw [hLHS, hUV]

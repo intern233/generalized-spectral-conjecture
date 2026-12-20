@@ -10,9 +10,13 @@ import Lean
 
 Audits every module in the `GeneralizedSpectralConjecture` package:
 1. Verifies exact module inventory (all 18 project modules imported, none missing or extra).
-2. Inspects every declaration owned by any project module: forbids `axiom`, `opaque`, `unsafe`,
-   and verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
-3. Explicitly checks all 31 canonical paper declarations in `PaperStatements`.
+2. Inspects every declaration owned by any project module:
+   - forbids `axiom`, `opaque`, `unsafe`, `@[extern]`, and `@[implemented_by]`;
+   - forbids hand-written `partial` definitions (only compiler-generated `._unsafe_rec` helpers
+     whose parent is a `.safe` definition AND which have zero incoming references from any owned
+     declaration's type or value are permitted);
+   - verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
+3. Explicitly checks all 33 canonical paper declarations in `PaperStatements`.
 -/
 
 open Lean
@@ -58,8 +62,10 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry
+  , `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing_eventually
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly
+  , `GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module_privatePath
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule
   , `GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv
@@ -81,6 +87,14 @@ def isProjectModule (modName : Name) : Bool :=
   modName == `GeneralizedSpectralConjecture ||
     modName.toString.startsWith "GeneralizedSpectralConjecture."
 
+def isCompilerUnsafeRec (env : Environment) (name : Name) : Bool :=
+  match name with
+  | .str parent "_unsafe_rec" =>
+    match env.find? parent with
+    | some (.defnInfo pval) => pval.safety == .safe
+    | _ => false
+  | _ => false
+
 def runAudit : MetaM Unit := do
   let env ← getEnv
   -- 1. Verify exact module inventory
@@ -100,18 +114,29 @@ def runAudit : MetaM Unit := do
       throwError "Unexpected uninventoried project module: {m}"
 
   -- 2. Audit every constant owned by any project module
-  let mut ownedCount : Nat := 0
+  let mut ownedDecls : List (Name × ConstantInfo) := []
+  let mut compilerPartialAux : List Name := []
   let mut badDecls : List String := []
   for (name, info) in env.constants.map₁.toList do
     match env.getModuleIdxFor? name with
     | some modIdx =>
       if ownedModIdxs.contains modIdx.toNat then
-        ownedCount := ownedCount + 1
+        ownedDecls := (name, info) :: ownedDecls
         if info.isUnsafe then
           badDecls := s!"UNSAFE: {name}" :: badDecls
+        if Lean.isExtern env name then
+          badDecls := s!"EXTERN: {name}" :: badDecls
+        if (Lean.Compiler.getImplementedBy? env name).isSome then
+          badDecls := s!"IMPLEMENTED_BY: {name}" :: badDecls
         match info with
         | .axiomInfo _ => badDecls := s!"AXIOM: {name}" :: badDecls
         | .opaqueInfo _ => badDecls := s!"OPAQUE: {name}" :: badDecls
+        | .defnInfo val =>
+          if val.safety == .partial then
+            if isCompilerUnsafeRec env name then
+              compilerPartialAux := name :: compilerPartialAux
+            else
+              badDecls := s!"PARTIAL_DEFN: {name}" :: badDecls
         | _ => pure ()
         let axioms ← Lean.collectAxioms name
         for ax in axioms do
@@ -119,11 +144,24 @@ def runAudit : MetaM Unit := do
             badDecls := s!"FORBIDDEN_AXIOM {ax} in {name}" :: badDecls
     | none => pure ()
 
+  -- Verify zero incoming references to any compiler-generated `._unsafe_rec` helper
+  let mut partialIncomingRefs : Nat := 0
+  if !compilerPartialAux.isEmpty then
+    for (name, info) in ownedDecls do
+      if !(compilerPartialAux.contains name) then
+        let usedType := info.type.getUsedConstants
+        let usedVal := match info.value? with | some e => e.getUsedConstants | none => #[]
+        for u in usedType ++ usedVal do
+          if compilerPartialAux.contains u then
+            partialIncomingRefs := partialIncomingRefs + 1
+            badDecls := s!"REF_TO_COMPILER_PARTIAL {u} from {name}" :: badDecls
+
   if !badDecls.isEmpty then
     throwError "Audit failures:
-{String.intercalate "\n" badDecls.reverse}"
+{String.intercalate "
+" badDecls.reverse}"
 
-  -- 3. Verify all 31 canonical paper declarations and print their exact axiom sets
+  -- 3. Verify all 33 canonical paper declarations and print their exact axiom sets
   for decl in paperDeclarations do
     let some _ := env.find? decl
       | throwError "Missing PaperStatements declaration: {decl}"
@@ -135,7 +173,8 @@ def runAudit : MetaM Unit := do
     IO.println s!"PAPER_DECL_OK {decl} : [{axStr}]"
 
   IO.println s!"AUDITED_MODULES {expectedModules.length}"
-  IO.println s!"AUDITED_OWNED_DECLARATIONS {ownedCount}"
+  IO.println s!"AUDITED_OWNED_DECLARATIONS {ownedDecls.length}"
+  IO.println s!"AUDITED_COMPILER_PARTIAL_AUX {compilerPartialAux.length} (incoming_refs={partialIncomingRefs})"
   IO.println s!"AUDITED_PAPER_DECLARATIONS {paperDeclarations.length}"
   IO.println "OWNED_AXIOM_AUDIT_PASSED"
 

@@ -210,6 +210,38 @@ example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
 
 /-! ### Sections 4–6: Graph Mixing, Shared Assembly, Laurent Presentation, and Higman Bridge -/
 
+example {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
+    (hρ : 0 < ρ)
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (hδ_int : S = ⊥ → rd.δ < 1) :
+    ∃ (T T_inv : Matrix (Fin l) (Fin l) S[X]) (a_exp : Fin l → ℕ) (c : ℝ) (n₀ : ℕ),
+      IsElemPoly T ∧ IsElemPoly T_inv ∧ T * T_inv = 1 ∧ T_inv * T = 1 ∧
+      a_exp ⟨0, hl⟩ = 0 ∧ (∀ j : Fin l, T_inv ⟨0, hl⟩ j = Polynomial.X ^ (a_exp j)) ∧
+      0 < c ∧
+      ∀ P : ℕ → Matrix (Fin l) (Fin l) S[X],
+        (∀ᶠ L in Filter.atTop, ∀ i j : Fin l, ∀ n ≤ L,
+          (P L i j).coeff n = (diagTargetPoly (revCharPoly B) i j).coeff n) →
+        Filter.Tendsto (fun L => matWeightedNorm rd.δ
+          (polyMatToRealPS (P L) - polyMatToRealPS (diagTargetPoly (revCharPoly B))))
+          Filter.atTop (nhds 0) →
+        ∀ᶠ L in Filter.atTop,
+          let coePS : S[X] →+* PowerSeries S := Polynomial.coeToPowerSeries.ringHom
+          let diagInvD : Matrix (Fin l) (Fin l) (PowerSeries S) :=
+            Matrix.diagonal fun i : Fin l => if i.val = 0 then polyInvOne (prefixProd rd.h rd.m) else 1
+          let K : Matrix (Fin l) (Fin l) (PowerSeries S) :=
+            (1 : Matrix (Fin l) (Fin l) (PowerSeries S)) -
+              T.map coePS * (P L).map coePS * diagInvD * T_inv.map coePS
+          (∀ i j n, (0 : ℝ) ≤ ((PowerSeries.coeff n (K i j) : S) : ℝ)) ∧
+          (∀ i j, PowerSeries.coeff 0 (K i j) = 0) ∧
+          (∀ i j n, n₀ ≤ n → c * (rd.δ⁻¹) ^ n ≤ ((PowerSeries.coeff n (K i j) : S) : ℝ)) ∧
+          (∃ Δ : Matrix (Fin l) (Fin l) S[X], ∀ i j,
+            K i j - ((Polynomial.X ^ (a_exp j) : S[X]) : PowerSeries S) * K i ⟨0, hl⟩ =
+              (Δ i j : PowerSeries S)) ∧
+          (∀ i, ∃ Q : S[X], (Q : PowerSeries S) =
+            (prefixProd rd.h rd.m : PowerSeries S) * K i ⟨0, hl⟩) :=
+  PaperStatements.lemma_4_1_graph_mixing_eventually hl B hρ rd hδ_int
+
 example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ σ β : ℝ} {N₀ : ℕ}
     (hσ0 : 0 ≤ σ)
@@ -228,6 +260,22 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (gm : GraphMixingData S hl B rd) :
     Nonempty (GraphAssemblyData S hl B rd gm) :=
   PaperStatements.lemma_5_1_graph_assembly hl B hdom rd gm
+
+example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
+    {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
+    (ga : GraphAssemblyData S hl B rd gm) :
+    let W := stageDelayGraph ga
+    let N := privOrder W
+    let A := privMat W
+    ∃ (hNl : l ≤ N) (U V : (Matrix (Fin (N + 0)) (Fin (N + 0)) S[T;T⁻¹])ˣ),
+      U.val *
+        ((Matrix.fromBlocks (DimensionModule.laurentPencil A) 0 0 (1 : Matrix (Fin 0) (Fin 0) S[T;T⁻¹])).reindex
+          finSumFinEquiv finSumFinEquiv) * V.val =
+      ((Matrix.fromBlocks (DimensionModule.laurentPencil B) 0 0 (1 : Matrix (Fin (N - l)) (Fin (N - l)) S[T;T⁻¹])).reindex
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))
+        (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) :=
+  PaperStatements.proposition_6_1_graph_module_privatePath ga
 
 example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
     {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
@@ -322,6 +370,7 @@ example :
     let X : Matrix (Fin 4) (Fin 2) ℤ := !![1, 0; 2, -1; 1, 1; 0, 2]
     let Y : Matrix (Fin 2) (Fin 4) ℤ := !![4, 4, 1, 3; 1, 0, 2, 4]
     (∀ i j, 2 ≤ (A₀ ^ 3) i j) ∧
+    (∃ i j, (A₀ ^ 3) i j = 2) ∧
     IsPrimitiveInt A₀ ∧
     A₀ * X = X * B₀ ∧ Y * A₀ = B₀ * Y ∧ X * Y = A₀ ^ 2 ∧ Y * X = B₀ ^ 2 ∧
     ShiftEquivalent A₀ B₀ ∧
@@ -400,7 +449,10 @@ example :
     ¬ IsField subringZSqrt2Half ∧
     (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
       (nonfield_Q.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).eval r ≠ 0 ∧
-      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0) ∧
+      (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).derivative.eval r ≠ 0 ∧
+      Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ 1).mulVecLin) = 3 ∧
+      (∀ k : ℕ, 2 ≤ k →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix nonfield_B - r • 1) ^ k).mulVecLin) = 4)) ∧
     ∃ (A : Matrix (Fin 20) (Fin 20) subringZSqrt2Half),
       IsPrimitive A ∧
       StrongShiftEquivalent A nonfield_B ∧
@@ -414,6 +466,10 @@ example :
         (P.det : ℝ) = (2 : ℝ) ^ 28 ∧
         A * P = P * Matrix.reindex finSumFinEquiv finSumFinEquiv
           (Matrix.fromBlocks nonfield_B 0 0 !![(0 : subringZSqrt2Half), 1, 0; 0, 0, 1; 0, 0, 0])) ∧
+      (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
+        Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ 1).mulVecLin) = 3 ∧
+        (∀ k : ℕ, 2 ≤ k →
+          Module.finrank ℂ (LinearMap.ker ((toComplexMatrix A - r • 1) ^ k).mulVecLin) = 4)) ∧
       ((A ^ 1).trace : ℝ) = 0 ∧
       ((A ^ 2).trace : ℝ) = 12 * Real.sqrt 2 ∧
       ((A ^ 3).trace : ℝ) = 3 ∧

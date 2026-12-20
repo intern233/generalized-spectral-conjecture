@@ -1140,6 +1140,7 @@ theorem example_bh1993_optimal_order4 :
     let X : Matrix (Fin 4) (Fin 2) ℤ := !![1, 0; 2, -1; 1, 1; 0, 2]
     let Y : Matrix (Fin 2) (Fin 4) ℤ := !![4, 4, 1, 3; 1, 0, 2, 4]
     (∀ i j, 2 ≤ (A₀ ^ 3) i j) ∧
+    (∃ i j, (A₀ ^ 3) i j = 2) ∧
     IsPrimitiveInt A₀ ∧
     A₀ * X = X * B₀ ∧ Y * A₀ = B₀ * Y ∧ X * Y = A₀ ^ 2 ∧ Y * X = B₀ ^ 2 ∧
     ShiftEquivalent A₀ B₀ ∧
@@ -1168,7 +1169,8 @@ theorem example_bh1993_optimal_order4 :
   have hnoSSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ,
       (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B₀ := by
     simpa [hB_eq] using h83.2.2.2.2.2.1
-  exact ⟨hA3, hprim, h1, h2, h3, h4, hSE, strongShiftEquivalent_of_shiftEquivalent_int hSE, hnoSE, hnoSSE⟩
+  have hA3_min : ∃ i j, (A₀ ^ 3) i j = 2 := ⟨3, 2, by decide⟩
+  exact ⟨hA3, hA3_min, hprim, h1, h2, h3, h4, hSE, strongShiftEquivalent_of_shiftEquivalent_int hSE, hnoSE, hnoSSE⟩
 
 /-! ### Part 5: Benchmark Matrix `M = !![3, 5; 7, -2]` (Optimal Order 3) -/
 

@@ -1,5 +1,5 @@
 {
-  "start_utc": "2026-12-20T17:13:34Z",
+  "start_utc": "2026-12-20T18:50:25Z",
   "source_root": ".",
   "skip_build": false,
   "checks": [
@@ -12,7 +12,7 @@
         "--version"
       ],
       "exit_code": 0,
-      "seconds": 1.39,
+      "seconds": 1.74,
       "status": "passed"
     },
     {
@@ -23,7 +23,7 @@
         "build"
       ],
       "exit_code": 0,
-      "seconds": 178.97,
+      "seconds": 4.28,
       "status": "passed"
     },
     {
@@ -33,10 +33,12 @@
         "env",
         "lean",
         "-DwarningAsError=true",
+        "-DautoImplicit=false",
+        "-DrelaxedAutoImplicit=false",
         "tools/StatementCheck.lean"
       ],
       "exit_code": 0,
-      "seconds": 11.52,
+      "seconds": 10.02,
       "status": "passed"
     },
     {
@@ -46,25 +48,41 @@
         "env",
         "lean",
         "-DwarningAsError=true",
+        "-DautoImplicit=false",
+        "-DrelaxedAutoImplicit=false",
         "tools/Audit.lean"
       ],
       "exit_code": 0,
-      "seconds": 10.58,
+      "seconds": 10.23,
+      "status": "passed"
+    },
+    {
+      "name": "LeanCheckerReplay",
+      "command": [
+        "lake",
+        "env",
+        "leanchecker",
+        "-v",
+        "GeneralizedSpectralConjecture"
+      ],
+      "exit_code": 0,
+      "seconds": 99.54,
       "status": "passed"
     }
   ],
   "sources": {
     "module_count": 18,
-    "total_source_bytes": 1794720,
-    "total_source_lines": 30467,
-    "inventory_sha256": "70c0648439d0b1639cf8642bfac952865349797aff83d684143e176e510d624b",
-    "audit_lean_sha256": "f5912e6f664f8709bc80880ddfdfd3308e7ecc001876364a2b5a9af36fa499fa",
-    "statement_check_lean_sha256": "079eea490fc4dbb18d02b8dce62c6b9cc16def23a18018394768a37f224b3f68",
+    "total_source_bytes": 1894792,
+    "total_source_lines": 32167,
+    "inventory_sha256": "35f59aed65e459e26c2faf70fd02b1d65143ae03ea0c39b8671d8c977e8e6f14",
+    "audit_lean_sha256": "5ac9057b2f3a6c2b8c1f91359e976ad4aa37d916897e0669969d90680e67981c",
+    "statement_check_lean_sha256": "24af7007f8031996917ae497d88827d4dda119d35fa08b46c04bd1566e665a20",
+    "verify_release_py_sha256": "1325a9755ab44948f9f2cf8b06746ae69e752128eadc374ba2cb05c13f37d93a",
     "toolchain": "leanprover/lean4:v4.33.1",
     "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474"
   },
   "lexical_scan": {
-    "files_scanned": 19,
+    "files_scanned": 20,
     "forbidden_hits": []
   },
   "lean_version": "Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)",
@@ -84,8 +102,10 @@
       "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing_eventually : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module_privatePath : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv : [propext, Classical.choice, Quot.sound]",
@@ -103,10 +123,11 @@
       "GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23 : [propext, Classical.choice, Quot.sound]"
     ],
     "audited_modules": 18,
-    "audited_owned_declarations": 3103,
-    "audited_paper_declarations": 31
+    "audited_owned_declarations": 3238,
+    "compiler_partial_aux": "3 (incoming_refs=0)",
+    "audited_paper_declarations": 33
   },
-  "finished_utc": "2026-12-20T17:16:59Z",
+  "finished_utc": "2026-12-20T18:52:32Z",
   "status": "passed",
   "exit_code": 0
 }
