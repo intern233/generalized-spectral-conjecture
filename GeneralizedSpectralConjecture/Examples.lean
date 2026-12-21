@@ -382,6 +382,127 @@ theorem proposition_8_1_order_three_family (q : ℕ) :
       omega
   exact ⟨hprim_A, hESSE, hSSE, hSE, hmin, hdom, hirr, hprim_C2, hrev_C2⟩
 
+/-- **Proposition 8.1 (General `h ≡ 2 (mod 3)` order-3 minimality remark)**:
+For every `r : ℕ`, setting `h = 3 r + 2` (so `h` ranges over all positive integers congruent to
+`2 mod 3`), `B_h = F G` is elementarily strongly shift equivalent (hence SSE and SE) over `ℤ`
+to the primitive order-3 matrix `A_h = G F`, no nonnegative integral matrix of order `≤ 2` is
+shift equivalent over `ℤ` to `B_h`, and its reversed characteristic polynomial is realized by
+the primitive order-2 companion `!![1, 9 h + 2; 1, 0]`. -/
+theorem proposition_8_1_order_three_all_mod3 (r : ℕ) :
+    let h : ℤ := 3 * (r : ℤ) + 2
+    let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 0, 2; 0, 1, -1]
+    let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 2, 0; h, 2 * h]
+    let B : Matrix (Fin 2) (Fin 2) ℤ := F * G
+    let A : Matrix (Fin 3) (Fin 3) ℤ := G * F
+    let C₂ : Matrix (Fin 2) (Fin 2) ℤ := !![1, 9 * h + 2; 1, 0]
+    IsPrimitiveInt A ∧
+    ElemStrongShiftEquivalent A B ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B ∧
+    (∀ (N : ℕ), N ≤ 2 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B) ∧
+    IsPrimitiveInt C₂ ∧
+    revCharPoly C₂ = revCharPoly B := by
+  intro h F G B A C₂
+  have hh_ge2 : (2 : ℤ) ≤ h := by dsimp [h]; omega
+  have hB_eq : B = !![1 + 2 * h, 1 + 4 * h; 2 - h, -2 * h] := by
+    funext i j; fin_cases i <;> fin_cases j <;>
+      simp [B, F, G] <;> ring
+  have hA_eq : A = !![1, 1, 1; 2, 0, 4; h, 2 * h, 0] := by
+    funext i j; fin_cases i <;> fin_cases j <;>
+      (simp [A, F, G]; try ring)
+  have hprim_A : IsPrimitiveInt A := by
+    refine ⟨by omega, fun i j => by rw [hA_eq]; fin_cases i <;> fin_cases j <;> simp <;> omega,
+      2, by omega, fun i j => ?_⟩
+    rw [sq, hA_eq]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three] <;> omega
+  have hESSE : ElemStrongShiftEquivalent A B := ⟨G, F, rfl, rfl⟩
+  have hSSE : StrongShiftEquivalent A B := Relation.ReflTransGen.single hESSE
+  have hSE : ShiftEquivalent A B := hSSE.toShiftEquivalent
+  have hB_tr : B.trace = 1 := by
+    rw [hB_eq, Matrix.trace]; simp [Matrix.diag, Fin.sum_univ_two]
+  have hrev_B : revCharPoly B = 1 - Polynomial.X - Polynomial.C (9 * h + 2) * Polynomial.X ^ 2 := by
+    rw [revCharPoly_fin2, hB_eq]
+    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+    have h1 : (1 + 2 * h) + -2 * h = 1 := by ring
+    have h2 : (1 + 2 * h) * (-2 * h) - (1 + 4 * h) * (2 - h) = -(9 * h + 2) := by ring
+    rw [h1, h2, map_one, map_neg]; ring
+  have hrev_C2 : revCharPoly C₂ = revCharPoly B := by
+    rw [hrev_B, revCharPoly_fin2]
+    simp [C₂]; ring
+  have hprim_C2 : IsPrimitiveInt C₂ := by
+    refine ⟨by omega, fun i j => by fin_cases i <;> fin_cases j <;> (simp [C₂]; try omega),
+      2, by omega, fun i j => ?_⟩
+    rw [sq]; fin_cases i <;> fin_cases j <;> simp [C₂, Matrix.mul_apply, Fin.sum_univ_two] <;> omega
+  have hmin : ∀ (N : ℕ), N ≤ 2 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B := by
+    intro N hN C hnn hSE_C
+    have hrev := shiftEquivalent_revCharPoly_eq_int hSE_C
+    rw [hrev_B] at hrev
+    have hN012 : N = 0 ∨ N = 1 ∨ N = 2 := by omega
+    rcases hN012 with rfl | rfl | rfl
+    · rw [revCharPoly_fin0] at hrev
+      have hc := congrArg (fun p : ℤ[X] => p.coeff 1) hrev
+      simp only [Polynomial.coeff_sub, Polynomial.coeff_one, Polynomial.coeff_X,
+        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
+      simp at hc
+    · rw [revCharPoly_fin1] at hrev
+      have hc := congrArg (fun p : ℤ[X] => p.coeff 2) hrev
+      simp only [Polynomial.coeff_sub, Polynomial.coeff_one, Polynomial.coeff_X,
+        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
+      simp at hc
+      omega
+    · have htrC : C.trace = 1 := by
+        have h1 := shiftEquivalent_tracePow_eq_int hSE_C le_rfl
+        simpa [tracePow, hB_tr] using h1
+      have hdiag_sum : C 0 0 + C 1 1 = 1 := by
+        rw [← htrC, Matrix.trace]; simp [Matrix.diag, Fin.sum_univ_two]
+      rcases hSE_C with ⟨d, _hd, X, Y, h1, _, _, h4⟩
+      let f3 : ℤ →+* ZMod 3 := Int.castRingHom (ZMod 3)
+      let C3 := C.map f3
+      let B3 := B.map f3
+      let X3 := X.map f3
+      let Y3 := Y.map f3
+      have hB3 : B3 = (2 : ZMod 3) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 3)) := by
+        have hh3 : (h : ZMod 3) = 2 := by
+          dsimp [h]; push_cast
+          have h3 : (3 : ZMod 3) = 0 := by decide
+          rw [h3, zero_mul, zero_add]
+        funext i j; fin_cases i <;> fin_cases j <;>
+          simp [B3, f3, hB_eq, hh3] <;> decide
+      have hCX3 : C3 * X3 = X3 * B3 := by
+        change f3.mapMatrix C * f3.mapMatrix X = f3.mapMatrix X * f3.mapMatrix B
+        rw [← map_mul, ← map_mul, h1]
+      have hYX3 : Y3 * X3 = B3 ^ d := by
+        change f3.mapMatrix Y * f3.mapMatrix X = (f3.mapMatrix B) ^ d
+        rw [← map_mul, ← map_pow, h4]
+      have hdetX3 : IsUnit X3.det := by
+        have hdet_eq : Y3.det * X3.det = ((2 : ZMod 3) ^ d) ^ 2 := by
+          rw [← Matrix.det_mul, hYX3, hB3, smul_pow, one_pow, Matrix.det_smul, Fintype.card_fin,
+            Matrix.det_one, mul_one]
+        have hu2 : IsUnit (2 : ZMod 3) := ⟨⟨2, 2, by decide, by decide⟩, rfl⟩
+        have hu : IsUnit (Y3.det * X3.det) := by rw [hdet_eq]; exact (hu2.pow d).pow 2
+        exact isUnit_of_mul_isUnit_right hu
+      rcases (Matrix.isUnit_iff_isUnit_det X3).mpr hdetX3 with ⟨uX, huX⟩
+      have hC3 : C3 = (2 : ZMod 3) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 3)) := by
+        have hstep : C3 * X3 = ((2 : ZMod 3) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 3))) * X3 := by
+          rw [hCX3, hB3, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
+        calc C3 = C3 * (uX.val * uX.inv) := by rw [uX.val_inv, Matrix.mul_one]
+          _ = (C3 * X3) * uX.inv := by rw [← Matrix.mul_assoc, huX]
+          _ = (((2 : ZMod 3) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 3))) * X3) * uX.inv := by rw [hstep]
+          _ = ((2 : ZMod 3) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 3))) * (uX.val * uX.inv) := by
+                rw [Matrix.mul_assoc, ← huX]
+          _ = (2 : ZMod 3) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 3)) := by rw [uX.val_inv, Matrix.mul_one]
+      have h00_3 : (C 0 0 : ZMod 3) = 2 := by simpa [C3, f3] using congrFun (congrFun hC3 0) 0
+      have h11_3 : (C 1 1 : ZMod 3) = 2 := by simpa [C3, f3] using congrFun (congrFun hC3 1) 1
+      have hge2 : ∀ z : ℤ, 0 ≤ z → (z : ZMod 3) = 2 → 2 ≤ z := by
+        intro z hz0 hz3
+        by_contra hlt
+        have h01 : z = 0 ∨ z = 1 := by omega
+        rcases h01 with rfl | rfl <;> exact absurd hz3 (by decide)
+      have hc00 := hge2 (C 0 0) (hnn 0 0) h00_3
+      have hc11 := hge2 (C 1 1) (hnn 1 1) h11_3
+      omega
+  exact ⟨hprim_A, hESSE, hSSE, hSE, hmin, hprim_C2, hrev_C2⟩
+
 /-! ### Part 2: Proposition 8.2 (Rank-2 Positive-Diagonal Order Bound) -/
 
 /-- Helper: two proportional nonzero nonnegative integer vectors have the exact same primitive

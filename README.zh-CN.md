@@ -4,17 +4,17 @@
 
 本仓库包含论文 *Primitive representatives of shift equivalence classes over real subrings* 及配套的 Boyle–Handelman 广义谱猜想（Generalized Spectral Conjecture，简称 GSC）的完整、自洽 Lean 4 形式化证明，涵盖任意含幺实子环 $S \subset \mathbb{R}$ 上的弱形式（移位等价）与强形式（强移位等价）。
 
-论文中的全部编号定理、命题、引理与具体实现证书均在 18 个 Lean 4 模块中完成形式化（共 32,167 行 Lean 源码、3,238 条受审计的项目自有声明、33 条规范论文声明集中导出于 [`GeneralizedSpectralConjecture/PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean)）。全库在 `warningAsError = true`（`lake --wfail build`）下零错误、零警告通过编译，词法扫描确认零 `sorry`、`admit`、自定义 `axiom`、`unsafe`、`opaque`、`partial`、`native_decide`、`implemented_by` 或 `extern`，[`tools/StatementCheck.lean`](tools/StatementCheck.lean) 逐字核验全部 33 条规范声明的精确类型签名，且全部项目自有声明均严格归约到 Lean 4 三大标准公理 `propext`、`Classical.choice` 与 `Quot.sound`。[形式化状态与验证记录](docs/FORMALIZATION_STATUS.zh-CN.md)
+论文正文所陈述的全部编号定理、命题、引理与具体实现证书均在 18 个 Lean 4 模块中完成形式化（共 32,370 行 Lean 源码、3,318 条受审计的项目自有声明（含 2,822 个定理证明体）、35 条规范论文声明集中导出于 [`GeneralizedSpectralConjecture/PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean)）。全库在 `warningAsError = true`（`lake --wfail build`）下零错误、零警告通过编译，20 个 Lean 文件的去注释/去字符串词法扫描零违规（全部 18 个库模块及 `tools/StatementCheck.lean` 中零出现 `sorry`、`admit`、自定义 `axiom`、`unsafe`、`opaque`、`partial`、`native_decide`、`implemented_by`、`extern`，`tools/Audit.lean` 仅在安全枚举模式匹配中使用 `.partial`），[`tools/StatementCheck.lean`](tools/StatementCheck.lean) 逐字核验全部 35 条规范声明的精确类型签名，且全部项目自有声明均严格归约到 Lean 4 三大标准公理 `propext`、`Classical.choice` 与 `Quot.sound`。[形式化状态与验证记录](docs/FORMALIZATION_STATUS.zh-CN.md)
 
 ## 问题背景与论文
 
-Boyle 与 Handelman（*The spectra of nonnegative matrices via symbolic dynamics*, *Ann. of Math.* **133** (1991), p. 253）提出了广义谱猜想：刻画含幺实子环 $S \subset \mathbb{R}$ 上有限方阵 $B$ 何时在 $S$ 上移位等价（或强移位等价）于 $S$ 上的本原矩阵。Kim、Ormes 与 Roush（*J. Amer. Math. Soc.* **13** (2000), 773–806）解决了非零谱层面的整数谱猜想；Boyle 与 Schmieding（*Groups and Graphs, Designs and Dynamics*, LMS Lecture Note Ser. 491, 2024, Section 4.11）将弱/强广义谱猜想分列，并将二维整数二次情形单列为 Problem 4.11.6。
+Boyle 与 Handelman（*The spectra of nonnegative matrices via symbolic dynamics*, *Ann. of Math.* **133** (1991), p. 253；亦见 *Trans. Amer. Math. Soc.* **336** (1993), p. 124）提出了移位等价层面的广义谱猜想，Boyle（*Symbolic dynamics and matrices*, IMA Vol. Math. Appl. **50**, 1993, Section 8.4）进一步提出了强移位等价版本：刻画含幺实子环 $S \subset \mathbb{R}$ 上有限方阵 $B$ 何时在 $S$ 上移位等价（或强移位等价）于 $S$ 上的本原矩阵。Kim、Ormes 与 Roush（*J. Amer. Math. Soc.* **13** (2000), 773–806）解决了非零谱层面的整数谱猜想；Boyle 与 Schmieding（*Groups and Graphs, Designs and Dynamics*, LMS Lecture Note Ser. 491, 2024, Section 4.11）将弱/强广义谱猜想分列，并将二维整数二次情形单列为 Problem 4.11.6。
 
 论文完整证明了定理 1.1 在任意含幺实子环 $S \subset \mathbb{R}$ 上弱/强移位等价的必要性与充分性，在第 7 节给出了不依赖一般插值引理的二维整数二次直接证明及显式阶数界 $\le 9L + 27$（$O(\sqrt{b}\log(2b))$），并在第 8 节给出区分谱实现与移位等价实现的精确矩阵族与实现证书。
 
 | 文件 | 内容 |
 | --- | --- |
-| [论文 PDF](paper/generalized-spectral-conjecture.pdf) | 含附录 A Lean 对应表的完整英文论文，20 页 |
+| [论文 PDF](paper/generalized-spectral-conjecture.pdf) | 含附录 A Lean 对应表的完整英文论文，21 页 |
 | [LaTeX 源码](paper/generalized-spectral-conjecture.tex) | 论文排版源码 |
 
 ## 主要命题与范围
@@ -29,15 +29,15 @@ Boyle 与 Handelman（*The spectra of nonnegative matrices via symbolic dynamics
 | 引理 2.2 | `PaperStatements.lemma_2_2_scalar_peeling` | [`ScalarRenewal.lean`](GeneralizedSpectralConjecture/ScalarRenewal.lean) — 沿 $D$ 的 $m$ 个因子的有限多项式尾分解。 |
 | 命题 3.1 | `PaperStatements.proposition_3_1_polynomial_normalization_seq`、`PaperStatements.proposition_3_1_polynomial_normalization` | [`IntegerNormalization.lean`](GeneralizedSpectralConjecture/IntegerNormalization.lean) — 矩阵束多项式幺模正规化的逐字 `Tendsto` 序列形式与 $\varepsilon$-逼近形式 $P_L = U_L (I - tB) V_L \to \operatorname{diag}(p, 1, \ldots, 1)$。 |
 | 引理 3.2 与 3.3 | `PaperStatements.lemma_3_2_integer_unit_interpolation_pointSet`、`PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk`、`PaperStatements.lemma_3_2_integer_unit_interpolation`、`PaperStatements.lemma_3_3_integer_two_entry` | [`IntegerInterpolation.lean`](GeneralizedSpectralConjecture/IntegerInterpolation.lean)、[`IntegerNormalization.lean`](GeneralizedSpectralConjecture/IntegerNormalization.lean) — 整个开单位圆盘 $\mathbb{D}$ 上无零点整系数全纯单位插值（及闭子圆盘 $\mathcal{A}_r(\mathbb{Z})$ 推论）与二元列约化。 |
-| 引理 4.1 与 5.1 | `PaperStatements.lemma_4_1_graph_mixing_eventually`、`PaperStatements.lemma_4_1_graph_mixing`、`PaperStatements.lemma_5_1_graph_assembly` | [`GraphAssembly.lean`](GeneralizedSpectralConjecture/GraphAssembly.lean) — 幺模混合矩阵 $T$ 与共享辅助链加权延迟图装配。 |
-| 命题 6.1 与引理 6.2 | `PaperStatements.proposition_6_1_graph_module_privatePath`、`PaperStatements.proposition_6_1_graph_module`、`PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule`、`PaperStatements.strongShiftEquivalent_of_elemPolyEquiv` | [`MainTheorem.lean`](GeneralizedSpectralConjecture/MainTheorem.lean)、[`ShiftEquivAlgebra.lean`](GeneralizedSpectralConjecture/ShiftEquivAlgebra.lean)、[`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) — Laurent/多项式表示保持、维数模判据及自洽 Higman 线性化提升至强移位等价。 |
+| 引理 4.1 与 5.1 | `PaperStatements.lemma_4_1_graph_mixing_eventually`、`PaperStatements.lemma_4_1_graph_mixing`、`PaperStatements.lemma_5_1_graph_assembly_abstract`、`PaperStatements.lemma_5_1_graph_assembly` | [`GraphAssembly.lean`](GeneralizedSpectralConjecture/GraphAssembly.lean) — 幺模混合矩阵 $T$（逐字 `∀ᶠ L` 序列与打包见证）及共享辅助链加权延迟图装配（纯系数抽象形式与打包形式）。 |
+| 命题 6.1 与引理 6.2 | `PaperStatements.proposition_6_1_graph_module_privatePath`、`PaperStatements.proposition_6_1_graph_module`、`PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule`、`PaperStatements.strongShiftEquivalent_of_elemPolyEquiv` | [`MainTheorem.lean`](GeneralizedSpectralConjecture/MainTheorem.lean)、[`ShiftEquivAlgebra.lean`](GeneralizedSpectralConjecture/ShiftEquivAlgebra.lean)、[`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) — Laurent/多项式表示保持（私有路径细分与终点后缀共享）、维数模判据及自洽 Higman 线性化提升至强移位等价。 |
 | 命题 7.1 与 7.2 | `PaperStatements.proposition_7_1_quadratic_direct`、`PaperStatements.proposition_7_2_quadratic_size_bound` | [`QuadraticDirect.lean`](GeneralizedSpectralConjecture/QuadraticDirect.lean) — 二维整数直接证明（Problem 4.11.6）与显式 $\le 9L + 27$ 阶数上界。 |
-| 命题 8.1、8.2、8.3 与最优见证 | `PaperStatements.proposition_8_1_order_three_family`、`PaperStatements.proposition_8_2_rank_two_trace_bound`、`PaperStatements.example_bh1993_optimal_order4`、`PaperStatements.proposition_8_3_minimum_order_four_family`、`PaperStatements.example_M_optimal_order3` | [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) — 谱实现与移位等价最小阶数分离、秩二迹上界、1993 年 $B_0$ 的 4 阶最优解（含最小元 = 2 与下界证明）、最小阶 4 无穷族及基准矩阵 $M$ 的 3 阶最优解。 |
-| 具体内核证书（第 8 节） | `PaperStatements.example_uniform_family_order31`、`PaperStatements.example_M_order31_from_family`、`PaperStatements.example_forward_diag8_J2_order33`、`PaperStatements.example_nonfield_Z_sqrt2_half_order20`、`PaperStatements.example_laurent_two_hub_two_stage_order23` | [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) — 一致 31 阶族 $B_{u,v}$、31 阶 $M$、正向 33 阶 $\operatorname{diag}(8, J_2(-1))$（精确 102 非零元与特征多项式）、$\mathbb{Z}[\sqrt{2}, 1/2]$ 上 20 阶非域证书（含非域证明、显式 $B$、Jordan 块 2,1,1、$\det P = 2^{28}$、SSE 与滞后 3 SE），以及 23 顶点双枢纽 Laurent 链证书。 |
+| 命题 8.1、8.2、8.3 与最优见证 | `PaperStatements.proposition_8_1_order_three_family`、`PaperStatements.proposition_8_1_order_three_all_mod3`、`PaperStatements.proposition_8_2_rank_two_trace_bound`、`PaperStatements.example_bh1993_optimal_order4`、`PaperStatements.proposition_8_3_minimum_order_four_family`、`PaperStatements.example_M_optimal_order3` | [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) — 谱实现与移位等价最小阶数分离（$h = 9q + 5$ 及一般正 $h \equiv 2 \pmod 3$）、秩二迹上界、1993 年 $B_0$ 的 4 阶最优解（含最小元 = 2 与下界证明）、最小阶 4 无穷族及基准矩阵 $M$ 的 3 阶最优解。 |
+| 具体内核证书（第 8 节） | `PaperStatements.example_uniform_family_order31`、`PaperStatements.example_M_order31_from_family`、`PaperStatements.example_forward_diag8_J2_order33`、`PaperStatements.example_nonfield_Z_sqrt2_half_order20`、`PaperStatements.example_laurent_two_hub_two_stage_order23` | [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) — 一致 31 阶族 $B_{u,v}$、31 阶 $M$、正向 33 阶 $\operatorname{diag}(8, J_2(-1))$（精确 102 非零元与特征多项式）、$\mathbb{Z}[\sqrt{2}, 1/2]$ 上 20 阶非域证书（含非域证明、显式 $B$、$B$ 与 $A$ 共同的 Jordan 块 2,1,1、$\det P = 2^{28}$、SSE 与滞后 3 SE），以及 23 顶点双枢纽 Laurent 链证书（公开锁定 $A^{11} > 0$ 与 $\det C_{23} = 1$）。 |
 
 ### 自洽强移位等价证明
 
-在 Lean 形式化中，任意含幺实子环 $S \subset \mathbb{R}$ 上的强移位等价结论完全自洽，不依赖外部比较定理：私有路径消元与辅助阶段消元均直接在 $S[t]$ 上通过初等行列剪切完成（因为每个阶段关系 $(-t, Q(t))$ 满足 $Q(0) = 1$，即 $Q(t) = 1 - tq(t)$，无需对 $t$ 求逆或状态分裂），从而直接得到 $(I - tA) \oplus I$ 与 $(I - tB) \oplus I$ 在 $S[t]$ 上的初等多项式等价；随后 [`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) 中的 `strongShiftEquivalent_of_elemPolyEquiv` 通过 Higman 线性化与换位子分解直接将其提升为 $S$ 上的强移位等价。
+在 Lean 形式化中，任意含幺实子环 $S \subset \mathbb{R}$ 上的强移位等价结论完全自洽，不依赖外部比较定理：私有路径消元与辅助阶段消元均直接在 $S[t]$ 上通过初等行列剪切完成（因为每个阶段关系 $(-t, Q(t))$ 满足 $Q(0) = 1$，即 $Q(t) = 1 - tq(t)$，无需对 $t$ 求逆或状态分裂），从而直接得到 $(I - tA) \oplus I$ 与 $(I - tB) \oplus I$ 在 $S[t]$ 上的初等多项式等价；随后 [`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) 中的 `strongShiftEquivalent_of_elemPolyEquiv` 通过 Higman 线性化与换位子分解直接将其提升为 $S$ 上的强移位等价（参见 Boyle–Schmieding, arXiv:1501.04695, 定理 7.2；本文的 `IsElemPoly` 生成群同时包含常可逆矩阵 $\mathrm{GL}_n(S)$）。
 
 ## 模块结构
 
@@ -54,14 +54,14 @@ Boyle 与 Handelman（*The spectra of nonnegative matrices via symbolic dynamics
 | [`DenseNormalization.lean`](GeneralizedSpectralConjecture/DenseNormalization.lean) | 1,800 | 实分块三角化、$\mathrm{SL}_\ell(S)$ 稠密逼近与 Schur 补对角化 |
 | [`IntegerInterpolation.lean`](GeneralizedSpectralConjecture/IntegerInterpolation.lean) | 3,516 | 引理 3.2（整个开单位圆盘无零点整系数全纯单位插值及闭子圆盘推论） |
 | [`IntegerNormalization.lean`](GeneralizedSpectralConjecture/IntegerNormalization.lean) | 2,211 | 引理 3.3（二元列约化）、整系数矩阵束正规化与命题 3.1（`Tendsto` 序列与 $\varepsilon$-形式） |
-| [`GraphAssembly.lean`](GeneralizedSpectralConjecture/GraphAssembly.lean) | 2,383 | 引理 4.1 与 5.1、加权延迟图装配、路径细分与本原性证明 |
+| [`GraphAssembly.lean`](GeneralizedSpectralConjecture/GraphAssembly.lean) | 2,455 | 引理 4.1 与 5.1（含纯系数抽象形式）、加权延迟图装配、路径细分与本原性证明 |
 | [`MainTheorem.lean`](GeneralizedSpectralConjecture/MainTheorem.lean) | 2,538 | 命题 6.1 与定理 1.1 充分性（任意含幺 $S \subset \mathbb{R}$ 及 $\mathbb{Z}$ 上的弱/强 GSC） |
 | [`Necessity.lean`](GeneralizedSpectralConjecture/Necessity.lean) | 1,689 | Perron–Frobenius 谱支配、闭路 Möbius 反演与定理 1.1 必要性及充要等价 |
 | [`QuadraticDirect.lean`](GeneralizedSpectralConjecture/QuadraticDirect.lean) | 2,830 | 命题 7.1 与 7.2（二维整数直接证明与 $\le 9L + 27$ 显式阶数界） |
-| [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) | 1,310 | 命题 8.1、8.2、8.3，1993 年 $B_0$ 的 4 阶最优解（含下界）与 $M$ 的 3 阶最优解 |
-| [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) | 4,191 | 内核检验的 31 阶（$B_{u,v}$、$M$）、33 阶（$\operatorname{diag}(8, J_2(-1))$）、20 阶（$\mathbb{Z}[\sqrt{2}, 1/2]$）及 23 阶 Laurent 链证书 |
-| [`PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean) | 131 | 与论文附录 A 一一对应的 33 条规范导出声明 |
-| **合计（18 个模块）** | **32,167** | **3,238 条受审计的项目自有声明** |
+| [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) | 1,431 | 命题 8.1（$h = 9q + 5$ 及一般正 $h \equiv 2 \pmod 3$）、8.2、8.3，1993 年 $B_0$ 的 4 阶最优解（含下界）与 $M$ 的 3 阶最优解 |
+| [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) | 4,195 | 内核检验的 31 阶（$B_{u,v}$、$M$）、33 阶（$\operatorname{diag}(8, J_2(-1))$）、20 阶（$\mathbb{Z}[\sqrt{2}, 1/2]$）及 23 阶 Laurent 链证书 |
+| [`PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean) | 137 | 与论文附录 A 一一对应的 35 条规范导出声明 |
+| **合计（18 个模块）** | **32,370** | **3,318 条受审计的项目自有声明（含 2,822 个定理证明体）** |
 
 ## 复现编译与审计
 
@@ -77,11 +77,11 @@ python3 tools/verify_release.py
 
 [`tools/verify_release.py`](tools/verify_release.py) 自动执行六项门禁校验：
 1. **源码清单与导入闭包预检**：对照 [`source_inventory.json`](source_inventory.json) 逐项校验 18 个模块的 SHA-256 哈希、字节数/行数，以及工具链、`lakefile.toml`、`lake-manifest.json`、`tools/Audit.lean`、`tools/StatementCheck.lean` 与 `tools/verify_release.py` 哈希。
-2. **去注释/去字符串词法扫描**：扫描全部 20 个 `.lean` 文件（18 个项目模块 + `tools/StatementCheck.lean` + `tools/Audit.lean`），确认 `sorry`、`admit`、`axiom`、`unsafe`、`opaque`、`partial`、`native_decide`、`implemented_by`、`extern`、`sorryAx`、`ofReduceBool`、`trustCompiler` 均为 0 命中。
+2. **去注释/去字符串词法扫描**：扫描全部 20 个 `.lean` 文件（18 个项目模块 + `tools/StatementCheck.lean` + `tools/Audit.lean`），按规则零违规（18 个库模块与 `tools/StatementCheck.lean` 中 `sorry`、`admit`、`axiom`、`unsafe`、`opaque`、`partial`、`native_decide`、`implemented_by`、`extern`、`sorryAx`、`ofReduceBool`、`trustCompiler` 均为 0 命中，`tools/Audit.lean` 仅在安全枚举模式匹配中豁免 `.partial`）。
 3. **严格构建**：在 [`lakefile.toml`](lakefile.toml) 启用 `warningAsError = true` 条件下执行 `lake --wfail build`。
-4. **逐字声明类型核验**：执行 `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`，严格核验全部 33 条 `PaperStatements.*` 规范声明的完整数学类型。
-5. **模块归属三大公理审计**：执行 `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`，核验全部 18 个模块的 3,238 条项目自有声明（同时检查零 `@[extern]`/`@[implemented_by]`/手写 `partial`，以及 3 个编译器自动生成的 `._unsafe_rec` 运行时辅助定义入边为 0）与全部 33 条 `PaperStatements.*` 声明仅依赖 `[propext, Classical.choice, Quot.sound]`。
-6. **内核重放**：执行 `LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`。
+4. **逐字声明类型核验**：执行 `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`，严格核验全部 35 条 `PaperStatements.*` 规范声明的完整数学类型。
+5. **模块归属三大公理审计**：执行 `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`，核验全部 18 个模块的 3,318 条项目自有声明（含通过 `ConstantInfo.getUsedConstantsAsSet` 与递归器规则扫描全部 2,822 个定理证明体；检查零 `@[extern]`/`@[implemented_by]`/手写 `partial`，以及 3 个编译器自动生成的 `._unsafe_rec` 运行时辅助定义满足 `self_edges=3, nonself_refs=0`）与全部 35 条互异 `PaperStatements.*` 声明仅依赖 `[propext, Classical.choice, Quot.sound]`。
+6. **内核重放**：执行 `LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`，对全部 18 个模块中的可重放声明执行内核重放（按 Lean 源码 `Lean/Replay.lean`，内核重放跳过上述 3 个运行时 `._unsafe_rec` 辅助常量）。
 
 服务器端完整验证回执保存在 [`docs/validation-2026-12-21.json`](docs/validation-2026-12-21.json)。
 

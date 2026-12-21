@@ -7,7 +7,7 @@ import GeneralizedSpectralConjecture.PaperStatements
 /-!
 # Rigid Statement-Type Verification (`tools/StatementCheck.lean`)
 
-Typechecks the exact verbatim mathematical statement of all 31 canonical declarations exported in
+Typechecks the exact verbatim mathematical statement of all 35 canonical declarations exported in
 `GeneralizedSpectralConjecture.PaperStatements` under `-DwarningAsError=true`. Any silent
 weakening of conclusions, strengthening of hypotheses, or signature drift fails compilation.
 -/
@@ -253,6 +253,14 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     Nonempty (GraphMixingData S hl B rd) :=
   PaperStatements.lemma_4_1_graph_mixing hl B hσ0 hdom hsub rd hδσ hδ_int
 
+example {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
+    (hρ : 0 < ρ)
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (gm : GraphReturnSeriesData S hl B rd) :
+    Nonempty (GraphAssemblyAbstractData S hl B rd gm) :=
+  PaperStatements.lemma_5_1_graph_assembly_abstract hl B hρ rd gm
+
 example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ} {N₀ : ℕ}
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
@@ -355,6 +363,22 @@ example (q : ℕ) :
     IsPrimitiveInt C₂ ∧
     revCharPoly C₂ = revCharPoly B :=
   PaperStatements.proposition_8_1_order_three_family q
+
+example (r : ℕ) :
+    let h : ℤ := 3 * (r : ℤ) + 2
+    let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 0, 2; 0, 1, -1]
+    let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 2, 0; h, 2 * h]
+    let B : Matrix (Fin 2) (Fin 2) ℤ := F * G
+    let A : Matrix (Fin 3) (Fin 3) ℤ := G * F
+    let C₂ : Matrix (Fin 2) (Fin 2) ℤ := !![1, 9 * h + 2; 1, 0]
+    IsPrimitiveInt A ∧
+    ElemStrongShiftEquivalent A B ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B ∧
+    (∀ (N : ℕ), N ≤ 2 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B) ∧
+    IsPrimitiveInt C₂ ∧
+    revCharPoly C₂ = revCharPoly B :=
+  PaperStatements.proposition_8_1_order_three_all_mod3 r
 
 example {N : ℕ} (B : Matrix (Fin N) (Fin N) ℤ)
     (hprim : IsPrimitiveInt B) (hrank : (B.map (Int.castRingHom ℝ)).rank = 2) :
@@ -481,6 +505,8 @@ example :
 
 example :
     IsPrimitiveInt adj23 ∧
+    (∀ i j : Fin 23, 0 < (adj23 ^ 11) i j) ∧
+    change23.det = 1 ∧
     (∃ U_sub V_sub : Matrix (Fin 23) (Fin 23) ℤ[X],
       U_sub.det = 1 ∧ V_sub.det = 1 ∧
       U_sub * ((1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C) * V_sub =

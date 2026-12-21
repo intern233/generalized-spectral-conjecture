@@ -11,7 +11,7 @@ import GeneralizedSpectralConjecture.ConcreteCertificates
 
 This module re-exports every numbered theorem, proposition, lemma, and concrete certificate from
 the paper under canonical `PaperStatements.*` aliases, matching Appendix A of the accompanying
-paper one-to-one (31 canonical declarations).
+paper one-to-one (35 canonical declarations).
 -/
 
 namespace GeneralizedSpectralConjecture.PaperStatements
@@ -72,7 +72,10 @@ abbrev lemma_4_1_graph_mixing_eventually := @GeneralizedSpectralConjecture.lemma
 /-- **Lemma 4.1 (Nonnegative matrix of return series, bundled `GraphMixingData` witness)**. -/
 abbrev lemma_4_1_graph_mixing := @GeneralizedSpectralConjecture.lemma_4_1_graph_mixing
 
-/-- **Lemma 5.1 (Shared set of auxiliary vertices)**. -/
+/-- **Lemma 5.1 (Shared set of auxiliary vertices, abstract coefficient-level form)**. -/
+abbrev lemma_5_1_graph_assembly_abstract := @GeneralizedSpectralConjecture.lemma_5_1_graph_assembly_abstract
+
+/-- **Lemma 5.1 (Shared set of auxiliary vertices, bundled `GraphMixingData` form)**. -/
 abbrev lemma_5_1_graph_assembly := @GeneralizedSpectralConjecture.lemma_5_1_graph_assembly
 
 /-- **Proposition 6.1 (Preserving the Laurent presentation, literal private-path subdivision)**. -/
@@ -98,8 +101,11 @@ abbrev proposition_7_2_quadratic_size_bound := @GeneralizedSpectralConjecture.pr
 
 /-! ### Section 8: Exact Examples, Obstructions, and Realization Certificates -/
 
-/-- **Proposition 8.1 (Order-3 vs order-2 spectral-versus-SE separation family `B_h`)**. -/
+/-- **Proposition 8.1 (Order-3 vs order-2 spectral-versus-SE separation family `B_h`, `h = 9q + 5`)**. -/
 abbrev proposition_8_1_order_three_family := @GeneralizedSpectralConjecture.proposition_8_1_order_three_family
+
+/-- **Proposition 8.1 (General `h ≡ 2 (mod 3)` order-3 minimality remark)**. -/
+abbrev proposition_8_1_order_three_all_mod3 := @GeneralizedSpectralConjecture.proposition_8_1_order_three_all_mod3
 
 /-- **Proposition 8.2 (Rank-two trace bound `≤ d + 2 ≤ tr B + 2`)**. -/
 abbrev proposition_8_2_rank_two_trace_bound := @GeneralizedSpectralConjecture.proposition_8_2_rank_two_trace_bound

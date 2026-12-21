@@ -4088,6 +4088,8 @@ Formalizes the exact 23-vertex two-hub, two-stage example from Section 8 (`verif
 4. `revCharPoly adj23 = pencil23.det`. -/
 theorem example_laurent_two_hub_two_stage_order23 :
     IsPrimitiveInt adj23 ∧
+    (∀ i j : Fin 23, 0 < (adj23 ^ 11) i j) ∧
+    change23.det = 1 ∧
     (∃ U_sub V_sub : Matrix (Fin 23) (Fin 23) ℤ[X],
       U_sub.det = 1 ∧ V_sub.det = 1 ∧
       U_sub * ((1 : Matrix (Fin 23) (Fin 23) ℤ[X]) - (Polynomial.X : ℤ[X]) • adj23.map Polynomial.C) * V_sub =
@@ -4174,16 +4176,18 @@ theorem example_laurent_two_hub_two_stage_order23 :
       rw [mul_comm (LaurentPolynomial.T (-2 : ℤ)), mul_assoc, ← LaurentPolynomial.T_add]
       norm_num
     rw [hT_cancel] at hdet2
-    have hch_det : change23.det = 1 := by
+    have hch_det_inner : change23.det = 1 := by
       rw [Matrix.det_fin_two]; simp [change23]; ring
     have hmap2 : ((change23 * pencil23).map (Polynomial.toLaurent (R := ℤ))).det =
         (Polynomial.toLaurent (R := ℤ)) pencil23.det := by
-      rw [htoL_det, Matrix.det_mul, hch_det, one_mul]
+      rw [htoL_det, Matrix.det_mul, hch_det_inner, one_mul]
     rw [htoL_det, hmap2] at hdet2
     have hinj : Function.Injective (Polynomial.toLaurent (R := ℤ)) :=
       Polynomial.toLaurent_injective
     exact hdet1.trans (hinj hdet2)
-  exact ⟨hprim, ⟨U_sub, V_sub, hU_sub_det, hV_sub_det, hsub_eq⟩,
+  have hch_det : change23.det = 1 := by
+    rw [Matrix.det_fin_two]; simp [change23]; ring
+  exact ⟨hprim, adj23_pow11_pos, hch_det, ⟨U_sub, V_sub, hU_sub_det, hV_sub_det, hsub_eq⟩,
     ⟨L23_laur, R23_laur, hL23_det, hR23_det, hLR23_eq⟩, hrev23⟩
 
 end LaurentChain23

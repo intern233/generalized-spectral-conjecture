@@ -837,7 +837,7 @@ theorem lemma_4_1_graph_mixing_eventually {S : Subring ℝ} {k l : ℕ} (hl : 1 
               = u_min * ((c_star / 2) * (rd.δ⁻¹) ^ n) := by ring
             _ ≤ (u i : ℝ) * ((PowerSeries.coeff n U : S) : ℝ) :=
                 mul_le_mul (hu_ge_min i) (hU_lb n hn) (by positivity) (le_of_lt (hu_pos i))
-  -- Step 3: Apply Proposition 3.1 with small `ε` and `L₀ = n₀`.
+  -- Step 3: Fix mixing matrix `T` and error budget `ε > 0`, then quantify over any approximating sequence `P`.
   rcases hmix with ⟨T, T_inv, a_exp, c₁, n₀, hT, hT_inv, hT_mul, hT_inv_mul, ha_zero, hT_inv_row0,
     hc₁, hmain_nn, hmain_zero, hmain_lb⟩
   rcases rd.D_inv_bound with ⟨C_D, hCD_pos, hCD_bound⟩
@@ -1208,7 +1208,65 @@ theorem lemma_4_1_graph_mixing {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
 
 /-! ### Part 3: Lemma 5.1 (Shared-Stage Assembly) -/
 
-/-- Bundled output of Lemma 5.1 (`lemma_5_1_graph_assembly`). -/
+/-- Pure coefficient-level return-series input for Lemma 5.1 (`lemma_5_1_graph_assembly_abstract`),
+decoupled from the matrix order `k` of `B` and from any unimodular realization `U_L, V_L, T`. -/
+structure GraphReturnSeriesData (S : Subring ℝ) {k l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
+    (rd : ScalarRenewalData S B ρ β N₀) where
+  a_exp : Fin l → ℕ
+  ha_zero : a_exp ⟨0, hl⟩ = 0
+  K : Matrix (Fin l) (Fin l) (PowerSeries S)
+  hK_nn : ∀ i j n, (0 : ℝ) ≤ ((PowerSeries.coeff n (K i j) : S) : ℝ)
+  hK_zero : ∀ i j, PowerSeries.coeff 0 (K i j) = 0
+  c_lb : ℝ
+  hc_lb : 0 < c_lb
+  n₀ : ℕ
+  hK_lb : ∀ i j n, n₀ ≤ n → c_lb * (rd.δ⁻¹) ^ n ≤ ((PowerSeries.coeff n (K i j) : S) : ℝ)
+  Δ : Matrix (Fin l) (Fin l) S[X]
+  hΔ : ∀ i j, K i j - ((Polynomial.X ^ (a_exp j) : S[X]) : PowerSeries S) * K i ⟨0, hl⟩ = (Δ i j : PowerSeries S)
+  hDK_poly : ∀ i, ∃ Q : S[X], (Q : PowerSeries S) = (prefixProd rd.h rd.m : PowerSeries S) * K i ⟨0, hl⟩
+
+/-- Forget the unimodular realization fields of `GraphMixingData` to obtain `GraphReturnSeriesData`. -/
+def GraphMixingData.toReturnSeriesData {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+    {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
+    {rd : ScalarRenewalData S B ρ β N₀} (gm : GraphMixingData S hl B rd) :
+    GraphReturnSeriesData S hl B rd where
+  a_exp := gm.a_exp
+  ha_zero := gm.ha_zero
+  K := gm.K
+  hK_nn := gm.hK_nn
+  hK_zero := gm.hK_zero
+  c_lb := gm.c_lb
+  hc_lb := gm.hc_lb
+  n₀ := gm.n₀
+  hK_lb := gm.hK_lb
+  Δ := gm.Δ
+  hΔ := gm.hΔ
+  hDK_poly := gm.hDK_poly
+
+/-- Output of the abstract coefficient-level Lemma 5.1 (`lemma_5_1_graph_assembly_abstract`). -/
+structure GraphAssemblyAbstractData (S : Subring ℝ) {k l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (gm : GraphReturnSeriesData S hl B rd) where
+  G : Matrix (Fin l) (Fin l) S[X]
+  H : Fin rd.m → Fin l → S[X]
+  H_tilde : Fin rd.m → Fin l → S[X]
+  hG_nn : ∀ i j n, (0 : ℝ) ≤ ((G i j).coeff n : ℝ)
+  hG_zero : ∀ i j, (G i j).eval 0 = 0
+  hH_nn : ∀ a i n, (0 : ℝ) ≤ ((H a i).coeff n : ℝ)
+  hH_vanish : ∀ a i n, n ≤ a.val + 1 → (H a i).coeff n = 0
+  hH_eq : ∀ a i, H a i = Polynomial.X ^ (a.val + 1) * H_tilde a i
+  hH_tilde_nn : ∀ a i n, (0 : ℝ) ≤ ((H_tilde a i).coeff n : ℝ)
+  hH_tilde_zero : ∀ a i, (H_tilde a i).eval 0 = 0
+  hH_last_ne : ∀ i : Fin l, H_tilde ⟨rd.m - 1, by have := rd.hm; omega⟩ i ≠ 0
+  hK_decomp : ∀ i j : Fin l,
+    gm.K i j = (G i j : PowerSeries S) +
+      ∑ a : Fin rd.m,
+        ((H a i * Polynomial.X ^ (gm.a_exp j) : S[X]) : PowerSeries S) *
+          polyInvOne (prefixProd rd.h (a.val + 1))
+
+/-- Bundled output of Lemma 5.1 (`lemma_5_1_graph_assembly`) for `GraphMixingData`. -/
 structure GraphAssemblyData (S : Subring ℝ) {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ} {N₀ : ℕ}
     (rd : ScalarRenewalData S B ρ β N₀)
@@ -1230,19 +1288,21 @@ structure GraphAssemblyData (S : Subring ℝ) {l : ℕ} (hl : 1 ≤ l)
         ((H a i * Polynomial.X ^ (gm.a_exp j) : S[X]) : PowerSeries S) *
           polyInvOne (prefixProd rd.h (a.val + 1))
 
-/-- **Lemma 5.1 (`lemma_5_1_graph_assembly`)**:
-Decomposes the nonnegative return matrix `K` from Lemma 4.1 into a nonnegative zero-constant
-hub polynomial matrix `G` and shared-stage entrance columns `H_a = t^{a+1} H̃_a` (`a < m`)
-with every entry of `H̃_{m-1}` nonzero. -/
-theorem lemma_5_1_graph_assembly {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
-    (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ} {N₀ : ℕ}
-    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+/-- **Lemma 5.1 (`lemma_5_1_graph_assembly_abstract`, coefficient-level form)**:
+For any `l ≥ 1` (independent of the order `k` of `B`) and any return-series matrix `K`
+satisfying solely the coefficient nonnegativity, zero-constant, uniform exponential lower bound,
+polynomial column-difference, and `D`-clearing hypotheses of Lemma 4.1, decomposes `K` into a
+nonnegative zero-constant hub polynomial matrix `G` and shared-stage entrance columns
+`H_a = t^{a+1} H̃_a` (`a < m`) with every entry of `H̃_{m-1}` nonzero. -/
+theorem lemma_5_1_graph_assembly_abstract {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
+    (hρ : 0 < ρ)
     (rd : ScalarRenewalData S B ρ β N₀)
-    (gm : GraphMixingData S hl B rd) :
-    Nonempty (GraphAssemblyData S hl B rd gm) := by
+    (gm : GraphReturnSeriesData S hl B rd) :
+    Nonempty (GraphAssemblyAbstractData S hl B rd gm) := by
   let D : S[X] := prefixProd rd.h rd.m
   let D_R : ℝ[X] := D.map (algebraMap S ℝ)
-  have hδ0 : 0 < rd.δ := lt_trans (div_pos one_pos hdom.1) rd.hδ_lo
+  have hδ0 : 0 < rd.δ := lt_trans (div_pos one_pos hρ) rd.hδ_lo
   have hδinv0 : 0 < rd.δ⁻¹ := inv_pos.mpr hδ0
   have hD_eval0 : D.eval 0 = 1 := prefixProd_eval_zero rd.h_eval_zero rd.m
   have hDR_eval0 : D_R.eval 0 = 1 := by
@@ -1501,6 +1561,18 @@ theorem lemma_5_1_graph_assembly {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     fun a i n hn => hP_van i a n hn, hH_eq, hH_tilde_nn, hH_tilde_zero, hH_last_ne, fun i j => ?_⟩⟩
   rw [hK_row i j]
   dsimp [G, H]; rw [Polynomial.coe_add]
+
+/-- **Lemma 5.1 (`lemma_5_1_graph_assembly`, bundled `GraphMixingData` form)**:
+Specializes `lemma_5_1_graph_assembly_abstract` to `gm : GraphMixingData S hl B rd`. -/
+theorem lemma_5_1_graph_assembly {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+    (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ} {N₀ : ℕ}
+    (hdom : HasDominantSimplePositiveEigenvalue B ρ)
+    (rd : ScalarRenewalData S B ρ β N₀)
+    (gm : GraphMixingData S hl B rd) :
+    Nonempty (GraphAssemblyData S hl B rd gm) := by
+  rcases lemma_5_1_graph_assembly_abstract hl B hdom.1 rd gm.toReturnSeriesData with ⟨ga⟩
+  exact ⟨⟨ga.G, ga.H, ga.H_tilde, ga.hG_nn, ga.hG_zero, ga.hH_nn, ga.hH_vanish, ga.hH_eq,
+    ga.hH_tilde_nn, ga.hH_tilde_zero, ga.hH_last_ne, ga.hK_decomp⟩⟩
 
 /-! ### Part 4: Stage Delay Graph, Destination-Suffix Expansion, and Primitivity -/
 

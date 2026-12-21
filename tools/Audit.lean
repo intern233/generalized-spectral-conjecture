@@ -13,10 +13,11 @@ Audits every module in the `GeneralizedSpectralConjecture` package:
 2. Inspects every declaration owned by any project module:
    - forbids `axiom`, `opaque`, `unsafe`, `@[extern]`, and `@[implemented_by]`;
    - forbids hand-written `partial` definitions (only compiler-generated `._unsafe_rec` helpers
-     whose parent is a `.safe` definition AND which have zero incoming references from any owned
-     declaration's type or value are permitted);
+     whose parent is a `.safe` definition AND which have zero incoming references from any OTHER
+     owned declaration — scanning types, values, ALL theorem proof bodies via
+     `ConstantInfo.getUsedConstantsAsSet`, and recursor rules — are permitted);
    - verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
-3. Explicitly checks all 33 canonical paper declarations in `PaperStatements`.
+3. Explicitly checks all 35 canonical paper declarations in `PaperStatements`.
 -/
 
 open Lean
@@ -64,6 +65,7 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing_eventually
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing
+  , `GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly_abstract
   , `GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module_privatePath
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module
@@ -72,6 +74,7 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_7_1_quadratic_direct
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_size_bound
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_family
+  , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_all_mod3
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_2_rank_two_trace_bound
   , `GeneralizedSpectralConjecture.PaperStatements.example_bh1993_optimal_order4
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_3_minimum_order_four_family
@@ -115,6 +118,7 @@ def runAudit : MetaM Unit := do
 
   -- 2. Audit every constant owned by any project module
   let mut ownedDecls : List (Name × ConstantInfo) := []
+  let mut theoremBodies : Nat := 0
   let mut compilerPartialAux : List Name := []
   let mut badDecls : List String := []
   for (name, info) in env.constants.map₁.toList do
@@ -131,6 +135,7 @@ def runAudit : MetaM Unit := do
         match info with
         | .axiomInfo _ => badDecls := s!"AXIOM: {name}" :: badDecls
         | .opaqueInfo _ => badDecls := s!"OPAQUE: {name}" :: badDecls
+        | .thmInfo _ => theoremBodies := theoremBodies + 1
         | .defnInfo val =>
           if val.safety == .partial then
             if isCompilerUnsafeRec env name then
@@ -144,16 +149,22 @@ def runAudit : MetaM Unit := do
             badDecls := s!"FORBIDDEN_AXIOM {ax} in {name}" :: badDecls
     | none => pure ()
 
-  -- Verify zero incoming references to any compiler-generated `._unsafe_rec` helper
-  let mut partialIncomingRefs : Nat := 0
+  -- Scan ALL owned declarations (including theorem proof bodies via getUsedConstantsAsSet and recursor rules)
+  -- to distinguish self-edges from incoming edges to compiler-generated `._unsafe_rec` helpers.
+  let mut selfEdges : Nat := 0
+  let mut nonselfRefs : Nat := 0
   if !compilerPartialAux.isEmpty then
     for (name, info) in ownedDecls do
-      if !(compilerPartialAux.contains name) then
-        let usedType := info.type.getUsedConstants
-        let usedVal := match info.value? with | some e => e.getUsedConstants | none => #[]
-        for u in usedType ++ usedVal do
-          if compilerPartialAux.contains u then
-            partialIncomingRefs := partialIncomingRefs + 1
+      let mut usedSet := info.getUsedConstantsAsSet
+      if let .recInfo rval := info then
+        for rule in rval.rules do
+          usedSet := rule.rhs.getUsedConstants.foldl (fun s c => s.insert c) usedSet
+      for u in compilerPartialAux do
+        if usedSet.contains u then
+          if name == u then
+            selfEdges := selfEdges + 1
+          else
+            nonselfRefs := nonselfRefs + 1
             badDecls := s!"REF_TO_COMPILER_PARTIAL {u} from {name}" :: badDecls
 
   if !badDecls.isEmpty then
@@ -161,7 +172,7 @@ def runAudit : MetaM Unit := do
 {String.intercalate "
 " badDecls.reverse}"
 
-  -- 3. Verify all 33 canonical paper declarations and print their exact axiom sets
+  -- 3. Verify all 35 canonical paper declarations and print their exact axiom sets
   for decl in paperDeclarations do
     let some _ := env.find? decl
       | throwError "Missing PaperStatements declaration: {decl}"
@@ -174,7 +185,8 @@ def runAudit : MetaM Unit := do
 
   IO.println s!"AUDITED_MODULES {expectedModules.length}"
   IO.println s!"AUDITED_OWNED_DECLARATIONS {ownedDecls.length}"
-  IO.println s!"AUDITED_COMPILER_PARTIAL_AUX {compilerPartialAux.length} (incoming_refs={partialIncomingRefs})"
+  IO.println s!"AUDITED_THEOREM_BODIES {theoremBodies}"
+  IO.println s!"AUDITED_COMPILER_PARTIAL_AUX {compilerPartialAux.length} (self_edges={selfEdges}, nonself_refs={nonselfRefs})"
   IO.println s!"AUDITED_PAPER_DECLARATIONS {paperDeclarations.length}"
   IO.println "OWNED_AXIOM_AUDIT_PASSED"
 

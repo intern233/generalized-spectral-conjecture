@@ -2,11 +2,12 @@
 """Release verification script for the Generalized Spectral Conjecture Lean 4 formalization.
 
 Checks:
-  1. Source inventory (SHA-256 digests, byte sizes, module import closure, pinned toolchain/mathlib).
-  2. Comment/string-stripped lexical scan asserting zero forbidden tokens across all project `.lean` files.
-  3. Strict `lake --wfail build` (warningAsError = true) on the entire library.
-  4. Strict `lake env lean -DwarningAsError=true tools/Audit.lean` asserting OWNED_AXIOM_AUDIT_PASSED
-     (every owned declaration across all 18 modules reduces solely to propext, Classical.choice, Quot.sound).
+  1. Source inventory (SHA-256 digests of all 18 modules, tools, and manifests; module import closure; pinned toolchain/mathlib).
+  2. Comment/string-stripped lexical scan across all 20 Lean files (18 modules + StatementCheck.lean + Audit.lean).
+  3. Strict `lake --wfail build` (warningAsError = true, autoImplicit = false, relaxedAutoImplicit = false).
+  4. Verbatim statement-type verification (`tools/StatementCheck.lean`, all 35 canonical PaperStatements declarations).
+  5. Module-ownership three-axiom and dependency audit (`tools/Audit.lean`, including theorem proof bodies & recursor rules).
+  6. Replayable-declaration kernel replay (`LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`).
 """
 from __future__ import annotations
 
@@ -328,15 +329,21 @@ def main() -> int:
                 audit_summary["audited_modules"] = int(line.split()[1])
             elif line.startswith("AUDITED_OWNED_DECLARATIONS "):
                 audit_summary["audited_owned_declarations"] = int(line.split()[1])
+            elif line.startswith("AUDITED_THEOREM_BODIES "):
+                audit_summary["audited_theorem_bodies"] = int(line.split()[1])
             elif line.startswith("AUDITED_COMPILER_PARTIAL_AUX "):
                 audit_summary["compiler_partial_aux"] = line[len("AUDITED_COMPILER_PARTIAL_AUX ") :]
             elif line.startswith("AUDITED_PAPER_DECLARATIONS "):
                 audit_summary["audited_paper_declarations"] = int(line.split()[1])
+        decl_names = [d.split(" : ")[0] for d in audit_summary["paper_declarations"]]
         if (
             audit_summary.get("audited_modules") != 18
-            or audit_summary.get("audited_paper_declarations") != 33
-            or len(audit_summary["paper_declarations"]) != 33
-            or audit_summary.get("audited_owned_declarations", 0) < 3100
+            or audit_summary.get("audited_paper_declarations") != 35
+            or len(decl_names) != 35
+            or len(set(decl_names)) != 35
+            or audit_summary.get("audited_owned_declarations", 0) < 3200
+            or audit_summary.get("audited_theorem_bodies", 0) < 2700
+            or "nonself_refs=0" not in audit_summary.get("compiler_partial_aux", "")
         ):
             print("AUDIT_COUNTER_ASSERTION_FAILED:", audit_summary, flush=True)
             failed = True
