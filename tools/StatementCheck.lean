@@ -3,13 +3,18 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GeneralizedSpectralConjecture.PaperStatements
+import Lean
+set_option autoImplicit false
+set_option relaxedAutoImplicit false
 
 /-!
 # Rigid Statement-Type Verification (`tools/StatementCheck.lean`)
 
-Typechecks the exact verbatim mathematical statement of all 35 canonical declarations exported in
-`GeneralizedSpectralConjecture.PaperStatements` under `-DwarningAsError=true`. Any silent
-weakening of conclusions, strengthening of hypotheses, or signature drift fails compilation.
+Typechecks the exact verbatim mathematical statement of all 38 canonical declarations exported in
+`GeneralizedSpectralConjecture.PaperStatements` under `-DwarningAsError=true`, and additionally
+verifies universe-parameter alignment and full-type `Meta.isDefEq` equality between each expected
+specification and the exported `PaperStatements` declaration. Any silent weakening of conclusions,
+strengthening of hypotheses, or signature drift fails compilation or `#eval compareSpecs`.
 -/
 
 open scoped Polynomial LaurentPolynomial Matrix
@@ -19,7 +24,7 @@ namespace GeneralizedSpectralConjecture.StatementCheck
 
 /-! ### Section 1: Theorem 1.1 (Weak & Strong GSC, Sufficiency, Necessity, and Equivalence) -/
 
-example {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) {ρ : ℝ}
+theorem expect_theorem_1_1_sufficiency {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) {ρ : ℝ}
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
     (htr_dense : Dense (S : Set ℝ) → DenseTraceCondition B)
     (htr_int : S = ⊥ → SubringIntegerTraceCondition B) :
@@ -27,14 +32,14 @@ example {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) {ρ : ℝ}
       IsPrimitive A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
   PaperStatements.theorem_1_1_sufficiency B hdom htr_dense htr_int
 
-example {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) {ρ : ℝ}
+theorem expect_theorem_1_1_integer_sufficiency {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) {ρ : ℝ}
     (hdom : HasDominantSimplePositiveEigenvalueInt B ρ)
     (htr : IntegerTraceCondition B) :
     ∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) ℤ),
       IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
   PaperStatements.theorem_1_1_integer_sufficiency B hdom htr
 
-example {S : Subring ℝ} {l N : ℕ}
+theorem expect_theorem_1_1_necessity {S : Subring ℝ} {l N : ℕ}
     {B : Matrix (Fin l) (Fin l) S} {A : Matrix (Fin N) (Fin N) S}
     (hprim : IsPrimitive A) (hSE : ShiftEquivalent A B) :
     (∃ ρ : ℝ, HasDominantSimplePositiveEigenvalue B ρ) ∧
@@ -42,7 +47,7 @@ example {S : Subring ℝ} {l N : ℕ}
     (S = ⊥ → SubringIntegerTraceCondition B) :=
   PaperStatements.theorem_1_1_necessity hprim hSE
 
-example {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) :
+theorem expect_theorem_1_1_iff {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) :
     ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) S), IsPrimitive A ∧ StrongShiftEquivalent A B) ↔
       ((∃ ρ : ℝ, HasDominantSimplePositiveEigenvalue B ρ) ∧
         (Dense (S : Set ℝ) → DenseTraceCondition B) ∧
@@ -53,7 +58,7 @@ example {S : Subring ℝ} {l : ℕ} (B : Matrix (Fin l) (Fin l) S) :
         (S = ⊥ → SubringIntegerTraceCondition B))) :=
   PaperStatements.theorem_1_1_iff B
 
-example {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) :
+theorem expect_theorem_1_1_integer_iff {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) :
     ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) ℤ), IsPrimitiveInt A ∧ StrongShiftEquivalent A B) ↔
       ((∃ ρ : ℝ, HasDominantSimplePositiveEigenvalueInt B ρ) ∧ IntegerTraceCondition B)) ∧
     ((∃ (N : ℕ) (A : Matrix (Fin N) (Fin N) ℤ), IsPrimitiveInt A ∧ ShiftEquivalent A B) ↔
@@ -62,7 +67,7 @@ example {l : ℕ} (B : Matrix (Fin l) (Fin l) ℤ) :
 
 /-! ### Section 2: Proposition 2.1 and Lemma 2.2 -/
 
-example {S : Subring ℝ} (hdense : Dense (S : Set ℝ)) {l : ℕ}
+theorem expect_proposition_2_1_dense {S : Subring ℝ} (hdense : Dense (S : Set ℝ)) {l : ℕ}
     (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ}
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
     (hB_tr : DenseTraceCondition B)
@@ -72,7 +77,7 @@ example {S : Subring ℝ} (hdense : Dense (S : Set ℝ)) {l : ℕ}
     Nonempty (ScalarRenewalData S B ρ β N₀) :=
   PaperStatements.proposition_2_1_dense hdense B hdom hB_tr hβ_pos hβ_lt1 hβ_gt N₀
 
-example {l : ℕ} (B : Matrix (Fin l) (Fin l) (⊥ : Subring ℝ)) {ρ β : ℝ}
+theorem expect_proposition_2_1_integer {l : ℕ} (B : Matrix (Fin l) (Fin l) (⊥ : Subring ℝ)) {ρ β : ℝ}
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
     (hρ1 : 1 < ρ)
     (hB_tr : SubringIntegerTraceCondition B)
@@ -83,7 +88,7 @@ example {l : ℕ} (B : Matrix (Fin l) (Fin l) (⊥ : Subring ℝ)) {ρ β : ℝ}
     Nonempty (ScalarRenewalData (⊥ : Subring ℝ) B ρ β N₀) :=
   PaperStatements.proposition_2_1_integer B hdom hρ1 hB_tr hβ_lt1 hβ_sqrt hβ_gt N₀
 
-example {S : Subring ℝ} {m : ℕ} (hm : 1 ≤ m)
+theorem expect_lemma_2_2_scalar_peeling {S : Subring ℝ} {m : ℕ} (hm : 1 ≤ m)
     (h : Fin m → S[X])
     (hh0 : ∀ i, (h i).eval 0 = 0)
     (hh_nn : ∀ i n, (0 : ℝ) ≤ ((h i).coeff n : ℝ))
@@ -104,7 +109,7 @@ example {S : Subring ℝ} {m : ℕ} (hm : 1 ≤ m)
 
 /-! ### Section 3: Proposition 3.1, Lemma 3.2, and Lemma 3.3 -/
 
-example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+theorem expect_proposition_3_1_polynomial_normalization_seq {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ σ δ : ℝ}
     (hσ0 : 0 ≤ σ) (hδ0 : 0 < δ) (hδσ : δ * σ < 1)
     (hδ_int : S = ⊥ → δ < 1)
@@ -124,7 +129,7 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
         Filter.atTop (nhds 0) :=
   PaperStatements.proposition_3_1_polynomial_normalization_seq hl B hσ0 hδ0 hδσ hδ_int hdom hsub
 
-example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+theorem expect_proposition_3_1_polynomial_normalization {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ σ δ : ℝ}
     (hσ0 : 0 ≤ σ) (hδ0 : 0 < δ) (hδσ : δ * σ < 1)
     (hδ_int : S = ⊥ → δ < 1)
@@ -140,7 +145,7 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
       matWeightedNorm δ (polyMatToRealPS P - polyMatToRealPS (diagTargetPoly (revCharPoly B))) < ε :=
   PaperStatements.proposition_3_1_polynomial_normalization hl B hσ0 hδ0 hδσ hδ_int hdom hsub hε L₀
 
-example {s : ℕ}
+theorem expect_lemma_3_2_integer_unit_interpolation_pointSet {s : ℕ}
     (z : Fin s → ℂ) (m : Fin s → ℕ) (jet : Fin s → ℂ[X])
     (hz_inj : Function.Injective z)
     (hz_lt1 : ∀ i, ‖z i‖ < 1)
@@ -165,7 +170,7 @@ example {s : ℕ}
   PaperStatements.lemma_3_2_integer_unit_interpolation_pointSet z m jet hz_inj hz_lt1 hz_ne0
     hm_pos conjIdx hconj_z hconj_m hconj_jet hjet_ne0 hjet_real_pos hN
 
-example {g h : ℝ[X]} (hg_mon : g.Monic)
+theorem expect_lemma_3_2_integer_unit_interpolation_openUnitDisk {g h : ℝ[X]} (hg_mon : g.Monic)
     (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
     (hroots_ne0 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → z ≠ 0)
     (hh_ne : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → (h.map Complex.ofRealHom).eval z ≠ 0)
@@ -183,7 +188,7 @@ example {g h : ℝ[X]} (hg_mon : g.Monic)
           analyticOrderAt (fun w => U w - (h.map Complex.ofRealHom).eval w) z) :=
   PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk hg_mon hroots_lt1 hroots_ne0 hh_ne hh_pos hN
 
-example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
+theorem expect_lemma_3_2_integer_unit_interpolation {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
     {g h : ℝ[X]} (hg_mon : g.Monic)
     (hroots_lt1 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → ‖z‖ < 1)
     (hroots_ne0 : ∀ z : ℂ, (g.map Complex.ofRealHom).IsRoot z → z ≠ 0)
@@ -199,7 +204,7 @@ example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
           analyticOrderAt (fun w => evalDisk u w - (h.map Complex.ofRealHom).eval w) z) :=
   PaperStatements.lemma_3_2_integer_unit_interpolation hr0 hr1 hg_mon hroots_lt1 hroots_ne0 hh_ne hh_pos hN
 
-example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
+theorem expect_lemma_3_3_integer_two_entry {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     ∀ (k : ℕ) (f g : DiskRing r ⊥),
       IsUnit f.val.constantCoeff →
       (∀ z ∈ Metric.closedBall (0 : ℂ) r, evalDisk f z = 0 → evalDisk g z ≠ 0) →
@@ -210,7 +215,7 @@ example {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
 
 /-! ### Sections 4–6: Graph Mixing, Shared Assembly, Laurent Presentation, and Higman Bridge -/
 
-example {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
+theorem expect_lemma_4_1_graph_mixing_eventually {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
     (hρ : 0 < ρ)
     (rd : ScalarRenewalData S B ρ β N₀)
@@ -242,7 +247,7 @@ example {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
             (prefixProd rd.h rd.m : PowerSeries S) * K i ⟨0, hl⟩) :=
   PaperStatements.lemma_4_1_graph_mixing_eventually hl B hρ rd hδ_int
 
-example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+theorem expect_lemma_4_1_graph_mixing {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ σ β : ℝ} {N₀ : ℕ}
     (hσ0 : 0 ≤ σ)
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
@@ -253,7 +258,7 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     Nonempty (GraphMixingData S hl B rd) :=
   PaperStatements.lemma_4_1_graph_mixing hl B hσ0 hdom hsub rd hδσ hδ_int
 
-example {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
+theorem expect_lemma_5_1_graph_assembly_abstract {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin k) (Fin k) S) {ρ β : ℝ} {N₀ : ℕ}
     (hρ : 0 < ρ)
     (rd : ScalarRenewalData S B ρ β N₀)
@@ -261,7 +266,7 @@ example {S : Subring ℝ} {k l : ℕ} (hl : 1 ≤ l)
     Nonempty (GraphAssemblyAbstractData S hl B rd gm) :=
   PaperStatements.lemma_5_1_graph_assembly_abstract hl B hρ rd gm
 
-example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
+theorem expect_lemma_5_1_graph_assembly {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     (B : Matrix (Fin l) (Fin l) S) {ρ β : ℝ} {N₀ : ℕ}
     (hdom : HasDominantSimplePositiveEigenvalue B ρ)
     (rd : ScalarRenewalData S B ρ β N₀)
@@ -269,7 +274,7 @@ example {S : Subring ℝ} {l : ℕ} (hl : 1 ≤ l)
     Nonempty (GraphAssemblyData S hl B rd gm) :=
   PaperStatements.lemma_5_1_graph_assembly hl B hdom rd gm
 
-example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+theorem expect_proposition_6_1_graph_module_privatePath {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
     {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
     {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
     (ga : GraphAssemblyData S hl B rd gm) :
@@ -285,7 +290,7 @@ example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
         (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) :=
   PaperStatements.proposition_6_1_graph_module_privatePath ga
 
-example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
+theorem expect_proposition_6_1_graph_module {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
     {B : Matrix (Fin l) (Fin l) S} {ρ β : ℝ} {N₀ : ℕ}
     {rd : ScalarRenewalData S B ρ β N₀} {gm : GraphMixingData S hl B rd}
     (ga : GraphAssemblyData S hl B rd gm) :
@@ -301,13 +306,13 @@ example {S : Subring ℝ} {l : ℕ} {hl : 1 ≤ l}
         (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hNl)))) :=
   PaperStatements.proposition_6_1_graph_module ga
 
-example {R : Type*} [CommRing R] {m n : ℕ}
+theorem expect_lemma_6_2_shiftEquivalent_of_dimModule {R : Type*} [CommRing R] {m n : ℕ}
     {A : Matrix (Fin m) (Fin m) R} {B : Matrix (Fin n) (Fin n) R}
     (e : DimensionModule A ≃ₗ[R[T;T⁻¹]] DimensionModule B) :
     ShiftEquivalent A B :=
   PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule e
 
-example {R : Type*} [CommRing R] {m n p q : ℕ}
+theorem expect_strongShiftEquivalent_of_elemPolyEquiv {R : Type*} [CommRing R] {m n p q : ℕ}
     {A : Matrix (Fin m) (Fin m) R} {B : Matrix (Fin n) (Fin n) R}
     (hsz : m + p = n + q)
     {U V : Matrix (Fin (m + p)) (Fin (m + p)) R[X]}
@@ -326,13 +331,13 @@ example {R : Type*} [CommRing R] {m n p q : ℕ}
 
 /-! ### Section 7: Direct Quadratic Proof and Size Bound -/
 
-example (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
+theorem expect_proposition_7_1_quadratic_direct (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
     (hdom : HasDominantSimplePositiveEigenvalueInt A ρ) (hirr : Irrational ρ) :
     ∃ (N : ℕ) (C : Matrix (Fin N) (Fin N) ℤ),
       IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A :=
   PaperStatements.proposition_7_1_quadratic_direct A hdom hirr
 
-example (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
+theorem expect_proposition_7_2_quadratic_size_bound (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
     (hdom : HasDominantSimplePositiveEigenvalueInt A ρ) (hirr : Irrational ρ) :
     let a : ℤ := A.trace
     let b : ℤ := |A.det|
@@ -343,9 +348,18 @@ example (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ}
       N ≤ 9 * L + 27 ∧ IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A) :=
   PaperStatements.proposition_7_2_quadratic_size_bound A hdom hirr
 
+theorem expect_proposition_7_2_quadratic_asymptotic_bound :
+    ∃ K : ℝ, 0 < K ∧
+      ∀ (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ},
+        HasDominantSimplePositiveEigenvalueInt A ρ → Irrational ρ →
+        ∃ (N : ℕ) (C : Matrix (Fin N) (Fin N) ℤ),
+          (N : ℝ) ≤ K * Real.sqrt (|A.det| : ℝ) * Real.log (2 * (|A.det| : ℝ)) ∧
+          IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A :=
+  PaperStatements.proposition_7_2_quadratic_asymptotic_bound
+
 /-! ### Section 8: Exact Examples, Obstructions, and Realization Certificates -/
 
-example (q : ℕ) :
+theorem expect_proposition_8_1_order_three_family (q : ℕ) :
     let h : ℤ := 9 * (q : ℤ) + 5
     let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 0, 2; 0, 1, -1]
     let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 2, 0; h, 2 * h]
@@ -364,7 +378,7 @@ example (q : ℕ) :
     revCharPoly C₂ = revCharPoly B :=
   PaperStatements.proposition_8_1_order_three_family q
 
-example (r : ℕ) :
+theorem expect_proposition_8_1_order_three_all_mod3 (r : ℕ) :
     let h : ℤ := 3 * (r : ℤ) + 2
     let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 0, 2; 0, 1, -1]
     let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 2, 0; h, 2 * h]
@@ -380,15 +394,15 @@ example (r : ℕ) :
     revCharPoly C₂ = revCharPoly B :=
   PaperStatements.proposition_8_1_order_three_all_mod3 r
 
-example {N : ℕ} (B : Matrix (Fin N) (Fin N) ℤ)
+theorem expect_proposition_8_2_rank_two_trace_bound {N : ℕ} (B : Matrix (Fin N) (Fin N) ℤ)
     (hprim : IsPrimitiveInt B) (hrank : (B.map (Int.castRingHom ℝ)).rank = 2) :
     let d : ℕ := (Finset.univ.filter fun i : Fin N => 0 < B i i).card
     ∃ (M : ℕ) (A : Matrix (Fin M) (Fin M) ℤ),
-      M ≤ d + 2 ∧ M ≤ B.trace.toNat + 2 ∧
+      M ≤ d + 2 ∧ d + 2 ≤ B.trace.toNat + 2 ∧ (d : ℤ) + 2 ≤ B.trace + 2 ∧ M ≤ B.trace.toNat + 2 ∧
       IsPrimitiveInt A ∧ ElemStrongShiftEquivalentNonnegInt B A :=
   PaperStatements.proposition_8_2_rank_two_trace_bound B hprim hrank
 
-example :
+theorem expect_example_bh1993_optimal_order4 :
     let B₀ : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
     let A₀ : Matrix (Fin 4) (Fin 4) ℤ := !![1, 0, 1, 1; 0, 0, 1, 3; 1, 2, 0, 2; 2, 2, 0, 0]
     let X : Matrix (Fin 4) (Fin 2) ℤ := !![1, 0; 2, -1; 1, 1; 0, 2]
@@ -403,7 +417,7 @@ example :
     (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B₀) :=
   PaperStatements.example_bh1993_optimal_order4
 
-example (h : ℕ) (hh : 1 ≤ h) :
+theorem expect_proposition_8_3_minimum_order_four_family (h : ℕ) (hh : 1 ≤ h) :
     let m : ℤ := 4 * (h : ℤ) - 1
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2 * (h : ℤ), m; m, 1 - 2 * (h : ℤ)]
     let k : ℤ := 20 * (h : ℤ) ^ 2 - 10 * (h : ℤ) + 1
@@ -411,9 +425,15 @@ example (h : ℕ) (hh : 1 ≤ h) :
     let b : ℤ := (h : ℤ) * (10 * (h : ℤ) - 7)
     let A : Matrix (Fin 4) (Fin 4) ℤ :=
       !![1, 0, 1, 1; 0, 0, 1, 5 * (h : ℤ); b - (h : ℤ), b, 0, (h : ℤ) * d; 1, 1, 0, 0]
+    let X : Matrix (Fin 4) (Fin 2) ℤ := !![(h : ℤ), 2 * (h : ℤ) - 1; (h : ℤ), 2 * (h : ℤ); b, (h : ℤ); 1, 0]
+    let Y : Matrix (Fin 2) (Fin 4) ℤ := !![1, 0, 2, 5 * (h : ℤ) + 1; 5 * (h : ℤ) - 2, d, -1, -1]
     let C₂ : Matrix (Fin 2) (Fin 2) ℤ := !![0, k; 1, 1]
     4 * k = 5 * m ^ 2 - 1 ∧
     IsPrimitiveInt A ∧
+    A * X = X * B ∧
+    Y * A = B * Y ∧
+    X * Y = A ^ 2 ∧
+    Y * X = B ^ 2 ∧
     ShiftEquivalent A B ∧
     StrongShiftEquivalent A B ∧
     (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B) ∧
@@ -422,7 +442,7 @@ example (h : ℕ) (hh : 1 ≤ h) :
     revCharPoly C₂ = revCharPoly B :=
   PaperStatements.proposition_8_3_minimum_order_four_family h hh
 
-example :
+theorem expect_example_M_optimal_order3 :
     let M : Matrix (Fin 2) (Fin 2) ℤ := !![3, 5; 7, -2]
     let F : Matrix (Fin 2) (Fin 3) ℤ := !![1, 2, 0; 0, -1, 1]
     let G : Matrix (Fin 3) (Fin 2) ℤ := !![1, 1; 1, 2; 8, 0]
@@ -435,7 +455,7 @@ example :
     (∀ (N : ℕ), N ≤ 2 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C M) :=
   PaperStatements.example_M_optimal_order3
 
-example (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
+theorem expect_example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, u; v, -1]
     (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c00 i j).support.card) = 39 ∧
     (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c10 i j).support.card) = 35 ∧
@@ -448,27 +468,78 @@ example (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
     W_fam (u - 3) (v - 3) =
       W_fam_c00 + Polynomial.C (u - 3) • W_fam_c10 + Polynomial.C (v - 3) • W_fam_c01 +
       Polynomial.C ((u - 3) * (v - 3)) • W_fam_c11 ∧
-    ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
-      IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
+    IsPrimitiveInt (fam31Mat u v) ∧
+    StrongShiftEquivalent (fam31Mat u v) B ∧
+    ShiftEquivalent (fam31Mat u v) B :=
   PaperStatements.example_uniform_family_order31 u v hu hv
 
-example :
+theorem expect_example_B33_order31_lag29 :
+    let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
+    let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 3
+    IsPrimitiveInt A ∧
+    A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 11) ∧
+    A * R_B33 = R_B33 * B ∧
+    V_B33 * A = B * V_B33 ∧
+    R_B33 * V_B33 = A ^ 29 ∧
+    V_B33 * R_B33 = B ^ 29 ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B :=
+  PaperStatements.example_B33_order31_lag29
+
+theorem expect_example_B313_order31_lag29 :
+    let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 13, -1]
+    let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 13
+    IsPrimitiveInt A ∧
+    A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 41) ∧
+    A * R_B313 = R_B313 * B ∧
+    V_B313 * A = B * V_B313 ∧
+    R_B313 * V_B313 = A ^ 29 ∧
+    V_B313 * R_B313 = B ^ 29 ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B :=
+  PaperStatements.example_B313_order31_lag29
+
+theorem expect_example_M_order31_from_family :
     let M : Matrix (Fin 2) (Fin 2) ℤ := !![3, 5; 7, -2]
-    ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
-      IsPrimitiveInt A ∧ StrongShiftEquivalent A M ∧ ShiftEquivalent A M :=
+    let H : Matrix (Fin 2) (Fin 2) ℤ := !![-3, -1; -2, -1]
+    let Hi : Matrix (Fin 2) (Fin 2) ℤ := !![-1, 1; 2, -3]
+    let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 13
+    let R_M : Matrix (Fin 31) (Fin 2) ℤ := R_B313 * Hi
+    let V_M : Matrix (Fin 2) (Fin 31) ℤ := H * V_B313
+    H * Hi = 1 ∧ Hi * H = 1 ∧ H * !![(2 : ℤ), 3; 13, -1] * Hi = M ∧
+    IsPrimitiveInt A ∧
+    A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 41) ∧
+    A * R_M = R_M * M ∧
+    V_M * A = M * V_M ∧
+    R_M * V_M = A ^ 29 ∧
+    V_M * R_M = M ^ 29 ∧
+    StrongShiftEquivalent A M ∧
+    ShiftEquivalent A M :=
   PaperStatements.example_M_order31_from_family
 
-example :
+theorem expect_example_forward_diag8_J2_order33 :
     let B : Matrix (Fin 3) (Fin 3) ℤ := !![8, 0, 0; 0, -1, 1; 0, 0, -1]
-    ∃ A : Matrix (Fin 33) (Fin 33) ℤ,
-      IsPrimitiveInt A ∧
-      (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 ∧
-      revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 ∧
-      A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 ∧
-      StrongShiftEquivalent A B ∧ ShiftEquivalent A B :=
+    let A : Matrix (Fin 33) (Fin 33) ℤ := fwd33Mat
+    let D_snf : Matrix (Fin 33) (Fin 33) ℤ :=
+      Matrix.diagonal fun i : Fin 33 => if i.val < 31 then 1 else if i.val = 31 then 9 else 0
+    IsPrimitiveInt A ∧
+    (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 ∧
+    revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 ∧
+    A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 ∧
+    (∃ U Ui V Vi : Matrix (Fin 33) (Fin 33) ℤ,
+      U * Ui = 1 ∧ Ui * U = 1 ∧ V * Vi = 1 ∧ Vi * V = 1 ∧ U * (1 + A) * V = D_snf) ∧
+    Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin ((1 + A).map (Int.castRingHom ℚ)))) = 1 ∧
+    (∀ k : ℕ, 2 ≤ k →
+      Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + A).map (Int.castRingHom ℚ)) ^ k))) = 2) ∧
+    A * R_fwd33 = R_fwd33 * B ∧
+    V_fwd33 * A = B * V_fwd33 ∧
+    R_fwd33 * V_fwd33 = A ^ 21 ∧
+    V_fwd33 * R_fwd33 = B ^ 21 ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B :=
   PaperStatements.example_forward_diag8_J2_order33
 
-example :
+theorem expect_example_nonfield_Z_sqrt2_half_order20 :
     subringZSqrt2Half ≠ ⊥ ∧
     ¬ IsField subringZSqrt2Half ∧
     (∀ r : ℂ, (nonfield_f.map (Complex.ofRealHom.comp subringZSqrt2Half.subtype)).IsRoot r →
@@ -503,7 +574,7 @@ example :
       ((A ^ 7).trace : ℝ) = 14 :=
   PaperStatements.example_nonfield_Z_sqrt2_half_order20
 
-example :
+theorem expect_example_laurent_two_hub_two_stage_order23 :
     IsPrimitiveInt adj23 ∧
     (∀ i j : Fin 23, 0 < (adj23 ^ 11) i j) ∧
     change23.det = 1 ∧
@@ -524,3 +595,57 @@ example :
   PaperStatements.example_laurent_two_hub_two_stage_order23
 
 end GeneralizedSpectralConjecture.StatementCheck
+
+open Lean
+def compareSpecs : MetaM Unit := do
+  let pairs : List (Name × Name) := [
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_theorem_1_1_sufficiency, `GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_sufficiency),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_theorem_1_1_integer_sufficiency, `GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_integer_sufficiency),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_theorem_1_1_necessity, `GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_necessity),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_theorem_1_1_iff, `GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_iff),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_theorem_1_1_integer_iff, `GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_integer_iff),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_2_1_dense, `GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_dense),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_2_1_integer, `GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_integer),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_2_2_scalar_peeling, `GeneralizedSpectralConjecture.PaperStatements.lemma_2_2_scalar_peeling),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_3_1_polynomial_normalization_seq, `GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization_seq),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_3_1_polynomial_normalization, `GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_3_2_integer_unit_interpolation_pointSet, `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_pointSet),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_3_2_integer_unit_interpolation_openUnitDisk, `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_3_2_integer_unit_interpolation, `GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_3_3_integer_two_entry, `GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_4_1_graph_mixing_eventually, `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing_eventually),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_4_1_graph_mixing, `GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_5_1_graph_assembly_abstract, `GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly_abstract),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_5_1_graph_assembly, `GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_6_1_graph_module_privatePath, `GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module_privatePath),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_6_1_graph_module, `GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_lemma_6_2_shiftEquivalent_of_dimModule, `GeneralizedSpectralConjecture.PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_strongShiftEquivalent_of_elemPolyEquiv, `GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_7_1_quadratic_direct, `GeneralizedSpectralConjecture.PaperStatements.proposition_7_1_quadratic_direct),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_7_2_quadratic_size_bound, `GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_size_bound),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_7_2_quadratic_asymptotic_bound, `GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_asymptotic_bound),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_8_1_order_three_family, `GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_family),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_8_1_order_three_all_mod3, `GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_all_mod3),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_8_2_rank_two_trace_bound, `GeneralizedSpectralConjecture.PaperStatements.proposition_8_2_rank_two_trace_bound),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_proposition_8_3_minimum_order_four_family, `GeneralizedSpectralConjecture.PaperStatements.proposition_8_3_minimum_order_four_family),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_bh1993_optimal_order4, `GeneralizedSpectralConjecture.PaperStatements.example_bh1993_optimal_order4),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_M_optimal_order3, `GeneralizedSpectralConjecture.PaperStatements.example_M_optimal_order3),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_uniform_family_order31, `GeneralizedSpectralConjecture.PaperStatements.example_uniform_family_order31),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_B33_order31_lag29, `GeneralizedSpectralConjecture.PaperStatements.example_B33_order31_lag29),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_B313_order31_lag29, `GeneralizedSpectralConjecture.PaperStatements.example_B313_order31_lag29),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_M_order31_from_family, `GeneralizedSpectralConjecture.PaperStatements.example_M_order31_from_family),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_forward_diag8_J2_order33, `GeneralizedSpectralConjecture.PaperStatements.example_forward_diag8_J2_order33),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_nonfield_Z_sqrt2_half_order20, `GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20),
+    (`GeneralizedSpectralConjecture.StatementCheck.expect_example_laurent_two_hub_two_stage_order23, `GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23)
+  ]
+  for (a,b) in pairs do
+    let x ← getConstInfo a
+    let y ← getConstInfo b
+    unless x.levelParams.length == y.levelParams.length do throwError "universes {b}"
+    let z := y.type.instantiateLevelParams y.levelParams (x.levelParams.map Level.param)
+    let ok ← Meta.isDefEq x.type z
+    IO.println s!"SIG {b} expr={x.type == z} defeq={ok}"
+    unless ok do throwError "type mismatch {b}"
+  IO.println s!"STATEMENT_CHECK_DEFEQ_PASSED {pairs.length}"
+
+#eval compareSpecs

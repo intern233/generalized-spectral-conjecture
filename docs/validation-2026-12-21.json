@@ -1,5 +1,5 @@
 {
-  "start_utc": "2026-12-21T03:29:38Z",
+  "start_utc": "2026-12-21T20:23:00Z",
   "source_root": ".",
   "skip_build": false,
   "checks": [
@@ -12,7 +12,7 @@
         "--version"
       ],
       "exit_code": 0,
-      "seconds": 0.98,
+      "seconds": 1.36,
       "status": "passed"
     },
     {
@@ -23,7 +23,7 @@
         "build"
       ],
       "exit_code": 0,
-      "seconds": 3.73,
+      "seconds": 5.49,
       "status": "passed"
     },
     {
@@ -38,7 +38,7 @@
         "tools/StatementCheck.lean"
       ],
       "exit_code": 0,
-      "seconds": 8.75,
+      "seconds": 13.48,
       "status": "passed"
     },
     {
@@ -53,7 +53,7 @@
         "tools/Audit.lean"
       ],
       "exit_code": 0,
-      "seconds": 9.18,
+      "seconds": 12.62,
       "status": "passed"
     },
     {
@@ -66,18 +66,18 @@
         "GeneralizedSpectralConjecture"
       ],
       "exit_code": 0,
-      "seconds": 90.96,
+      "seconds": 125.54,
       "status": "passed"
     }
   ],
   "sources": {
     "module_count": 18,
-    "total_source_bytes": 1906180,
-    "total_source_lines": 32370,
-    "inventory_sha256": "82f41e9261b0929e9580047c284413a1f88343ed6525b4933e23dafa3d0418c5",
-    "audit_lean_sha256": "d0548659d1d6ceba7b6f53a88c054b8f1929c891dba0631b475b1ba6e0f2020b",
-    "statement_check_lean_sha256": "5307aa84c9aa3612db6525abbfb5942fca482193992d5a75605675e449024b94",
-    "verify_release_py_sha256": "577006210b0938c78db83f1cdb9625afac20df7d0831e4c522f9c85e1744a4ea",
+    "total_source_bytes": 2010632,
+    "total_source_lines": 34049,
+    "inventory_sha256": "37b75e8938c827406036cea14b1dec94970a6900706f0243b828429134413150",
+    "audit_lean_sha256": "c49325d6f1493667bee407934d120bec49601340b4183fcbbd12ed087005d4da",
+    "statement_check_lean_sha256": "0df1d987caf53943d49f2f2d9d5ce1030cde67960c8c0ac93972b4013de24411",
+    "verify_release_py_sha256": "dd31384b95ed0dba1b8cfa83268795359bd3f8d0e07f618a5547aa8629eb9a80",
     "toolchain": "leanprover/lean4:v4.33.1",
     "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474"
   },
@@ -86,6 +86,16 @@
     "forbidden_hits": []
   },
   "lean_version": "Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)",
+  "statement_check_summary": {
+    "checked_count": 38,
+    "expected_count": 38,
+    "all_defeq": true,
+    "expr_equal_count": 36,
+    "defeq_only_declarations": [
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_dense",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_integer"
+    ]
+  },
   "audit_summary": {
     "paper_declarations": [
       "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_sufficiency : [propext, Classical.choice, Quot.sound]",
@@ -112,6 +122,7 @@
       "GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_7_1_quadratic_direct : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_size_bound : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_asymptotic_bound : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_family : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_all_mod3 : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_8_2_rank_two_trace_bound : [propext, Classical.choice, Quot.sound]",
@@ -119,18 +130,25 @@
       "GeneralizedSpectralConjecture.PaperStatements.proposition_8_3_minimum_order_four_family : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.example_M_optimal_order3 : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.example_uniform_family_order31 : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_B33_order31_lag29 : [propext, Classical.choice, Quot.sound]",
+      "GeneralizedSpectralConjecture.PaperStatements.example_B313_order31_lag29 : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.example_M_order31_from_family : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.example_forward_diag8_J2_order33 : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20 : [propext, Classical.choice, Quot.sound]",
       "GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23 : [propext, Classical.choice, Quot.sound]"
     ],
     "audited_modules": 18,
-    "audited_owned_declarations": 3318,
-    "audited_theorem_bodies": 2822,
+    "audited_owned_declarations": 3524,
+    "audited_theorem_bodies": 2992,
     "compiler_partial_aux": "3 (self_edges=3, nonself_refs=0)",
-    "audited_paper_declarations": 35
+    "audited_paper_declarations": 38,
+    "compiler_partial_aux_parsed": {
+      "count": 3,
+      "self_edges": 3,
+      "nonself_refs": 0
+    }
   },
-  "finished_utc": "2026-12-21T03:31:33Z",
+  "finished_utc": "2026-12-21T20:25:41Z",
   "status": "passed",
   "exit_code": 0
 }

@@ -17,7 +17,7 @@ Audits every module in the `GeneralizedSpectralConjecture` package:
      owned declaration — scanning types, values, ALL theorem proof bodies via
      `ConstantInfo.getUsedConstantsAsSet`, and recursor rules — are permitted);
    - verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
-3. Explicitly checks all 35 canonical paper declarations in `PaperStatements`.
+3. Explicitly checks all 38 canonical paper declarations in `PaperStatements`.
 -/
 
 open Lean
@@ -73,6 +73,7 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_7_1_quadratic_direct
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_size_bound
+  , `GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_asymptotic_bound
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_family
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_all_mod3
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_2_rank_two_trace_bound
@@ -80,6 +81,8 @@ def paperDeclarations : List Name :=
   , `GeneralizedSpectralConjecture.PaperStatements.proposition_8_3_minimum_order_four_family
   , `GeneralizedSpectralConjecture.PaperStatements.example_M_optimal_order3
   , `GeneralizedSpectralConjecture.PaperStatements.example_uniform_family_order31
+  , `GeneralizedSpectralConjecture.PaperStatements.example_B33_order31_lag29
+  , `GeneralizedSpectralConjecture.PaperStatements.example_B313_order31_lag29
   , `GeneralizedSpectralConjecture.PaperStatements.example_M_order31_from_family
   , `GeneralizedSpectralConjecture.PaperStatements.example_forward_diag8_J2_order33
   , `GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20
@@ -172,7 +175,7 @@ def runAudit : MetaM Unit := do
 {String.intercalate "
 " badDecls.reverse}"
 
-  -- 3. Verify all 35 canonical paper declarations and print their exact axiom sets
+  -- 3. Verify all 38 canonical paper declarations and print their exact axiom sets
   for decl in paperDeclarations do
     let some _ := env.find? decl
       | throwError "Missing PaperStatements declaration: {decl}"

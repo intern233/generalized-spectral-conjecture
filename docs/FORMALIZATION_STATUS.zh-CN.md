@@ -2,11 +2,11 @@
 
 [English](FORMALIZATION_STATUS.md) | **简体中文**
 
-[配套英文论文](../paper/generalized-spectral-conjecture.pdf)（[LaTeX 源码](../paper/generalized-spectral-conjecture.tex)）正文所陈述的每一条编号定理、命题、引理与具体实现证书均已在本 Lean 4 工程中完整闭合。全部 18 个源码模块在 `warningAsError = true` 条件下零警告通过编译，词法扫描零违规，全部 35 条规范论文声明由 [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) 逐字核验类型，且全部项目自有声明严格归约至 Lean 4 三大标准公理 `propext`、`Classical.choice`、`Quot.sound`。
+[配套英文论文](../paper/generalized-spectral-conjecture.pdf)（[LaTeX 源码](../paper/generalized-spectral-conjecture.tex)）所陈述的全部编号结果与实现结论均已在本 Lean 4 工程中给出闭合证明。部分辅助恒等式与见证构造位于证明体中；下方范围说明明确区分公开类型、证明体内部构造与归档脚本中的补充数值核验。全部 18 个源码模块在 `warningAsError = true` 条件下零警告通过编译，词法扫描零违规，全部 38 条规范论文声明由 [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) 同时执行逐字类型检查与对齐宇宙参数后的完整类型 `Meta.isDefEq` 校验，且全部项目自有声明严格归约至 Lean 4 三大标准公理 `propext`、`Classical.choice`、`Quot.sound`。
 
-## 规范论文声明清单（35 条）
+## 规范论文声明清单（38 条）
 
-[`GeneralizedSpectralConjecture/PaperStatements.lean`](../GeneralizedSpectralConjecture/PaperStatements.lean) 导出的全部 35 条规范声明均由 [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) 逐字核验，并由 [`tools/Audit.lean`](../tools/Audit.lean) 直接审计：
+[`GeneralizedSpectralConjecture/PaperStatements.lean`](../GeneralizedSpectralConjecture/PaperStatements.lean) 导出的全部 38 条规范声明均由 [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) 执行逐字与完整类型 `Meta.isDefEq` 核验，并由 [`tools/Audit.lean`](../tools/Audit.lean) 与 [`tools/verify_release.py`](../tools/verify_release.py) 按精确声明名集合直接审计：
 
 | 章节 | 论文条目 | `PaperStatements.*` 声明 | 所在模块 | 状态 |
 | --- | --- | --- | --- | --- |
@@ -28,27 +28,30 @@
 | 4 | 引理 4.1（打包见证形式） | `lemma_4_1_graph_mixing` | `GraphAssembly.lean` | 已闭合 |
 | 5 | 引理 5.1（纯系数抽象形式） | `lemma_5_1_graph_assembly_abstract` | `GraphAssembly.lean` | 已闭合（与 $U_L, V_L, T$ 及阶数 $k$ 解耦） |
 | 5 | 引理 5.1（打包 `GraphMixingData` 形式） | `lemma_5_1_graph_assembly` | `GraphAssembly.lean` | 已闭合 |
-| 6 | 命题 6.1（私有路径细分） | `proposition_6_1_graph_module_privatePath` | `MainTheorem.lean` | 已闭合 |
-| 6 | 命题 6.1（终点后缀共享） | `proposition_6_1_graph_module` | `MainTheorem.lean` | 已闭合 |
+| 6 | 命题 6.1（私有路径细分） | `proposition_6_1_graph_module_privatePath` | `MainTheorem.lean` | 已闭合（基于保留 `hK_def` 的同阶 `GraphMixingData`） |
+| 6 | 命题 6.1（终点后缀共享） | `proposition_6_1_graph_module` | `MainTheorem.lean` | 已闭合（基于保留 `hK_def` 的同阶 `GraphMixingData`） |
 | 6 | 引理 6.2 | `lemma_6_2_shiftEquivalent_of_dimModule` | `ShiftEquivAlgebra.lean` | 已闭合 |
 | 6 | 强 GSC Higman 桥梁 | `strongShiftEquivalent_of_elemPolyEquiv` | `StrongShiftEquiv.lean` | 已闭合（对任意含幺 $S$ 自洽成立） |
 | 7 | 命题 7.1 | `proposition_7_1_quadratic_direct` | `QuadraticDirect.lean` | 已闭合 |
-| 7 | 命题 7.2 | `proposition_7_2_quadratic_size_bound` | `QuadraticDirect.lean` | 已闭合（$\le 9L + 27$） |
+| 7 | 命题 7.2（显式上界） | `proposition_7_2_quadratic_size_bound` | `QuadraticDirect.lean` | 已闭合（$\le 9L + 27$） |
+| 7 | 命题 7.2（渐近上界） | `proposition_7_2_quadratic_asymptotic_bound` | `QuadraticDirect.lean` | 已闭合（$O(\sqrt{b}\log(2b))$，显式常数 $K = 468$） |
 | 8 | 命题 8.1（$h = 9q + 5$） | `proposition_8_1_order_three_family` | `Examples.lean` | 已闭合 |
 | 8 | 命题 8.1（全体正 $h \equiv 2 \pmod 3$） | `proposition_8_1_order_three_all_mod3` | `Examples.lean` | 已闭合（一般 3 阶最小性注记） |
-| 8 | 命题 8.2 | `proposition_8_2_rank_two_trace_bound` | `Examples.lean` | 已闭合 |
+| 8 | 命题 8.2 | `proposition_8_2_rank_two_trace_bound` | `Examples.lean` | 已闭合（公开 $M \le d + 2 \le \operatorname{tr} B + 2$ 中间不等式） |
 | 8 | 1993 年矩阵 $B_0$ | `example_bh1993_optimal_order4` | `Examples.lean` | 已闭合（最优 4 阶、最小元 = 2 + 最小阶下界） |
-| 8 | 命题 8.3 | `proposition_8_3_minimum_order_four_family` | `Examples.lean` | 已闭合 |
+| 8 | 命题 8.3 | `proposition_8_3_minimum_order_four_family` | `Examples.lean` | 已闭合（公开显式 $X, Y$ 与滞后 2 四式） |
 | 8 | 基准矩阵 $M$ | `example_M_optimal_order3` | `Examples.lean` | 已闭合（最优 3 阶） |
-| 8 | 一致族 $B_{u,v}$（$u,v \ge 3$） | `example_uniform_family_order31` | `ConcreteCertificates.lean` | 已闭合（31 阶，含 39/35/35/35 正项计数） |
-| 8 | 由 $B_{3,13}$ 导出 $M$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | 已闭合（31 阶内核证书） |
-| 8 | 正向构造 $\operatorname{diag}(8, J_2(-1))$ | `example_forward_diag8_J2_order33` | `ConcreteCertificates.lean` | 已闭合（33 阶、102 非零元、精确 `revCharPoly` 与 `charpoly`） |
-| 8 | 非域 $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | 已闭合（20 阶、非域证明、显式 $B$、$\det P = 2^{28}$、$B$ 与 $A$ 共同的精确广义核维数 3,4,4,… [Jordan 块 2,1,1]、SSE 与滞后 3 SE） |
+| 8 | 一致族 $B_{u,v}$（$u,v \ge 3$） | `example_uniform_family_order31` | `ConcreteCertificates.lean` | 已闭合（直接锁定于显式 `fam31Mat u v`、`fam31VertMap`，含 39/35/35/35 正项计数） |
+| 8 | 1993 年 $B_{3,3}$ 的 31 阶滞后 29 证书 | `example_B33_order31_lag29` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 3`、精确 `charpoly`、显式 `R_B33, V_B33` 与滞后 29 四式） |
+| 8 | $B_{3,13}$ 的 31 阶滞后 29 证书 | `example_B313_order31_lag29` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 13`、精确 `charpoly`、显式 `R_B313, V_B313` 与滞后 29 四式） |
+| 8 | 由 $B_{3,13}$ 导出 $M$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 13`、显式 `H, Hi`、`R_M = R_B313 * Hi`、`V_M = H * V_B313` 与滞后 29 四式） |
+| 8 | 正向构造 $\operatorname{diag}(8, J_2(-1))$ | `example_forward_diag8_J2_order33` | `ConcreteCertificates.lean` | 已闭合（直接锁定于显式 `fwd33Mat`、`fwd33VertMap`，102 非零元、精确 `revCharPoly` 与 `charpoly`、整数 Smith 标准型 $\operatorname{diag}(1^{[31]}, 9, 0)$、有理零度 $1$ 与 $2$、显式 `R_fwd33, V_fwd33` 与滞后 21 四式） |
+| 8 | 非域 $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | 已闭合（20 阶、非域证明、显式 $B$、经清分母 PLU 恒等式验证的 $\det P = 2^{28}$、$B$ 与 $A$ 共同的精确广义核维数 3,4,4,… [Jordan 块 2,1,1]、SSE 与滞后 3 SE） |
 | 8 | 双枢纽双阶段 Laurent 链 | `example_laurent_two_hub_two_stage_order23` | `ConcreteCertificates.lean` | 已闭合（23 阶本原图，公开锁定 $A^{11} > 0$ 与 $\det C_{23} = 1$、$\mathrm{SL}_{23}(\mathbb{Z}[t])$ 消元与 Laurent 乘子） |
 
 ### 范围说明
 
-论文第 1–8 节陈述的全部编号定理、命题、引理及具体实现证书均锁定于上述 35 条 Lean 4 公开类型中（命题 7.2 的 $O(\sqrt{b}\log(2b))$ 渐近阶数界由已形式化的 $\le 9L + 27$ 显式上界直接推出）。原始归档验证包中配套 Python 脚本额外计算的若干数值附件（例如 31 阶特例 $B_{3,3}$、$B_{3,13}$ 的显式滞后 29 见证，或 33 阶正向矩阵 $I+A$ 的 Smith 标准型与滞后 21 见证）属于程序复算的补充数据，不在本论文的形式化声明清单内。
+论文第 1–8 节陈述的全部编号结果与实现结论均锁定于上述 38 条 Lean 4 公开类型中，涵盖命题 7.2 的 $O(\sqrt{b}\log(2b))$ 渐近阶数界、命题 8.2 的中间迹不等式、命题 8.3 的显式滞后 2 见证四式、显式规范矩阵 `fam31Mat` 与 `fwd33Mat`、$B_{3,3}/B_{3,13}/M$ 的滞后 29 整数证书，以及 `fwd33Mat` 的整数 Smith 标准型、有理零度与滞后 21 整数证书。部分内部见证构造（例如 20 阶非域例的清分母 PLU 矩阵以及 33 阶滞后 21 证明所用的 Krylov 幂零基）位于对应 Lean 证明体中。归档 Python 脚本中目前仍仅做程序复算的仅有若干数值抽检（56 组二次网格抽检、一致 31 阶族 1000 组参数抽检、320 位高精度复插值数值抽检），其对应的全部一般性定理（命题 7.1–7.2、`example_uniform_family_order31`、引理 3.2）均已在 Lean 4 中对全称参数严格证明。
 
 ## 服务器验证记录
 
@@ -56,11 +59,11 @@
 
 - **工具链**：`leanprover/lean4:v4.33.1`（`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`）
 - **Mathlib**：`0df444a360eaa60ab8c11dca51a86af692955474`
-- **源码清单**：18 个模块、32,370 行、1,906,180 字节（`inventory_sha256: 82f41e9261b0929e9580047c284413a1f88343ed6525b4933e23dafa3d0418c5`，`audit_lean_sha256: d0548659d1d6ceba7b6f53a88c054b8f1929c891dba0631b475b1ba6e0f2020b`，`statement_check_lean_sha256: 5307aa84c9aa3612db6525abbfb5942fca482193992d5a75605675e449024b94`，`verify_release_py_sha256: 577006210b0938c78db83f1cdb9625afac20df7d0831e4c522f9c85e1744a4ea`）
+- **源码清单**：18 个模块、34,049 行、2,010,632 字节（`inventory_sha256: 37b75e8938c827406036cea14b1dec94970a6900706f0243b828429134413150`，`audit_lean_sha256: c49325d6f1493667bee407934d120bec49601340b4183fcbbd12ed087005d4da`，`statement_check_lean_sha256: 0df1d987caf53943d49f2f2d9d5ce1030cde67960c8c0ac93972b4013de24411`，`verify_release_py_sha256: dd31384b95ed0dba1b8cfa83268795359bd3f8d0e07f618a5547aa8629eb9a80`）
 - **词法扫描**：扫描全部 20 个文件（18 个项目模块 + `tools/StatementCheck.lean` + `tools/Audit.lean`），按规则 0 违规（18 个库模块与 `tools/StatementCheck.lean` 禁用词 0 命中；`tools/Audit.lean` 仅在安全枚举模式匹配中豁免 `.partial`）
 - **严格构建**：`lake --wfail build`（`warningAsError = true`），退出码 0
-- **逐字声明类型核验**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`，退出码 0（全部 35 条规范声明）
-- **模块归属三大公理审计**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`，退出码 0 — `audited_modules = 18`、`audited_owned_declarations = 3318`、`audited_theorem_bodies = 2822`、`compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)`（通过 `getUsedConstantsAsSet` 与递归器规则全量扫描类型、定义值、定理证明体与递归规则）、`audited_paper_declarations = 35`（全部互异），全部仅依赖 `[propext, Classical.choice, Quot.sound]`，零 `unsafe`/`opaque`/`axiom`/`@[extern]`/`@[implemented_by]`/手写 `partial` 声明。
+- **逐字与 `Meta.isDefEq` 完整类型核验**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`，退出码 0 — `STATEMENT_CHECK_DEFEQ_PASSED 38`（全部 38/38 对齐宇宙参数后完整类型 `Meta.isDefEq = true`；36/38 原始 `Expr ==`，2/38 在 `proposition_2_1_dense` 与 `proposition_2_1_integer` 为可定义相等；`tools/verify_release.py` 校验精确名称集合）
+- **模块归属三大公理审计**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`，退出码 0 — `audited_modules = 18`、`audited_owned_declarations = 3524`、`audited_theorem_bodies = 2992`、精确解析 `compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)`（通过 `getUsedConstantsAsSet` 与递归器规则全量扫描类型、定义值、定理证明体与递归规则）、`audited_paper_declarations = 38`（精确名称集合一致，无缺项/重名/多余项），全部仅依赖 `[propext, Classical.choice, Quot.sound]`，零 `unsafe`/`opaque`/`axiom`/`@[extern]`/`@[implemented_by]`/手写 `partial` 声明。
 - **内核重放**：`LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`，退出码 0（对全部 18 个模块的可重放声明执行内核重放；按 Lean `Lean/Replay.lean`，重放跳过 3 个编译器生成的 `._unsafe_rec` 运行时辅助常量）。
 
 ## 复现验证

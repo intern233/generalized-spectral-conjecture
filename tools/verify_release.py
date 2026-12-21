@@ -5,7 +5,7 @@ Checks:
   1. Source inventory (SHA-256 digests of all 18 modules, tools, and manifests; module import closure; pinned toolchain/mathlib).
   2. Comment/string-stripped lexical scan across all 20 Lean files (18 modules + StatementCheck.lean + Audit.lean).
   3. Strict `lake --wfail build` (warningAsError = true, autoImplicit = false, relaxedAutoImplicit = false).
-  4. Verbatim statement-type verification (`tools/StatementCheck.lean`, all 35 canonical PaperStatements declarations).
+  4. Verbatim and full-type `Meta.isDefEq` statement verification (`tools/StatementCheck.lean`, all 38 canonical PaperStatements declarations).
   5. Module-ownership three-axiom and dependency audit (`tools/Audit.lean`, including theorem proof bodies & recursor rules).
   6. Replayable-declaration kernel replay (`LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`).
 """
@@ -26,6 +26,48 @@ ROOT = Path(__file__).resolve().parent.parent
 TOOLCHAIN = "leanprover/lean4:v4.33.1"
 MATHLIB_REV = "0df444a360eaa60ab8c11dca51a86af692955474"
 PROJECT_PREFIX = "GeneralizedSpectralConjecture"
+
+EXPECTED_PAPER_DECLARATIONS = [
+    "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_sufficiency",
+    "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_integer_sufficiency",
+    "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_necessity",
+    "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_iff",
+    "GeneralizedSpectralConjecture.PaperStatements.theorem_1_1_integer_iff",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_dense",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_integer",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_2_2_scalar_peeling",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization_seq",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_3_1_polynomial_normalization",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_pointSet",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation_openUnitDisk",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_3_2_integer_unit_interpolation",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_3_3_integer_two_entry",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing_eventually",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_4_1_graph_mixing",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly_abstract",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_5_1_graph_assembly",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module_privatePath",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_6_1_graph_module",
+    "GeneralizedSpectralConjecture.PaperStatements.lemma_6_2_shiftEquivalent_of_dimModule",
+    "GeneralizedSpectralConjecture.PaperStatements.strongShiftEquivalent_of_elemPolyEquiv",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_7_1_quadratic_direct",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_size_bound",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_7_2_quadratic_asymptotic_bound",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_family",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_8_1_order_three_all_mod3",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_8_2_rank_two_trace_bound",
+    "GeneralizedSpectralConjecture.PaperStatements.example_bh1993_optimal_order4",
+    "GeneralizedSpectralConjecture.PaperStatements.proposition_8_3_minimum_order_four_family",
+    "GeneralizedSpectralConjecture.PaperStatements.example_M_optimal_order3",
+    "GeneralizedSpectralConjecture.PaperStatements.example_uniform_family_order31",
+    "GeneralizedSpectralConjecture.PaperStatements.example_B33_order31_lag29",
+    "GeneralizedSpectralConjecture.PaperStatements.example_B313_order31_lag29",
+    "GeneralizedSpectralConjecture.PaperStatements.example_M_order31_from_family",
+    "GeneralizedSpectralConjecture.PaperStatements.example_forward_diag8_J2_order33",
+    "GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20",
+    "GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23",
+]
+EXPECTED_COMPILER_PARTIAL_AUX = (3, 3, 0)  # (count, self_edges, nonself_refs)
 
 FORBIDDEN_IDENTIFIERS = [
     "sorry",
@@ -294,7 +336,9 @@ def main() -> int:
         receipt["lean_version"] = ver_out.strip()
         if not args.skip_build:
             run_cmd("StrictBuild", ["lake", "--wfail", "build"])
-        run_cmd(
+        expected_count = len(EXPECTED_PAPER_DECLARATIONS)
+        expected_set = set(EXPECTED_PAPER_DECLARATIONS)
+        stmt_out = run_cmd(
             "StatementCheck",
             [
                 "lake", "env", "lean",
@@ -303,7 +347,43 @@ def main() -> int:
                 "-DrelaxedAutoImplicit=false",
                 "tools/StatementCheck.lean",
             ],
+            f"STATEMENT_CHECK_DEFEQ_PASSED {expected_count}",
         )
+        # Parse and assert exact full-type Meta.isDefEq signature check results
+        sig_names: list[str] = []
+        sig_expr_eq = 0
+        sig_defeq_only: list[str] = []
+        sig_failed: list[str] = []
+        sig_re = re.compile(r"^SIG (\S+) expr=(true|false) defeq=(true|false)$")
+        for line in stmt_out.splitlines():
+            m = sig_re.match(line.strip())
+            if m:
+                sname, sexpr, sdefeq = m.group(1), m.group(2), m.group(3)
+                sig_names.append(sname)
+                if sdefeq != "true":
+                    sig_failed.append(sname)
+                elif sexpr == "true":
+                    sig_expr_eq += 1
+                else:
+                    sig_defeq_only.append(sname)
+        sig_missing = sorted(expected_set - set(sig_names))
+        sig_extra = sorted(set(sig_names) - expected_set)
+        sig_dups = sorted({n for n in sig_names if sig_names.count(n) > 1})
+        receipt["statement_check_summary"] = {
+            "checked_count": len(sig_names),
+            "expected_count": expected_count,
+            "all_defeq": len(sig_failed) == 0 and len(sig_names) == expected_count,
+            "expr_equal_count": sig_expr_eq,
+            "defeq_only_declarations": sig_defeq_only,
+        }
+        if sig_failed or sig_missing or sig_extra or sig_dups or len(sig_names) != expected_count:
+            print(
+                "STATEMENT_CHECK_SET_ASSERTION_FAILED:",
+                {"failed": sig_failed, "missing": sig_missing, "extra": sig_extra, "duplicates": sig_dups},
+                flush=True,
+            )
+            failed = True
+
         audit_out = run_cmd(
             "ThreeAxiomAudit",
             [
@@ -320,7 +400,7 @@ def main() -> int:
             ["lake", "env", "leanchecker", "-v", PROJECT_PREFIX],
             extra_env={"LEAN_NUM_THREADS": os.environ.get("LEAN_NUM_THREADS", "2")},
         )
-        # Parse and assert summary counters from Audit.lean output
+        # Parse and assert summary counters, exact declaration set, and exact compiler_partial_aux triple
         audit_summary: dict = {"paper_declarations": []}
         for line in audit_out.splitlines():
             if line.startswith("PAPER_DECL_OK "):
@@ -336,16 +416,42 @@ def main() -> int:
             elif line.startswith("AUDITED_PAPER_DECLARATIONS "):
                 audit_summary["audited_paper_declarations"] = int(line.split()[1])
         decl_names = [d.split(" : ")[0] for d in audit_summary["paper_declarations"]]
+        decl_missing = sorted(expected_set - set(decl_names))
+        decl_extra = sorted(set(decl_names) - expected_set)
+        decl_dups = sorted({n for n in decl_names if decl_names.count(n) > 1})
+        aux_str = audit_summary.get("compiler_partial_aux", "")
+        aux_match = re.fullmatch(r"(\d+) \(self_edges=(\d+), nonself_refs=(\d+)\)", aux_str)
+        aux_triple = tuple(int(g) for g in aux_match.groups()) if aux_match else None
+        if aux_triple is not None:
+            audit_summary["compiler_partial_aux_parsed"] = {
+                "count": aux_triple[0],
+                "self_edges": aux_triple[1],
+                "nonself_refs": aux_triple[2],
+            }
         if (
             audit_summary.get("audited_modules") != 18
-            or audit_summary.get("audited_paper_declarations") != 35
-            or len(decl_names) != 35
-            or len(set(decl_names)) != 35
-            or audit_summary.get("audited_owned_declarations", 0) < 3200
-            or audit_summary.get("audited_theorem_bodies", 0) < 2700
-            or "nonself_refs=0" not in audit_summary.get("compiler_partial_aux", "")
+            or audit_summary.get("audited_paper_declarations") != expected_count
+            or len(decl_names) != expected_count
+            or len(set(decl_names)) != expected_count
+            or decl_missing
+            or decl_extra
+            or decl_dups
+            or audit_summary.get("audited_owned_declarations", 0) < 3300
+            or audit_summary.get("audited_theorem_bodies", 0) < 2800
+            or aux_triple != EXPECTED_COMPILER_PARTIAL_AUX
         ):
-            print("AUDIT_COUNTER_ASSERTION_FAILED:", audit_summary, flush=True)
+            print(
+                "AUDIT_COUNTER_ASSERTION_FAILED:",
+                {
+                    "summary": audit_summary,
+                    "missing": decl_missing,
+                    "extra": decl_extra,
+                    "duplicates": decl_dups,
+                    "aux_triple": aux_triple,
+                    "expected_aux_triple": EXPECTED_COMPILER_PARTIAL_AUX,
+                },
+                flush=True,
+            )
             failed = True
         receipt["audit_summary"] = audit_summary
 

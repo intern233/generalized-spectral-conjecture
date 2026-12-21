@@ -11,7 +11,7 @@ import GeneralizedSpectralConjecture.ConcreteCertificates
 
 This module re-exports every numbered theorem, proposition, lemma, and concrete certificate from
 the paper under canonical `PaperStatements.*` aliases, matching Appendix A of the accompanying
-paper one-to-one (35 canonical declarations).
+paper one-to-one (38 canonical declarations).
 -/
 
 namespace GeneralizedSpectralConjecture.PaperStatements
@@ -99,6 +99,9 @@ abbrev proposition_7_1_quadratic_direct := @GeneralizedSpectralConjecture.propos
 /-- **Proposition 7.2 (Explicit `≤ 9 L + 27` size bound in the quadratic case)**. -/
 abbrev proposition_7_2_quadratic_size_bound := @GeneralizedSpectralConjecture.proposition_7_2_quadratic_size_bound
 
+/-- **Proposition 7.2 (Explicit asymptotic `O(√|det A| log(2 |det A|))` size bound)**. -/
+abbrev proposition_7_2_quadratic_asymptotic_bound := @GeneralizedSpectralConjecture.proposition_7_2_quadratic_asymptotic_bound
+
 /-! ### Section 8: Exact Examples, Obstructions, and Realization Certificates -/
 
 /-- **Proposition 8.1 (Order-3 vs order-2 spectral-versus-SE separation family `B_h`, `h = 9q + 5`)**. -/
@@ -107,25 +110,31 @@ abbrev proposition_8_1_order_three_family := @GeneralizedSpectralConjecture.prop
 /-- **Proposition 8.1 (General `h ≡ 2 (mod 3)` order-3 minimality remark)**. -/
 abbrev proposition_8_1_order_three_all_mod3 := @GeneralizedSpectralConjecture.proposition_8_1_order_three_all_mod3
 
-/-- **Proposition 8.2 (Rank-two trace bound `≤ d + 2 ≤ tr B + 2`)**. -/
+/-- **Proposition 8.2 (Rank-two trace bound `M ≤ d + 2 ≤ tr B + 2`, with intermediate inequalities exposed)**. -/
 abbrev proposition_8_2_rank_two_trace_bound := @GeneralizedSpectralConjecture.proposition_8_2_rank_two_trace_bound
 
 /-- **Historical 1993 example (`B₀ = !![2, 3; 3, -1]`, optimal order 4 with minimality lower bounds)**. -/
 abbrev example_bh1993_optimal_order4 := @GeneralizedSpectralConjecture.example_bh1993_optimal_order4
 
-/-- **Proposition 8.3 (Infinite family of minimum order 4)**. -/
+/-- **Proposition 8.3 (Infinite family of minimum order 4, with explicit lag-2 intertwiners `X, Y` and all four equations)**. -/
 abbrev proposition_8_3_minimum_order_four_family := @GeneralizedSpectralConjecture.proposition_8_3_minimum_order_four_family
 
 /-- **Benchmark matrix `M = !![3, 5; 7, -2]` (optimal order 3)**. -/
 abbrev example_M_optimal_order3 := @GeneralizedSpectralConjecture.example_M_optimal_order3
 
-/-- **Uniform order-31 family (`B_{u,v} = !![2, u; v, -1]`, `u, v ≥ 3`)**. -/
+/-- **Uniform order-31 family (`B_{u,v} = !![2, u; v, -1]`, `u, v ≥ 3`) on explicit `fam31Mat u v`**. -/
 abbrev example_uniform_family_order31 := @GeneralizedSpectralConjecture.example_uniform_family_order31
 
-/-- **Order-31 realization of benchmark `M` via `SL_2(ℤ)` conjugacy**. -/
+/-- **Order-31 lag-29 certificate for Boyle–Handelman's 1993 matrix `B_{3,3} = !![2, 3; 3, -1]` on `fam31Mat 3 3`**. -/
+abbrev example_B33_order31_lag29 := @GeneralizedSpectralConjecture.example_B33_order31_lag29
+
+/-- **Order-31 lag-29 certificate for `B_{3,13} = !![2, 3; 13, -1]` on `fam31Mat 3 13`**. -/
+abbrev example_B313_order31_lag29 := @GeneralizedSpectralConjecture.example_B313_order31_lag29
+
+/-- **Order-31 realization and lag-29 certificate for benchmark `M` on `fam31Mat 3 13` via `SL_2(ℤ)` conjugacy**. -/
 abbrev example_M_order31_from_family := @GeneralizedSpectralConjecture.example_M_order31_from_family
 
-/-- **Forward order-33 example (`diag(8, J_2(-1))`, 102 nnz, exact `revCharPoly` and `charpoly`)**. -/
+/-- **Forward order-33 certificate (`diag(8, J_2(-1))`) on explicit `fwd33Mat`: 102 nnz, SNF `diag(1^[31], 9, 0)`, nullities `1, 2`, lag-21 SE, and SSE**. -/
 abbrev example_forward_diag8_J2_order33 := @GeneralizedSpectralConjecture.example_forward_diag8_J2_order33
 
 /-- **Nonfield order-20 example over `ℤ[√2, 1/2]` (`¬ IsField`, explicit `nonfield_B`, `det P = 2^28`, SSE & lag-3 SE)**. -/

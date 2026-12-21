@@ -2,11 +2,11 @@
 
 **English** | [简体中文](FORMALIZATION_STATUS.zh-CN.md)
 
-Every numbered theorem, proposition, lemma, and concrete realization certificate stated in [the accompanying paper](../paper/generalized-spectral-conjecture.pdf) ([LaTeX source](../paper/generalized-spectral-conjecture.tex)) has a complete, closed proof in this Lean 4 development. All 18 source modules compile under `warningAsError = true` with zero warnings and zero policy violations, all 35 canonical declarations are typechecked verbatim in [`tools/StatementCheck.lean`](../tools/StatementCheck.lean), and every project-owned declaration reduces strictly to Lean's three standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
+All numbered results and the stated realization conclusions in [the accompanying paper](../paper/generalized-spectral-conjecture.pdf) ([LaTeX source](../paper/generalized-spectral-conjecture.tex)) have closed proofs in this Lean 4 development. Some auxiliary identities and witness constructions occur in the proof terms; the scope note below identifies all public types, proof-term constructions, and supplementary archival computations. All 18 source modules compile under `warningAsError = true` with zero warnings and zero policy violations, all 38 canonical declarations are verified both verbatim and by universe-aligned full-type `Meta.isDefEq` equality in [`tools/StatementCheck.lean`](../tools/StatementCheck.lean), and every project-owned declaration reduces strictly to Lean's three standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
 
-## Canonical paper statements (35 declarations)
+## Canonical paper statements (38 declarations)
 
-All 35 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.lean`](../GeneralizedSpectralConjecture/PaperStatements.lean) are typechecked verbatim by [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) and audited directly by [`tools/Audit.lean`](../tools/Audit.lean):
+All 38 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.lean`](../GeneralizedSpectralConjecture/PaperStatements.lean) are verified both verbatim and by full-type `Meta.isDefEq` in [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) and audited as an exact name set by [`tools/Audit.lean`](../tools/Audit.lean) and [`tools/verify_release.py`](../tools/verify_release.py):
 
 | Section | Paper item | `PaperStatements.*` declaration | Underlying module | Status |
 | --- | --- | --- | --- | --- |
@@ -28,27 +28,30 @@ All 35 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.
 | 4 | Lemma 4.1 (bundled witness) | `lemma_4_1_graph_mixing` | `GraphAssembly.lean` | Closed |
 | 5 | Lemma 5.1 (abstract coefficient-level form) | `lemma_5_1_graph_assembly_abstract` | `GraphAssembly.lean` | Closed (decoupled from $U_L, V_L, T$ and order $k$) |
 | 5 | Lemma 5.1 (bundled `GraphMixingData` form) | `lemma_5_1_graph_assembly` | `GraphAssembly.lean` | Closed |
-| 6 | Proposition 6.1 (private-path subdivision) | `proposition_6_1_graph_module_privatePath` | `MainTheorem.lean` | Closed |
-| 6 | Proposition 6.1 (destination-suffix sharing) | `proposition_6_1_graph_module` | `MainTheorem.lean` | Closed |
+| 6 | Proposition 6.1 (private-path subdivision) | `proposition_6_1_graph_module_privatePath` | `MainTheorem.lean` | Closed (same-order `GraphMixingData` retaining `hK_def`) |
+| 6 | Proposition 6.1 (destination-suffix sharing) | `proposition_6_1_graph_module` | `MainTheorem.lean` | Closed (same-order `GraphMixingData` retaining `hK_def`) |
 | 6 | Lemma 6.2 | `lemma_6_2_shiftEquivalent_of_dimModule` | `ShiftEquivAlgebra.lean` | Closed |
 | 6 | Strong GSC Higman bridge | `strongShiftEquivalent_of_elemPolyEquiv` | `StrongShiftEquiv.lean` | Closed (self-contained over all unital $S$) |
 | 7 | Proposition 7.1 | `proposition_7_1_quadratic_direct` | `QuadraticDirect.lean` | Closed |
-| 7 | Proposition 7.2 | `proposition_7_2_quadratic_size_bound` | `QuadraticDirect.lean` | Closed ($\le 9L + 27$) |
+| 7 | Proposition 7.2 (explicit bound) | `proposition_7_2_quadratic_size_bound` | `QuadraticDirect.lean` | Closed ($\le 9L + 27$) |
+| 7 | Proposition 7.2 (asymptotic bound) | `proposition_7_2_quadratic_asymptotic_bound` | `QuadraticDirect.lean` | Closed ($O(\sqrt{b}\log(2b))$, explicit $K = 468$) |
 | 8 | Proposition 8.1 ($h = 9q + 5$) | `proposition_8_1_order_three_family` | `Examples.lean` | Closed |
 | 8 | Proposition 8.1 (all positive $h \equiv 2 \pmod 3$) | `proposition_8_1_order_three_all_mod3` | `Examples.lean` | Closed (general order-3 minimality remark) |
-| 8 | Proposition 8.2 | `proposition_8_2_rank_two_trace_bound` | `Examples.lean` | Closed |
+| 8 | Proposition 8.2 | `proposition_8_2_rank_two_trace_bound` | `Examples.lean` | Closed ($M \le d + 2 \le \operatorname{tr} B + 2$ intermediate inequalities exposed) |
 | 8 | 1993 matrix $B_0$ | `example_bh1993_optimal_order4` | `Examples.lean` | Closed (optimal order 4, min entry = 2 + minimality bounds) |
-| 8 | Proposition 8.3 | `proposition_8_3_minimum_order_four_family` | `Examples.lean` | Closed |
+| 8 | Proposition 8.3 | `proposition_8_3_minimum_order_four_family` | `Examples.lean` | Closed (explicit $X, Y$ and all four lag-2 identities exposed) |
 | 8 | Benchmark $M$ | `example_M_optimal_order3` | `Examples.lean` | Closed (optimal order 3) |
-| 8 | Uniform family $B_{u,v}$ ($u,v \ge 3$) | `example_uniform_family_order31` | `ConcreteCertificates.lean` | Closed (order-31, 39/35/35/35 positive terms) |
-| 8 | Benchmark $M$ via $B_{3,13}$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | Closed (order-31 via `SL_2(ℤ)` conjugacy) |
-| 8 | Forward $\operatorname{diag}(8, J_2(-1))$ | `example_forward_diag8_J2_order33` | `ConcreteCertificates.lean` | Closed (order-33, 102 nnz, exact `revCharPoly` & `charpoly`) |
-| 8 | Nonfield $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | Closed (order-20, $\neg\mathrm{IsField}$, explicit $B$, $\det P = 2^{28}$, exact complex generalized-eigenspace nullities 3,4,4,… for both $B$ and $A$ [Jordan blocks 2,1,1], SSE & lag-3 SE) |
+| 8 | Uniform family $B_{u,v}$ ($u,v \ge 3$) | `example_uniform_family_order31` | `ConcreteCertificates.lean` | Closed (directly on explicit `fam31Mat u v`, `fam31VertMap`, 39/35/35/35 positive terms) |
+| 8 | 1993 $B_{3,3}$ order-31 lag-29 | `example_B33_order31_lag29` | `ConcreteCertificates.lean` | Closed (`fam31Mat 3 3`, exact `charpoly`, explicit `R_B33, V_B33`, all four lag-29 equations) |
+| 8 | $B_{3,13}$ order-31 lag-29 | `example_B313_order31_lag29` | `ConcreteCertificates.lean` | Closed (`fam31Mat 3 13`, exact `charpoly`, explicit `R_B313, V_B313`, all four lag-29 equations) |
+| 8 | Benchmark $M$ via $B_{3,13}$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | Closed (`fam31Mat 3 13`, explicit `H, Hi`, `R_M = R_B313 * Hi`, `V_M = H * V_B313`, all four lag-29 equations) |
+| 8 | Forward $\operatorname{diag}(8, J_2(-1))$ | `example_forward_diag8_J2_order33` | `ConcreteCertificates.lean` | Closed (directly on explicit `fwd33Mat`, `fwd33VertMap`, 102 nnz, exact `revCharPoly` & `charpoly`, integral SNF $\operatorname{diag}(1^{[31]}, 9, 0)$, rational nullities $1$ and $2$, explicit `R_fwd33, V_fwd33`, all four lag-21 equations) |
+| 8 | Nonfield $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | Closed (order-20, $\neg\mathrm{IsField}$, explicit $B$, $\det P = 2^{28}$ via denominator-cleared PLU identity, exact complex generalized-eigenspace nullities 3,4,4,… for both $B$ and $A$ [Jordan blocks 2,1,1], SSE & lag-3 SE) |
 | 8 | Two-hub, two-stage Laurent chain | `example_laurent_two_hub_two_stage_order23` | `ConcreteCertificates.lean` | Closed (order-23 primitive graph with $A^{11} > 0$, $\det C_{23} = 1$, $\mathrm{SL}_{23}(\mathbb{Z}[t])$ elimination & Laurent multipliers) |
 
 ### Scope note
 
-All numbered results and concrete realization certificates stated in Sections 1–8 of the paper are locked in the 35 public Lean 4 theorem types above (the asymptotic $O(\sqrt{b}\log(2b))$ bound in Proposition 7.2 is an immediate corollary of the formally verified $\le 9L + 27$ bound). Additional numerical diagnostics in the companion Python scripts of the archival verification package (such as explicit lag-29 shift-equivalence witnesses for $B_{3,3}$ and $B_{3,13}$, or the Smith normal form of $I + A$ and lag-21 witness for the order-33 forward matrix) are supplementary computations outside the formal statement list of the paper.
+All numbered results and the stated realization conclusions in Sections 1–8 of the paper are locked in the 38 public Lean 4 theorem types above, including the asymptotic $O(\sqrt{b}\log(2b))$ bound of Proposition 7.2, the intermediate trace inequalities of Proposition 8.2, the explicit lag-2 intertwiners of Proposition 8.3, the explicit canonical matrices `fam31Mat` and `fwd33Mat`, the lag-29 certificates for $B_{3,3}$, $B_{3,13}$, and $M$, and the integral Smith normal form, rational nullities, and lag-21 certificate for `fwd33Mat`. Certain internal witness constructions (such as the denominator-cleared PLU matrices for the order-20 nonfield certificate and the Krylov nilpotent basis for the order-33 lag-21 proof) live inside the corresponding Lean proof terms. The only remaining supplementary checks performed solely in the archival Python scripts are numerical spot-checks (the 56-case quadratic grid sweep, the 1,000-sample evaluation of the uniform order-31 family, and a 320-digit complex interpolation spot-check), each of whose underlying general theorems (Propositions 7.1–7.2, `example_uniform_family_order31`, and Lemma 3.2) is universally proved in Lean 4.
 
 ## Verification record
 
@@ -56,11 +59,11 @@ The server verification receipt is recorded in [`docs/validation-2026-12-21.json
 
 - **Toolchain**: `leanprover/lean4:v4.33.1` (`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`)
 - **Mathlib**: `0df444a360eaa60ab8c11dca51a86af692955474`
-- **Source inventory**: 18 modules, 32,370 lines, 1,906,180 bytes (`inventory_sha256: 82f41e9261b0929e9580047c284413a1f88343ed6525b4933e23dafa3d0418c5`, `audit_lean_sha256: d0548659d1d6ceba7b6f53a88c054b8f1929c891dba0631b475b1ba6e0f2020b`, `statement_check_lean_sha256: 5307aa84c9aa3612db6525abbfb5942fca482193992d5a75605675e449024b94`, `verify_release_py_sha256: 577006210b0938c78db83f1cdb9625afac20df7d0831e4c522f9c85e1744a4ea`)
+- **Source inventory**: 18 modules, 34,049 lines, 2,010,632 bytes (`inventory_sha256: 37b75e8938c827406036cea14b1dec94970a6900706f0243b828429134413150`, `audit_lean_sha256: c49325d6f1493667bee407934d120bec49601340b4183fcbbd12ed087005d4da`, `statement_check_lean_sha256: 0df1d987caf53943d49f2f2d9d5ce1030cde67960c8c0ac93972b4013de24411`, `verify_release_py_sha256: dd31384b95ed0dba1b8cfa83268795359bd3f8d0e07f618a5547aa8629eb9a80`)
 - **Lexical scan**: 20 files scanned (18 project modules + `tools/StatementCheck.lean` + `tools/Audit.lean`), 0 policy violations (0 forbidden tokens across all 18 library modules and `tools/StatementCheck.lean`; `.partial` appears in `tools/Audit.lean` solely in the safety-enum pattern match)
 - **Strict build**: `lake --wfail build` (`warningAsError = true`), exit code 0
-- **Verbatim statement check**: `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`, exit code 0 (all 35 canonical declarations)
-- **Three-axiom ownership audit**: `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`, exit code 0 — `audited_modules = 18`, `audited_owned_declarations = 3318`, `audited_theorem_bodies = 2822`, `compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)` (scanning types, definition values, theorem proof bodies via `getUsedConstantsAsSet`, and recursor rules), `audited_paper_declarations = 35` (all unique), strictly `[propext, Classical.choice, Quot.sound]`, zero `unsafe`/`opaque`/`axiom`/`@[extern]`/`@[implemented_by]`/hand-written `partial` declarations.
+- **Verbatim & `Meta.isDefEq` statement check**: `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`, exit code 0 — `STATEMENT_CHECK_DEFEQ_PASSED 38` (38/38 universe-aligned full-type `Meta.isDefEq = true`; 36/38 raw `Expr ==`, 2/38 defeq-only on `proposition_2_1_dense` and `proposition_2_1_integer`; exact name-set matched in `tools/verify_release.py`)
+- **Three-axiom ownership audit**: `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`, exit code 0 — `audited_modules = 18`, `audited_owned_declarations = 3524`, `audited_theorem_bodies = 2992`, exact parsed `compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)` (scanning types, definition values, theorem proof bodies via `getUsedConstantsAsSet`, and recursor rules), `audited_paper_declarations = 38` (exact name-set match, zero missing/duplicate/extra names), strictly `[propext, Classical.choice, Quot.sound]`, zero `unsafe`/`opaque`/`axiom`/`@[extern]`/`@[implemented_by]`/hand-written `partial` declarations.
 - **Kernel replay**: `LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`, exit code 0 (replays all replayable declarations across all 18 modules; per Lean's `Lean/Replay.lean`, replay skips the 3 compiler-generated `._unsafe_rec` runtime helpers).
 
 ## Reproducing verification

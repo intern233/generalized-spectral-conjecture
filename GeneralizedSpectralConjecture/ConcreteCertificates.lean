@@ -28,7 +28,7 @@ This file formalizes the remaining explicit realization certificates from Sectio
    `0, 12√2, 3, 24, 0, 3 + 24√2, 14`.
 -/
 
-open scoped Polynomial
+open scoped Polynomial Matrix
 
 namespace GeneralizedSpectralConjecture
 
@@ -249,7 +249,7 @@ private lemma isPrimitiveInt_reindex {m n : ℕ} (e : Fin m ≃ Fin n)
   refine ⟨hn, fun i j => hnn (e.symm i) (e.symm j), k, hk, fun i j => ?_⟩
   rw [hpow k]; exact hpos (e.symm i) (e.symm j)
 
-private lemma strongShiftEquivalent_expandMat_of_elemPoly_pad {m : ℕ}
+private lemma elemPoly_expandMat_of_elemPoly_pad {m : ℕ}
     (W : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ[X])
     (B : Matrix (Fin m) (Fin m) ℤ)
     (h0 : ∀ u v, (W u v).eval 0 = 0)
@@ -258,7 +258,15 @@ private lemma strongShiftEquivalent_expandMat_of_elemPoly_pad {m : ℕ}
     (hU_w : IsElemPoly U_w) (hV_w : IsElemPoly V_w)
     (hUV_w : U_w * (1 - W) * V_w =
       padId (k := 1) ((1 : Matrix (Fin m) (Fin m) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C)) :
-    StrongShiftEquivalent (expandMat W) B := by
+    ∃ (hmN : m ≤ expandOrder W) (U V : Matrix (Fin (expandOrder W)) (Fin (expandOrder W)) ℤ[X]),
+      IsElemPoly U ∧ IsElemPoly V ∧
+      U * ((1 : Matrix (Fin (expandOrder W)) (Fin (expandOrder W)) ℤ[X]) -
+            (Polynomial.X : ℤ[X]) • (expandMat W).map Polynomial.C) * V =
+        (Matrix.fromBlocks
+          ((1 : Matrix (Fin m) (Fin m) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C)
+          0 0 (1 : Matrix (Fin (expandOrder W - m)) (Fin (expandOrder W - m)) ℤ[X])).reindex
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmN)))
+          (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmN))) := by
   have hin_pos : ∀ u : Fin (m + 1), 1 ≤ inDeg W u := fun u => inDeg_pos_of_incoming h0 (hin u)
   rcases expandMat_elemPoly_equiv W h0 hin_pos with ⟨U₁, V₁, hU₁, hV₁, hUV₁⟩
   let N := expandOrder W
@@ -273,21 +281,7 @@ private lemma strongShiftEquivalent_expandMat_of_elemPoly_pad {m : ℕ}
     IsElemPoly.mul (isElemPoly_finCongr hsz1 (IsElemPoly.padId hU_w)) hU₁
   have hV_comb : IsElemPoly (V₁ * V_w_pad) :=
     IsElemPoly.mul hV₁ (isElemPoly_finCongr hsz1 (IsElemPoly.padId hV_w))
-  have hsz : N + 0 = m + (N - m) := (Nat.add_sub_of_le hmN).symm
-  refine strongShiftEquivalent_of_elemPolyEquiv hsz hU_comb hV_comb ?_
-  have hLHS_id : ((Matrix.fromBlocks
-      ((1 : Matrix (Fin N) (Fin N) ℤ[X]) - (Polynomial.X : ℤ[X]) • (expandMat W).map Polynomial.C)
-      0 0 (1 : Matrix (Fin 0) (Fin 0) ℤ[X])).reindex finSumFinEquiv finSumFinEquiv) =
-      (1 : Matrix (Fin N) (Fin N) ℤ[X]) - (Polynomial.X : ℤ[X]) • (expandMat W).map Polynomial.C := by
-    funext i j
-    have hi : (finSumFinEquiv (m := N) (n := 0)).symm i = Sum.inl i := by
-      apply (finSumFinEquiv (m := N) (n := 0)).injective
-      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]; exact Fin.ext (by simp)
-    have hj : (finSumFinEquiv (m := N) (n := 0)).symm j = Sum.inl j := by
-      apply (finSumFinEquiv (m := N) (n := 0)).injective
-      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]; exact Fin.ext (by simp)
-    simp [Matrix.reindex_apply, hi, hj]
-  rw [hLHS_id]
+  refine ⟨hmN, U_w_pad * U₁, V₁ * V_w_pad, hU_comb, hV_comb, ?_⟩
   have hassoc : (U_w_pad * U₁) *
       ((1 : Matrix (Fin N) (Fin N) ℤ[X]) - (Polynomial.X : ℤ[X]) • (expandMat W).map Polynomial.C) *
       (V₁ * V_w_pad) =
@@ -311,7 +305,7 @@ private lemma strongShiftEquivalent_expandMat_of_elemPoly_pad {m : ℕ}
   rw [hblk, hUV_w]
   funext i j
   simp only [Matrix.reindex_apply, Matrix.submatrix_apply]
-  let e2 : Fin m ⊕ Fin (N - m) ≃ Fin (N + 0) := finSumFinEquiv.trans (finCongr hsz.symm)
+  let e2 : Fin m ⊕ Fin (N - m) ≃ Fin N := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmN))
   by_cases hi : i.val < m
   · have h1i : e1.symm i = Sum.inl ⟨i.val, by omega⟩ := by apply e1.injective; simp [e1]
     have h2i : e2.symm i = Sum.inl ⟨i.val, hi⟩ := by apply e2.injective; simp [e2]
@@ -402,6 +396,406 @@ private lemma strongShiftEquivalent_expandMat_of_elemPoly_pad {m : ℕ}
               Matrix.fromBlocks _ 0 0 1 (e2.symm i) (e2.symm j)
           rw [h1i, h1j, h2i, h2j]; simp [Matrix.one_apply, hiff]
 
+private lemma strongShiftEquivalent_expandMat_of_elemPoly_pad {m : ℕ}
+    (W : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ[X])
+    (B : Matrix (Fin m) (Fin m) ℤ)
+    (h0 : ∀ u v, (W u v).eval 0 = 0)
+    (hin : ∀ u, ∃ v, W v u ≠ 0)
+    {U_w V_w : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ[X]}
+    (hU_w : IsElemPoly U_w) (hV_w : IsElemPoly V_w)
+    (hUV_w : U_w * (1 - W) * V_w =
+      padId (k := 1) ((1 : Matrix (Fin m) (Fin m) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C)) :
+    StrongShiftEquivalent (expandMat W) B := by
+  rcases elemPoly_expandMat_of_elemPoly_pad W B h0 hin hU_w hV_w hUV_w with
+    ⟨hmN, U, V, hU, hV, hUV⟩
+  have hsz : expandOrder W + 0 = m + (expandOrder W - m) := (Nat.add_sub_of_le hmN).symm
+  refine strongShiftEquivalent_of_elemPolyEquiv hsz hU hV ?_
+  have hLHS_id : ((Matrix.fromBlocks
+      ((1 : Matrix (Fin (expandOrder W)) (Fin (expandOrder W)) ℤ[X]) -
+        (Polynomial.X : ℤ[X]) • (expandMat W).map Polynomial.C)
+      0 0 (1 : Matrix (Fin 0) (Fin 0) ℤ[X])).reindex finSumFinEquiv finSumFinEquiv) =
+      (1 : Matrix (Fin (expandOrder W)) (Fin (expandOrder W)) ℤ[X]) -
+        (Polynomial.X : ℤ[X]) • (expandMat W).map Polynomial.C := by
+    funext i j
+    have hi : (finSumFinEquiv (m := expandOrder W) (n := 0)).symm i = Sum.inl i := by
+      apply (finSumFinEquiv (m := expandOrder W) (n := 0)).injective
+      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]; exact Fin.ext (by simp)
+    have hj : (finSumFinEquiv (m := expandOrder W) (n := 0)).symm j = Sum.inl j := by
+      apply (finSumFinEquiv (m := expandOrder W) (n := 0)).injective
+      rw [Equiv.apply_symm_apply, finSumFinEquiv_apply_left]; exact Fin.ext (by simp)
+    simp [Matrix.reindex_apply, hi, hj]
+  rw [hLHS_id]
+  exact hUV
+
+-- General verified list-based helpers for fast pure-kernel matrix checks (zero `._unsafe_rec`)
+private def matOfList (m n : ℕ) (rows : List (List ℤ)) : Matrix (Fin m) (Fin n) ℤ :=
+  Matrix.of fun i j => (rows.getD i.val []).getD j.val 0
+
+private def natMatOfList (m n : ℕ) (rows : List (List ℕ)) : Matrix (Fin m) (Fin n) ℕ :=
+  Matrix.of fun i j => (rows.getD i.val []).getD j.val 0
+
+private lemma matMul_eq_of_bool {m k n : ℕ}
+    (A : Matrix (Fin m) (Fin k) ℤ) (B : Matrix (Fin k) (Fin n) ℤ) (C : Matrix (Fin m) (Fin n) ℤ)
+    (h : ((List.finRange m).all fun i => (List.finRange n).all fun j =>
+      decide (((List.finRange k).map fun r => A i r * B r j).sum = C i j)) = true) :
+    A * B = C := by
+  funext i j
+  rw [Matrix.mul_apply, Fin.sum_univ_def]
+  have hi := List.all_eq_true.mp h i (List.mem_finRange i)
+  have hj := List.all_eq_true.mp hi j (List.mem_finRange j)
+  exact of_decide_eq_true hj
+
+private lemma matMul_eq_matMul_of_bool {m k₁ k₂ n : ℕ}
+    (A₁ : Matrix (Fin m) (Fin k₁) ℤ) (B₁ : Matrix (Fin k₁) (Fin n) ℤ)
+    (A₂ : Matrix (Fin m) (Fin k₂) ℤ) (B₂ : Matrix (Fin k₂) (Fin n) ℤ)
+    (h : ((List.finRange m).all fun i => (List.finRange n).all fun j =>
+      decide (((List.finRange k₁).map fun r => A₁ i r * B₁ r j).sum =
+              ((List.finRange k₂).map fun r => A₂ i r * B₂ r j).sum)) = true) :
+    A₁ * B₁ = A₂ * B₂ := by
+  funext i j
+  rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_def, Fin.sum_univ_def]
+  have hi := List.all_eq_true.mp h i (List.mem_finRange i)
+  have hj := List.all_eq_true.mp hi j (List.mem_finRange j)
+  exact of_decide_eq_true hj
+
+/-- General Cayley–Hamilton lag-`d` identity: if `A ∈ M_n(ℤ)`, `B ∈ M_m(ℤ)` with `d = n - m`,
+`A R = R B`, `V A = B V`, `V R = B^d`, `det B ≠ 0`, and `charpoly A = X^d * charpoly B`,
+then `R * V = A ^ d` over `ℤ`. -/
+private lemma map_mul_rect {m k n : ℕ} {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) (A : Matrix (Fin m) (Fin k) R) (B : Matrix (Fin k) (Fin n) R) :
+    A.map f * B.map f = (A * B).map f := by
+  funext i j
+  simp only [Matrix.mul_apply, Matrix.map_apply, map_sum, map_mul]
+
+private lemma map_pow_sq {m : ℕ} {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) (A : Matrix (Fin m) (Fin m) R) (d : ℕ) :
+    (A.map f) ^ d = (A ^ d).map f := by
+  induction d with
+  | zero =>
+    funext i j
+    by_cases h : i = j <;> simp [h]
+  | succ d ih =>
+    rw [pow_succ, pow_succ, ih, map_mul_rect]
+
+private lemma mul_eq_pow_of_charpoly_lag {n m d : ℕ} (hnm : m + d = n)
+    (A : Matrix (Fin n) (Fin n) ℤ) (B : Matrix (Fin m) (Fin m) ℤ)
+    (R : Matrix (Fin n) (Fin m) ℤ) (V : Matrix (Fin m) (Fin n) ℤ)
+    (hAR : A * R = R * B) (hVA : V * A = B * V) (hVR : V * R = B ^ d)
+    (hBdet : B.det ≠ 0) (hchar : A.charpoly = Polynomial.X ^ d * B.charpoly) :
+    R * V = A ^ d := by
+  let f : ℤ →+* ℚ := Int.castRingHom ℚ
+  let AQ : Matrix (Fin n) (Fin n) ℚ := A.map f
+  let BQ : Matrix (Fin m) (Fin m) ℚ := B.map f
+  let RQ : Matrix (Fin n) (Fin m) ℚ := R.map f
+  let VQ : Matrix (Fin m) (Fin n) ℚ := V.map f
+  have hARQ : AQ * RQ = RQ * BQ := by
+    dsimp only [AQ, RQ, BQ]; rw [map_mul_rect, map_mul_rect, hAR]
+  have hVAQ : VQ * AQ = BQ * VQ := by
+    dsimp only [VQ, AQ, BQ]; rw [map_mul_rect, map_mul_rect, hVA]
+  have hVRQ : VQ * RQ = BQ ^ d := by
+    dsimp only [VQ, RQ, BQ]; rw [map_mul_rect, map_pow_sq, hVR]
+  have hBdetQ : BQ.det ≠ 0 := by
+    rw [show BQ = f.mapMatrix B from rfl, ← RingHom.map_det]
+    dsimp [f]; exact Int.cast_ne_zero.mpr hBdet
+  have hBddetQ : (BQ ^ d).det ≠ 0 := by
+    rw [Matrix.det_pow]; exact pow_ne_zero d hBdetQ
+  have hBd_unit : IsUnit (BQ ^ d) := (Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hBddetQ)
+  rcases hBd_unit with ⟨uBd, huBd⟩
+  let BdInv : Matrix (Fin m) (Fin m) ℚ := uBd.inv
+  have hBd_mul : BQ ^ d * BdInv = 1 := by rw [← huBd]; exact uBd.val_inv
+  have hBd_inv_mul : BdInv * BQ ^ d = 1 := by rw [← huBd]; exact uBd.inv_val
+  let T : (Fin n → ℚ) →ₗ[ℚ] (Fin n → ℚ) := Matrix.mulVecLin AQ
+  let W₁ : Submodule ℚ (Fin n → ℚ) := LinearMap.range (Matrix.mulVecLin RQ)
+  let W₂ : Submodule ℚ (Fin n → ℚ) := LinearMap.ker (Matrix.mulVecLin VQ)
+  have hR_inj : Function.Injective (Matrix.mulVecLin RQ) := by
+    intro u₁ u₂ h
+    have h1 : (VQ * RQ) *ᵥ u₁ = (VQ * RQ) *ᵥ u₂ := by
+      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
+      exact congrArg (Matrix.mulVec VQ) h
+    rw [hVRQ] at h1
+    have h2 := congrArg (Matrix.mulVec BdInv) h1
+    simpa only [Matrix.mulVec_mulVec, hBd_inv_mul, Matrix.one_mulVec] using h2
+  have hcompl : IsCompl W₁ W₂ := by
+    constructor
+    · rw [Submodule.disjoint_def]
+      rintro x ⟨u, rfl⟩ hx2
+      have h1 : (BQ ^ d) *ᵥ u = 0 := by
+        rw [← hVRQ, ← Matrix.mulVec_mulVec]
+        exact hx2
+      have hu : u = 0 := by
+        have h2 := congrArg (Matrix.mulVec BdInv) h1
+        simpa only [Matrix.mulVec_mulVec, hBd_inv_mul, Matrix.one_mulVec, Matrix.mulVec_zero] using h2
+      simp [hu]
+    · rw [codisjoint_iff_le_sup]
+      intro x _
+      let u := BdInv *ᵥ (VQ *ᵥ x)
+      let y := x - RQ *ᵥ u
+      have hx : x = RQ *ᵥ u + y := by dsimp [y]; abel
+      rw [hx]
+      refine Submodule.add_mem_sup ⟨u, rfl⟩ ?_
+      change VQ *ᵥ (x - RQ *ᵥ u) = 0
+      rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hVRQ]
+      dsimp [u]
+      rw [Matrix.mulVec_mulVec, hBd_mul, Matrix.one_mulVec, sub_self]
+  have hW₂_inv : ∀ y ∈ W₂, T y ∈ W₂ := by
+    intro y hy
+    change VQ *ᵥ (AQ *ᵥ y) = 0
+    rw [Matrix.mulVec_mulVec, hVAQ, ← Matrix.mulVec_mulVec]
+    have hy0 : VQ *ᵥ y = 0 := hy
+    rw [hy0, Matrix.mulVec_zero]
+  have hfin_W₁ : Module.finrank ℚ W₁ = m := by
+    rw [LinearMap.finrank_range_of_inj hR_inj, Module.finrank_pi, Fintype.card_fin]
+  have hfin_W₂ : Module.finrank ℚ W₂ = d := by
+    have hsum := Submodule.finrank_add_eq_of_isCompl hcompl
+    rw [Module.finrank_pi, Fintype.card_fin, hfin_W₁] at hsum
+    omega
+  let eW₁ : (Fin m → ℚ) ≃ₗ[ℚ] W₁ := LinearEquiv.ofInjective (Matrix.mulVecLin RQ) hR_inj
+  let b₁ : Module.Basis (Fin m) ℚ W₁ := (Pi.basisFun ℚ (Fin m)).map eW₁
+  let b₂ : Module.Basis (Fin d) ℚ W₂ :=
+    (Module.finBasis ℚ W₂).reindex (finCongr hfin_W₂)
+  let eProd : (W₁ × W₂) ≃ₗ[ℚ] (Fin n → ℚ) := Submodule.prodEquivOfIsCompl W₁ W₂ hcompl
+  let b : Module.Basis (Fin m ⊕ Fin d) ℚ (Fin n → ℚ) := (b₁.prod b₂).map eProd
+  let T_W₂ : W₂ →ₗ[ℚ] W₂ := T.restrict hW₂_inv
+  let CQ : Matrix (Fin d) (Fin d) ℚ := LinearMap.toMatrix b₂ b₂ T_W₂
+  have hmat_T : LinearMap.toMatrix b b T = Matrix.fromBlocks BQ 0 0 CQ := by
+    apply Matrix.ext
+    intro i j
+    rw [LinearMap.toMatrix_apply]
+    cases j with
+    | inl k₁ =>
+      have hbk_all : ∀ r : Fin m, b (Sum.inl r) = RQ *ᵥ Pi.single r 1 := fun r => by
+        simp [b, b₁, eW₁, eProd, Pi.basisFun_apply]
+        exact Matrix.mulVec_single_one RQ r
+      have hTbk : T (b (Sum.inl k₁)) = ∑ r : Fin m, BQ r k₁ • b (Sum.inl r) := by
+        rw [hbk_all k₁]
+        have h1 : AQ *ᵥ (RQ *ᵥ Pi.single k₁ 1) = RQ *ᵥ (BQ *ᵥ Pi.single k₁ 1) := by
+          rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hARQ]
+        change AQ *ᵥ (RQ *ᵥ Pi.single k₁ 1) = _
+        rw [h1]
+        have h2 : BQ *ᵥ Pi.single k₁ 1 = ∑ r : Fin m, BQ r k₁ • Pi.single r (1 : ℚ) := by
+          funext r; simp [Matrix.mulVec, dotProduct, Pi.single_apply]
+        rw [h2, Matrix.mulVec_sum]
+        refine Finset.sum_congr rfl fun r _ => ?_
+        rw [Matrix.mulVec_smul, hbk_all r]
+      rw [hTbk, map_sum]
+      simp only [map_smul, Finsupp.coe_finsetSum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
+        smul_eq_mul, Module.Basis.repr_self]
+      cases i with
+      | inl i₁ => simp [Finsupp.single_apply, Matrix.fromBlocks_apply₁₁]
+      | inr i₂ => simp [Matrix.fromBlocks_apply₂₁]
+    | inr k₂ =>
+      have hbk : b (Sum.inr k₂) = (b₂ k₂ : Fin n → ℚ) := by simp [b, eProd]
+      have hTbk : T (b (Sum.inr k₂)) = ∑ r : Fin d, CQ r k₂ • b (Sum.inr r) := by
+        rw [hbk]
+        have h1 : (T_W₂ (b₂ k₂) : Fin n → ℚ) = T (b₂ k₂ : Fin n → ℚ) := rfl
+        rw [← h1]
+        have h2 : T_W₂ (b₂ k₂) = ∑ r : Fin d, CQ r k₂ • b₂ r := by
+          have := (b₂.sum_repr (T_W₂ (b₂ k₂))).symm
+          convert this using 2 with r
+          rw [← LinearMap.toMatrix_apply b₂ b₂ T_W₂ r k₂]
+        rw [h2, Submodule.coe_sum]
+        refine Finset.sum_congr rfl fun r _ => ?_
+        simp [b, eProd]
+      rw [hTbk, map_sum]
+      simp only [map_smul, Finsupp.coe_finsetSum, Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply,
+        smul_eq_mul, Module.Basis.repr_self]
+      cases i with
+      | inl i₁ => simp [Matrix.fromBlocks_apply₁₂]
+      | inr i₂ => simp [Finsupp.single_apply, Matrix.fromBlocks_apply₂₂]
+  have hchar_AQ : AQ.charpoly = BQ.charpoly * CQ.charpoly := by
+    have h1 : AQ.charpoly = T.charpoly := by
+      have htoM : LinearMap.toMatrix (Pi.basisFun ℚ (Fin n)) (Pi.basisFun ℚ (Fin n)) T = AQ := by
+        apply Matrix.ext
+        intro i j
+        rw [LinearMap.toMatrix_apply]
+        simp [T]
+      rw [← htoM, LinearMap.charpoly_toMatrix]
+    have h2 : T.charpoly = (LinearMap.toMatrix b b T).charpoly :=
+      (LinearMap.charpoly_toMatrix T b).symm
+    rw [h1, h2, hmat_T, Matrix.charpoly_fromBlocks_zero₁₂]
+  have hchar_AQ2 : AQ.charpoly = Polynomial.X ^ d * BQ.charpoly := by
+    have hm1 : AQ.charpoly = A.charpoly.map f := Matrix.charpoly_map A f
+    have hm2 : BQ.charpoly = B.charpoly.map f := Matrix.charpoly_map B f
+    rw [hm1, hchar, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X, ← hm2]
+  have hchar_CQ : CQ.charpoly = Polynomial.X ^ d := by
+    have hEq : BQ.charpoly * CQ.charpoly = BQ.charpoly * Polynomial.X ^ d := by
+      rw [← hchar_AQ, hchar_AQ2, mul_comm]
+    exact mul_left_cancel₀ BQ.charpoly_monic.ne_zero hEq
+  have hCQ_nil : CQ ^ d = 0 := by
+    have hch := Matrix.aeval_self_charpoly CQ
+    rw [hchar_CQ, map_pow, Polynomial.aeval_X] at hch
+    exact hch
+  have hTW₂_nil : T_W₂ ^ d = 0 := by
+    have h1 : ∀ r : ℕ, LinearMap.toMatrix b₂ b₂ (T_W₂ ^ r) = CQ ^ r := by
+      intro r
+      induction r with
+      | zero => simp [LinearMap.toMatrix_one]
+      | succ r ih =>
+        rw [pow_succ, pow_succ, LinearMap.toMatrix_mul b₂, ih]
+    have hd := h1 d
+    rw [hCQ_nil] at hd
+    exact (LinearMap.toMatrix b₂ b₂).injective (by rw [hd, map_zero])
+  have hAQ_on_W₂ : ∀ y ∈ W₂, (AQ ^ d) *ᵥ y = 0 := by
+    intro y hy
+    have hpow : ∀ k : ℕ, ((T_W₂ ^ k) ⟨y, hy⟩ : Fin n → ℚ) = (AQ ^ k) *ᵥ y := by
+      intro k
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [pow_succ', pow_succ', Module.End.mul_apply]
+        change AQ *ᵥ ((T_W₂ ^ k) ⟨y, hy⟩ : Fin n → ℚ) = (AQ * AQ ^ k) *ᵥ y
+        rw [ih, Matrix.mulVec_mulVec]
+    have h0 := hpow d
+    rw [hTW₂_nil, LinearMap.zero_apply, Submodule.coe_zero] at h0
+    exact h0.symm
+  have hAQ_on_W₁ : ∀ u : Fin m → ℚ, (AQ ^ d) *ᵥ (RQ *ᵥ u) = (RQ * VQ) *ᵥ (RQ *ᵥ u) := by
+    intro u
+    have hpowR : AQ ^ d * RQ = RQ * BQ ^ d := by
+      have hstep : ∀ k : ℕ, AQ ^ k * RQ = RQ * BQ ^ k := fun k => by
+        induction k with
+        | zero => simp
+        | succ k ih =>
+          rw [pow_succ', pow_succ', Matrix.mul_assoc, ih, ← Matrix.mul_assoc, hARQ, Matrix.mul_assoc]
+      exact hstep d
+    rw [Matrix.mulVec_mulVec, hpowR, ← hVRQ, ← Matrix.mul_assoc, Matrix.mulVec_mulVec]
+  have hQ_eq : RQ * VQ = AQ ^ d := by
+    funext i j
+    let x : Fin n → ℚ := Pi.single j 1
+    let u := BdInv *ᵥ (VQ *ᵥ x)
+    let y := x - RQ *ᵥ u
+    have hy : y ∈ W₂ := by
+      change VQ *ᵥ (x - RQ *ᵥ u) = 0
+      rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hVRQ]
+      dsimp [u]
+      rw [Matrix.mulVec_mulVec, hBd_mul, Matrix.one_mulVec, sub_self]
+    have hx : x = RQ *ᵥ u + y := by dsimp [y]; abel
+    have hRV_y : (RQ * VQ) *ᵥ y = 0 := by
+      rw [← Matrix.mulVec_mulVec]; have : VQ *ᵥ y = 0 := hy; rw [this, Matrix.mulVec_zero]
+    have hvec : (RQ * VQ) *ᵥ x = (AQ ^ d) *ᵥ x := by
+      rw [hx, Matrix.mulVec_add, Matrix.mulVec_add, hRV_y, hAQ_on_W₂ y hy, hAQ_on_W₁ u]
+    have hi := congrFun hvec i
+    simpa [x, Matrix.mulVec, dotProduct, Pi.single_apply] using hi
+  funext i j
+  have hij := congrFun (congrFun hQ_eq i) j
+  have h1 : (RQ * VQ) i j = ((R * V) i j : ℚ) := by
+    dsimp only [RQ, VQ]; rw [map_mul_rect]; rfl
+  have h2 : (AQ ^ d) i j = ((A ^ d) i j : ℚ) := by
+    dsimp only [AQ]; rw [map_pow_sq]; rfl
+  rw [h1, h2] at hij
+  exact Int.cast_injective hij
+
+/-- General shift-equivalence preservation of rational generalized-eigenspace nullities at `-1`:
+if `A * R = R * B`, `V * A = B * V`, `R * V = A ^ d`, `V * R = B ^ d`, then for every `k`,
+`finrank ℚ (ker ((1 + A)^k)) = finrank ℚ (ker ((1 + B)^k))`. -/
+private lemma finrank_ker_one_add_pow_of_shiftEquiv {n m d : ℕ}
+    (A : Matrix (Fin n) (Fin n) ℤ) (B : Matrix (Fin m) (Fin m) ℤ)
+    (R : Matrix (Fin n) (Fin m) ℤ) (V : Matrix (Fin m) (Fin n) ℤ)
+    (hAR : A * R = R * B) (hVA : V * A = B * V) (hRV : R * V = A ^ d) (hVR : V * R = B ^ d)
+    (k : ℕ) :
+    Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + A).map (Int.castRingHom ℚ)) ^ k))) =
+    Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + B).map (Int.castRingHom ℚ)) ^ k))) := by
+  let f : ℤ →+* ℚ := Int.castRingHom ℚ
+  let AQ := A.map f
+  let BQ := B.map f
+  let RQ := R.map f
+  let VQ := V.map f
+  have h1A : (1 + A).map f = 1 + AQ := by
+    change f.mapMatrix (1 + A) = 1 + f.mapMatrix A; rw [map_add, map_one]
+  have h1B : (1 + B).map f = 1 + BQ := by
+    change f.mapMatrix (1 + B) = 1 + f.mapMatrix B; rw [map_add, map_one]
+  rw [h1A, h1B]
+  have hARQ : AQ * RQ = RQ * BQ := by
+    dsimp only [AQ, RQ, BQ]; rw [map_mul_rect, map_mul_rect, hAR]
+  have hVAQ : VQ * AQ = BQ * VQ := by
+    dsimp only [VQ, AQ, BQ]; rw [map_mul_rect, map_mul_rect, hVA]
+  have hRVQ : RQ * VQ = AQ ^ d := by
+    dsimp only [RQ, VQ, AQ]; rw [map_mul_rect, map_pow_sq, hRV]
+  have hVRQ : VQ * RQ = BQ ^ d := by
+    dsimp only [VQ, RQ, BQ]; rw [map_mul_rect, map_pow_sq, hVR]
+  have h1AR_all : ∀ r : ℕ, (1 + AQ) ^ r * RQ = RQ * (1 + BQ) ^ r := by
+    intro r
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      rw [pow_succ, pow_succ, Matrix.mul_assoc,
+        show (1 + AQ) * RQ = RQ * (1 + BQ) by rw [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hARQ],
+        ← Matrix.mul_assoc, ih, Matrix.mul_assoc]
+  have h1VA_all : ∀ r : ℕ, (1 + BQ) ^ r * VQ = VQ * (1 + AQ) ^ r := by
+    intro r
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      rw [pow_succ, pow_succ, Matrix.mul_assoc,
+        show (1 + BQ) * VQ = VQ * (1 + AQ) by rw [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, ← hVAQ],
+        ← Matrix.mul_assoc, ih, Matrix.mul_assoc]
+  have h1AR := h1AR_all k
+  have h1VA := h1VA_all k
+  have hker_inj : ∀ {p : ℕ} (X : Matrix (Fin p) (Fin p) ℚ) (v : Fin p → ℚ),
+      (1 + X) ^ k *ᵥ v = 0 → X *ᵥ v = 0 → v = 0 := by
+    intro p X v hk hX
+    have hpow : ∀ r : ℕ, (1 + X) ^ r *ᵥ v = v := by
+      intro r
+      induction r with
+      | zero => simp
+      | succ r ih =>
+        rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.add_mulVec, Matrix.one_mulVec, hX, add_zero]
+    rw [hpow k] at hk; exact hk
+  have hpow_inj : ∀ {p : ℕ} (X : Matrix (Fin p) (Fin p) ℚ) (r : ℕ) (v : Fin p → ℚ),
+      (1 + X) ^ k *ᵥ v = 0 → (X ^ r) *ᵥ v = 0 → v = 0 := by
+    intro p X r
+    induction r with
+    | zero => intro v _ h0; simpa using h0
+    | succ r ih =>
+      intro v hk hsr
+      have hcomm : (1 + X) ^ k * X = X * (1 + X) ^ k := by
+        have h1 : (1 + X) * X = X * (1 + X) := by rw [add_mul, mul_add, one_mul, mul_one]
+        exact Commute.pow_left h1 k
+      have hkX : (1 + X) ^ k *ᵥ (X *ᵥ v) = 0 := by
+        rw [Matrix.mulVec_mulVec, hcomm, ← Matrix.mulVec_mulVec, hk, Matrix.mulVec_zero]
+      have hXr : (X ^ r) *ᵥ (X *ᵥ v) = 0 := by
+        rw [Matrix.mulVec_mulVec, ← pow_succ]; exact hsr
+      exact hker_inj X v hk (ih (X *ᵥ v) hkX hXr)
+  let KA := LinearMap.ker (Matrix.mulVecLin ((1 + AQ) ^ k))
+  let KB := LinearMap.ker (Matrix.mulVecLin ((1 + BQ) ^ k))
+  let mapV : KA →ₗ[ℚ] KB :=
+    LinearMap.codRestrict KB ((Matrix.mulVecLin VQ).comp KA.subtype) fun ⟨v, hv⟩ => by
+      change (1 + BQ) ^ k *ᵥ (VQ *ᵥ v) = 0
+      rw [Matrix.mulVec_mulVec, h1VA, ← Matrix.mulVec_mulVec]
+      have hv0 : (1 + AQ) ^ k *ᵥ v = 0 := hv
+      rw [hv0, Matrix.mulVec_zero]
+  let mapR : KB →ₗ[ℚ] KA :=
+    LinearMap.codRestrict KA ((Matrix.mulVecLin RQ).comp KB.subtype) fun ⟨v, hv⟩ => by
+      change (1 + AQ) ^ k *ᵥ (RQ *ᵥ v) = 0
+      rw [Matrix.mulVec_mulVec, h1AR, ← Matrix.mulVec_mulVec]
+      have hv0 : (1 + BQ) ^ k *ᵥ v = 0 := hv
+      rw [hv0, Matrix.mulVec_zero]
+  have hV_inj : Function.Injective mapV := by
+    rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ h
+    apply Subtype.ext
+    have hsub : VQ *ᵥ (v₁ - v₂) = 0 := by
+      rw [Matrix.mulVec_sub, sub_eq_zero]
+      exact congrArg Subtype.val h
+    have hAd : (AQ ^ d) *ᵥ (v₁ - v₂) = 0 := by
+      rw [← hRVQ, ← Matrix.mulVec_mulVec, hsub, Matrix.mulVec_zero]
+    have hksub : (1 + AQ) ^ k *ᵥ (v₁ - v₂) = 0 := by
+      rw [Matrix.mulVec_sub, show (1 + AQ) ^ k *ᵥ v₁ = 0 from hv₁,
+        show (1 + AQ) ^ k *ᵥ v₂ = 0 from hv₂, sub_self]
+    exact sub_eq_zero.mp (hpow_inj AQ d (v₁ - v₂) hksub hAd)
+  have hR_inj : Function.Injective mapR := by
+    rintro ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ h
+    apply Subtype.ext
+    have hsub : RQ *ᵥ (v₁ - v₂) = 0 := by
+      rw [Matrix.mulVec_sub, sub_eq_zero]
+      exact congrArg Subtype.val h
+    have hBd : (BQ ^ d) *ᵥ (v₁ - v₂) = 0 := by
+      rw [← hVRQ, ← Matrix.mulVec_mulVec, hsub, Matrix.mulVec_zero]
+    have hksub : (1 + BQ) ^ k *ᵥ (v₁ - v₂) = 0 := by
+      rw [Matrix.mulVec_sub, show (1 + BQ) ^ k *ᵥ v₁ = 0 from hv₁,
+        show (1 + BQ) ^ k *ᵥ v₂ = 0 from hv₂, sub_self]
+    exact sub_eq_zero.mp (hpow_inj BQ d (v₁ - v₂) hksub hBd)
+  exact le_antisymm (LinearMap.finrank_le_finrank_of_injective hV_inj)
+    (LinearMap.finrank_le_finrank_of_injective hR_inj)
+
 private lemma padId_entry_succ {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ[X]) (u v : Fin (m + 1)) :
     padId (k := 1) A u v =
       if hu : u.val < m then if hv : v.val < m then A ⟨u.val, hu⟩ ⟨v.val, hv⟩ else 0
@@ -464,6 +858,125 @@ private def famTP00 : BilinList := ([1, -2, -10, 11, -3, 4, -5, -6, 15, -18, 9, 
 private def famTP01 : BilinList := ([-1, 0, 0, 0, 3, -1, -3, 0, 0, 3], [0, 0, 0, 0, 1, 0, -1, 0, 0, 1], [], [])
 private def famTP10 : BilinList := ([0, 1, -1, -12, 4, 7, 5, 9, -6, 18, -9, 0, -9], [0, 0, 0, -3, 0, 3, 0, 3, -3, 6, -3, 0, -3], [0, 0, 0, -3, 1, 2, 1, 3, -2, 6, -3, 0, -3], [0, 0, 0, -1, 0, 1, 0, 1, -1, 2, -1, 0, -1])
 private def famTP11 : BilinList := ([1, 0, 0, 1, 1, 4, 3, -3, -3, -3], [0, 0, 0, 0, 0, 1, 1, -1, -1, -1], [], [])
+
+private def famBilinCoeff (x y : ℤ) (bl : BilinList) (n : ℕ) : ℤ :=
+  bl.1.getD n 0 + x * bl.2.1.getD n 0 + y * bl.2.2.1.getD n 0 + x * y * bl.2.2.2.getD n 0
+
+private def famEntryCoeff (x y : ℤ) (u v : Fin 3) (n : ℕ) : ℤ :=
+  match u, v with
+  | 0, 0 => famBilinCoeff x y famH00 n
+  | 0, 1 => famBilinCoeff x y famH01 n
+  | 0, 2 => famBilinCoeff x y famE0 n
+  | 1, 0 => famBilinCoeff x y famH10 n
+  | 1, 1 => famBilinCoeff x y famH11 n
+  | 1, 2 => famBilinCoeff x y famE1 n
+  | 2, 0 => if n = 1 then 1 else 0
+  | 2, 1 => if n = 1 then 1 else 0
+  | 2, 2 => if n = 1 then 1 else if n = 2 then 6 else 0
+
+/-- Canonical vertex coordinates `(dest, stepsBeforeDest)` for the `31`-vertex destination-suffix
+expansion of `W_fam (u - 3) (v - 3)`: vertices `0, 1, 2` are the two hubs and one stage;
+`3..11`, `12..20`, `21..30` are the suffix chains entering destinations `0, 1, 2` (degrees `10, 10, 11`). -/
+def fam31VertMap (i : Fin 31) : Fin 3 × ℕ :=
+  if h : i.val < 3 then (⟨i.val, h⟩, 0)
+  else if i.val < 12 then (0, i.val - 2)
+  else if i.val < 21 then (1, i.val - 11)
+  else (2, i.val - 20)
+
+private def fam31VertInv (v : Fin 3) (k : ℕ) : Fin 31 :=
+  if k = 0 then ⟨v.val, by omega⟩
+  else match v with
+    | 0 => if h : k < 10 then ⟨k + 2, by omega⟩ else 0
+    | 1 => if h : k < 10 then ⟨k + 11, by omega⟩ else 0
+    | 2 => if h : k < 11 then ⟨k + 20, by omega⟩ else 0
+
+/-- Explicit `31 × 31` primitive integer representative `fam31Mat u v` of `B_{u,v} = !![2, u; v, -1]`
+(`u, v ≥ 3`), using the canonical destination-suffix vertex numbering `fam31VertMap`. -/
+def fam31Mat (u v : ℤ) : Matrix (Fin 31) (Fin 31) ℤ :=
+  Matrix.of fun i j =>
+    let p := fam31VertMap i
+    let q := fam31VertMap j
+    if p.2 = 0 then famEntryCoeff (u - 3) (v - 3) p.1 q.1 (q.2 + 1)
+    else if p.1 = q.1 ∧ q.2 + 1 = p.2 then 1
+    else 0
+
+/-- Explicit `31 × 2` integer right intertwiner for the lag-29 shift equivalence `fam31Mat 3 3 ~ B_{3,3}`. -/
+def R_B33 : Matrix (Fin 31) (Fin 2) ℤ :=
+  matOfList 31 2 [[2094007, 1131932],
+   [571963, 404893],
+   [1988483, 1292217],
+   [499073, 365287],
+   [144994, 69695],
+   [32189, 26872],
+   [10255, 3893],
+   [1994, 2089],
+   [751, 164],
+   [113, 175],
+   [58, -1],
+   [5, 16],
+   [162422, 82373],
+   [37231, 29320],
+   [11381, 4823],
+   [2350, 2227],
+   [821, 236],
+   [139, 181],
+   [62, 5],
+   [7, 16],
+   [5, -1],
+   [533194, 307365],
+   [132299, 89532],
+   [36445, 19803],
+   [8714, 6339],
+   [2521, 1224],
+   [563, 465],
+   [178, 69],
+   [35, 36],
+   [13, 3],
+   [2, 3]]
+
+/-- Explicit `2 × 31` integer left intertwiner for the lag-29 shift equivalence `fam31Mat 3 3 ~ B_{3,3}`. -/
+def V_B33 : Matrix (Fin 2) (Fin 31) ℤ :=
+  matOfList 2 31 [[5368954031, 5165256106, 1994872428, 18848914273, 45321953104, 144294310121, 360806345248, 1055600455247, 2595529415650, 6685012663078, 13751185506235, 21111892170790, 18063416624, 42295778280, 137792917264, 357182180472, 1057070570393, 2600619923599, 6689033270143, 13751026833583, 21111892170790, 5740685355, 9974362140, 38677788915, 148395772455, 573851450520, 2206204947525, 8518570903245, 32786825326020, 103655508017089, 126669924970872],
+   [3368626213, 3242592280, 1248604309, 11489631571, 28213980183, 88296325449, 223694163045, 647165880923, 1605293953855, 4096641054938, 8485728482359, 12782702933879, 11004571729, 26342547078, 84331826362, 221502954480, 648086338067, 1608405740350, 4099073015450, 8485630566202, 12782702933879, 3487408666, 6243021545, 23680064875, 92353301870, 352834015495, 1368720336065, 5249894506510, 20305818203225, 63719157304955, 76695336357861]]
+
+/-- Explicit `31 × 2` integer right intertwiner for the lag-29 shift equivalence `fam31Mat 3 13 ~ B_{3,13}`. -/
+def R_B313 : Matrix (Fin 31) (Fin 2) ℤ :=
+  matOfList 31 2 [[5546689687, 1268711912],
+   [621890353, 363287863],
+   [958661633, 482106867],
+   [537559623, 343966957],
+   [122173904, 22554755],
+   [10131359, 7839322],
+   [2732745, 358913],
+   [180454, 182449],
+   [62251, 4304],
+   [2883, 4345],
+   [1448, -1],
+   [35, 106],
+   [130356892, 27782813],
+   [11988621, 8183050],
+   [2887031, 478043],
+   [221990, 187927],
+   [65001, 7076],
+   [3829, 4411],
+   [1492, 65],
+   [57, 106],
+   [35, -1],
+   [176245144, 46628565],
+   [19083329, 10621422],
+   [3833215, 878223],
+   [371954, 237639],
+   [84421, 15624],
+   [7013, 5415],
+   [1888, 249],
+   [125, 126],
+   [43, 3],
+   [2, 3]]
+
+/-- Explicit `2 × 31` integer left intertwiner for the lag-29 shift equivalence `fam31Mat 3 13 ~ B_{3,13}`. -/
+def V_B313 : Matrix (Fin 2) (Fin 31) ℤ :=
+  matOfList 2 31 [[97937656469321, 97412652632776, 376807278038, 757646532668603, 1342967085478044, 5796620508404631, 13120850413828748, 47054831077021837, 120537394459000000, 371409233605536998, 880374169647744525, 1644370035446903240, 754170073020384, 1317965468531480, 5726496698513864, 13074020158835242, 47062028848666273, 120591427991586319, 371457283450211843, 880373953687563183, 1644370035446903240, 2305386006485, 13188254731330, 93876764958305, 634595208942835, 4483542572233340, 30501946138889575, 214327191600456515, 1464906983294929090, 6927530591904368549, 9866216109437973942],
+   [187382675669333, 186573858344290, 642859576149, 1085163998855691, 2205847277409493, 8536065933410639, 20742465259669635, 70549804909216013, 186716121401934775, 557608519039425018, 1332608489436976999, 2238106115971077499, 1079147766305649, 2166669534532688, 8436796514326402, 20678847035526190, 70563542576151707, 186793528314401620, 557673826475547450, 1332608108406594682, 2238106115971077499, 3612775462196, 22500085165215, 148947226342075, 1071450718115890, 7178286998140965, 51107766440892455, 345417533364672020, 2440835957441262675, 10235002466243853505, 13428629456249200971]]
 
 /-- Three-vertex weighted delay graph matrix for the uniform quadratic family
 `B_{u,v} = !![2, u; v, -1]` parameterized by `x = u - 3`, `y = v - 3`. -/
@@ -654,6 +1167,25 @@ private lemma hfam_elim11 :
 For every `u, v ∈ ℤ` with `u ≥ 3` and `v ≥ 3`, `B_{u,v} = !![2, u; v, -1]` admits a primitive
 integral realization of uniform order `31` that is strongly shift equivalent (and shift equivalent)
 over `ℤ` to `B_{u,v}`. -/
+private lemma coeff_evalBilin (x y : ℤ) (p : BilinList) (n : ℕ) :
+    (evalBilin x y p).coeff n = famBilinCoeff x y p n := by
+  simp only [evalBilin, famBilinCoeff, Polynomial.coeff_add, Polynomial.coeff_C_mul, coeff_mkPoly]
+
+private lemma W_fam_coeff (x y : ℤ) (a b : Fin 3) (n : ℕ) :
+    (W_fam x y a b).coeff n = famEntryCoeff x y a b n := by
+  fin_cases a <;> fin_cases b
+  · exact coeff_evalBilin x y famH00 n
+  · exact coeff_evalBilin x y famH01 n
+  · exact coeff_evalBilin x y famE0 n
+  · exact coeff_evalBilin x y famH10 n
+  · exact coeff_evalBilin x y famH11 n
+  · exact coeff_evalBilin x y famE1 n
+  · simp [W_fam, famEntryCoeff, Polynomial.coeff_X, eq_comm]
+  · simp [W_fam, famEntryCoeff, Polynomial.coeff_X, eq_comm]
+  · by_cases h1 : n = 1 <;> by_cases h2 : n = 2 <;>
+      simp [W_fam, famEntryCoeff, Polynomial.coeff_X, Polynomial.coeff_X_pow, h1, h2, eq_comm]
+
+set_option maxHeartbeats 400000 in
 theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, u; v, -1]
     (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c00 i j).support.card) = 39 ∧
@@ -667,8 +1199,9 @@ theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v)
     W_fam (u - 3) (v - 3) =
       W_fam_c00 + Polynomial.C (u - 3) • W_fam_c10 + Polynomial.C (v - 3) • W_fam_c01 +
       Polynomial.C ((u - 3) * (v - 3)) • W_fam_c11 ∧
-    ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
-      IsPrimitiveInt A ∧ StrongShiftEquivalent A B ∧ ShiftEquivalent A B := by
+    IsPrimitiveInt (fam31Mat u v) ∧
+    StrongShiftEquivalent (fam31Mat u v) B ∧
+    ShiftEquivalent (fam31Mat u v) B := by
   intro B
   let x : ℤ := u - 3
   let y : ℤ := v - 3
@@ -901,32 +1434,254 @@ theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v)
         _ = E_B := by rw [hTiT, Matrix.one_mul, hLiL, Matrix.one_mul, hRRi, Matrix.mul_one])
   have hSSE_W : StrongShiftEquivalent (expandMat W) B :=
     strongShiftEquivalent_expandMat_of_elemPoly_pad W B hW_eval0 hW_in hU_w hV_w hUV_w
-  let A : Matrix (Fin 31) (Fin 31) ℤ := (expandMat W).reindex (finCongr hord) (finCongr hord)
-  have hprim_A : IsPrimitiveInt A := isPrimitiveInt_reindex (finCongr hord) hprim_W
-  have hSSE_A : StrongShiftEquivalent A B :=
-    (StrongShiftEquivalent.of_equiv (finCongr hord) (expandMat W)).symm.trans hSSE_W
+  have hdeg_lt : ∀ i : Fin 31, (fam31VertMap i).2 < inDeg W (fam31VertMap i).1 := by
+    intro i; fin_cases i <;> simp [fam31VertMap, hin0, hin1, hin2]
+  let e31 : ExpandVert W ≃ Fin 31 :=
+    { toFun := fun v => fam31VertInv v.1 v.2.val
+      invFun := fun i => ⟨(fam31VertMap i).1, ⟨(fam31VertMap i).2, hdeg_lt i⟩⟩
+      left_inv := by
+        rintro ⟨v, ⟨k, hk⟩⟩
+        fin_cases v
+        · change k < inDeg W 0 at hk; rw [hin0] at hk; interval_cases k <;> simp [fam31VertInv, fam31VertMap]
+        · change k < inDeg W 1 at hk; rw [hin1] at hk; interval_cases k <;> simp [fam31VertInv, fam31VertMap]
+        · change k < inDeg W 2 at hk; rw [hin2] at hk; interval_cases k <;> simp [fam31VertInv, fam31VertMap]
+      right_inv := fun i => by
+        change fam31VertInv (fam31VertMap i).1 (fam31VertMap i).2 = i
+        revert i; decide }
+  have hW_coeff : ∀ (a b : Fin 3) (n : ℕ), (W a b).coeff n = famEntryCoeff x y a b n :=
+    W_fam_coeff x y
+  let e_tot : Fin (expandOrder W) ≃ Fin 31 := (expandEquiv W).symm.trans e31
+  have hfam_eq : fam31Mat u v = (expandMat W).reindex e_tot e_tot := by
+    funext i j
+    simp only [fam31Mat, expandMat, e_tot, Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.of_apply,
+      Equiv.symm_trans_apply, Equiv.symm_symm, expandMatSigma]
+    rw [Equiv.symm_apply_apply (expandEquiv W), Equiv.symm_apply_apply (expandEquiv W)]
+    dsimp only [e31]
+    change (if (fam31VertMap i).2 = 0 then famEntryCoeff x y (fam31VertMap i).1 (fam31VertMap j).1 ((fam31VertMap j).2 + 1)
+      else if (fam31VertMap i).1 = (fam31VertMap j).1 ∧ (fam31VertMap j).2 + 1 = (fam31VertMap i).2 then 1 else 0) =
+      (if (fam31VertMap i).2 = 0 then (W (fam31VertMap i).1 (fam31VertMap j).1).coeff ((fam31VertMap j).2 + 1)
+      else if (fam31VertMap i).1 = (fam31VertMap j).1 ∧ (fam31VertMap j).2 + 1 = (fam31VertMap i).2 then 1 else 0)
+    rw [hW_coeff]
+  have hprim_A : IsPrimitiveInt (fam31Mat u v) := by
+    rw [hfam_eq]; exact isPrimitiveInt_reindex e_tot hprim_W
+  have hSSE_A : StrongShiftEquivalent (fam31Mat u v) B := by
+    rw [hfam_eq]; exact (StrongShiftEquivalent.of_equiv e_tot (expandMat W)).symm.trans hSSE_W
   exact ⟨W_fam_c00_support_card, W_fam_c10_support_card, W_fam_c01_support_card, W_fam_c11_support_card,
     W_fam_c00_pos, W_fam_c10_pos, W_fam_c01_pos, W_fam_c11_pos, W_fam_bilinear (u - 3) (v - 3),
-    A, hprim_A, hSSE_A, hSSE_A.toShiftEquivalent⟩
+    hprim_A, hSSE_A, hSSE_A.toShiftEquivalent⟩
 
-/-- **Benchmark `M = !![3, 5; 7, -2]` order-31 realization from the uniform family**:
-`M = H * B_{3,13} * H⁻¹` with `H = !![-3, -1; -2, -1] ∈ SL_2(ℤ)`. -/
+private lemma charpoly_eq_of_revCharPoly_quad {N : ℕ} (hN : 2 ≤ N)
+    (A : Matrix (Fin N) (Fin N) ℤ) (k : ℤ)
+    (hrev : revCharPoly A = 1 - Polynomial.X - Polynomial.C k * Polynomial.X ^ 2) :
+    A.charpoly = Polynomial.X ^ (N - 2) * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C k) := by
+  let fC : ℤ →+* ℂ := Int.castRingHom ℂ
+  have hfC_inj : Function.Injective fC := Int.cast_injective
+  apply Polynomial.map_injective fC hfC_inj
+  let AC : Matrix (Fin N) (Fin N) ℂ := A.map fC
+  let lhs : ℂ[X] := A.charpoly.map fC
+  let rhs : ℂ[X] := (Polynomial.X ^ (N - 2) * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C k)).map fC
+  change lhs = rhs
+  have hdiff_zero : lhs - rhs = 0 := by
+    by_contra hne
+    have hinf : (Set.univ \ {(0 : ℂ)}).Infinite :=
+      Set.infinite_univ.sdiff (Set.finite_singleton 0)
+    have hsub : (Set.univ \ {(0 : ℂ)}) ⊆ ((lhs - rhs).roots.toFinset : Set ℂ) := by
+      intro z hz
+      have hz0 : z ≠ 0 := by simpa using hz
+      simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hne, Polynomial.IsRoot,
+        Polynomial.eval_sub]
+      apply sub_eq_zero.mpr
+      have hlhs : lhs.eval z = AC.charpoly.eval z := by
+        dsimp [lhs, AC]
+        rw [← Matrix.charpoly_map]
+      have hchar_eval : AC.charpoly.eval z =
+          (z • (1 : Matrix (Fin N) (Fin N) ℂ) - AC).det := by
+        rw [Matrix.charpoly, ← Polynomial.coe_evalRingHom, RingHom.map_det]
+        congr 1; ext i j
+        by_cases hij : i = j <;> simp [Matrix.charmatrix, hij]
+      have hrev_eval : (revCharPoly AC).eval z⁻¹ =
+          ((1 : Matrix (Fin N) (Fin N) ℂ) - z⁻¹ • AC).det := by
+        rw [revCharPoly, ← Polynomial.coe_evalRingHom, RingHom.map_det]
+        congr 1; ext i j
+        by_cases hij : i = j <;> (simp [hij]; ring)
+      have hmat_scale : z • (1 : Matrix (Fin N) (Fin N) ℂ) - AC =
+          z • ((1 : Matrix (Fin N) (Fin N) ℂ) - z⁻¹ • AC) := by
+        ext i j
+        simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+        rw [mul_sub, ← mul_assoc, mul_inv_cancel₀ hz0, one_mul]
+      have hrevC : revCharPoly AC = 1 - Polynomial.X - Polynomial.C (k : ℂ) * Polynomial.X ^ 2 := by
+        have h1 : revCharPoly AC = (revCharPoly A).map fC := (revCharPoly_map fC A).symm
+        rw [h1, hrev]; simp [fC]
+      have hlhs_val : lhs.eval z = z ^ N * (1 - z⁻¹ - (k : ℂ) * z⁻¹ ^ 2) := by
+        rw [hlhs, hchar_eval, hmat_scale, Matrix.det_smul, Fintype.card_fin, ← hrev_eval, hrevC]
+        simp
+      have hrhs_val : rhs.eval z = z ^ (N - 2) * (z ^ 2 - z - (k : ℂ)) := by
+        dsimp [rhs]; simp [fC]
+      rw [hlhs_val, hrhs_val]
+      have hpow : z ^ N = z ^ (N - 2) * z ^ 2 := by rw [← pow_add, Nat.sub_add_cancel hN]
+      rw [hpow]; field_simp [hz0]
+    exact hinf (((lhs - rhs).roots.toFinset.finite_toSet).subset hsub)
+  exact sub_eq_zero.mp hdiff_zero
+
+/-- **Order-31 lag-29 certificate for Boyle–Handelman's 1993 matrix `B_{3,3} = !![2, 3; 3, -1]`**:
+On the explicit canonical matrix `A = fam31Mat 3 3`, proves primitivity, exact characteristic
+polynomial `X^29 * (X^2 - X - 11)`, strong shift equivalence, and all four explicit lag-29
+integer shift-equivalence identities with `R_B33, V_B33`. -/
+theorem example_B33_order31_lag29 :
+    let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
+    let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 3
+    IsPrimitiveInt A ∧
+    A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 11) ∧
+    A * R_B33 = R_B33 * B ∧
+    V_B33 * A = B * V_B33 ∧
+    R_B33 * V_B33 = A ^ 29 ∧
+    V_B33 * R_B33 = B ^ 29 ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B := by
+  intro B A
+  have hfam := example_uniform_family_order31 3 3 (by omega) (by omega)
+  have hprim : IsPrimitiveInt A := hfam.2.2.2.2.2.2.2.2.2.1
+  have hSSE : StrongShiftEquivalent A B := hfam.2.2.2.2.2.2.2.2.2.2.1
+  have hSE : ShiftEquivalent A B := hfam.2.2.2.2.2.2.2.2.2.2.2
+  have hrev_B : revCharPoly B = 1 - Polynomial.X - Polynomial.C 11 * Polynomial.X ^ 2 := by
+    unfold revCharPoly; rw [Matrix.det_fin_two]; simp [B]; ring
+  have hrev_A : revCharPoly A = 1 - Polynomial.X - Polynomial.C 11 * Polynomial.X ^ 2 := by
+    rw [shiftEquivalent_revCharPoly_eq_int hSE, hrev_B]
+  have hchar_A : A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 11) :=
+    charpoly_eq_of_revCharPoly_quad (by omega) A 11 hrev_A
+  have hchar_B : B.charpoly = Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 11 := by
+    rw [Matrix.charpoly, Matrix.charmatrix, Matrix.det_fin_two]
+    simp [B]; ring
+  have hAR : A * R_B33 = R_B33 * B := matMul_eq_matMul_of_bool A R_B33 R_B33 B (by decide)
+  have hVA : V_B33 * A = B * V_B33 := matMul_eq_matMul_of_bool V_B33 A B V_B33 (by decide)
+  have hB29 : B ^ 29 = !![70998327508718579, 43889370969436017; 43889370969436017, 27108956539282562] := by
+    have h2 : B ^ 2 = B * B := sq B
+    have h4 : B ^ 4 = B ^ 2 * B ^ 2 := by rw [← pow_add]
+    have h8 : B ^ 8 = B ^ 4 * B ^ 4 := by rw [← pow_add]
+    have h16 : B ^ 16 = B ^ 8 * B ^ 8 := by rw [← pow_add]
+    have h29 : B ^ 29 = B ^ 16 * B ^ 8 * B ^ 4 * B := by simp only [← pow_add, ← pow_succ]
+    have v2 : B ^ 2 = !![13, 3; 3, 10] := by rw [h2]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v4 : B ^ 4 = !![178, 69; 69, 109] := by rw [h4, v2]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v8 : B ^ 8 = !![36445, 19803; 19803, 16642] := by rw [h8, v4]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v16 : B ^ 16 = !![1720396834, 1051281861; 1051281861, 669114973] := by rw [h16, v8]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    rw [h29, v16, v8, v4]; funext i j; fin_cases i <;> fin_cases j <;> decide
+  have hVR : V_B33 * R_B33 = B ^ 29 := by
+    rw [hB29]; exact matMul_eq_of_bool V_B33 R_B33 _ (by decide)
+  have hBdet : B.det ≠ 0 := by rw [Matrix.det_fin_two]; simp [B]
+  have hRV : R_B33 * V_B33 = A ^ 29 :=
+    mul_eq_pow_of_charpoly_lag (by omega : 2 + 29 = 31) A B R_B33 V_B33 hAR hVA hVR hBdet
+      (by rw [hchar_A, hchar_B])
+  exact ⟨hprim, hchar_A, hAR, hVA, hRV, hVR, hSSE, hSE⟩
+
+/-- **Order-31 lag-29 certificate for `B_{3,13} = !![2, 3; 13, -1]`**:
+On the explicit canonical matrix `A = fam31Mat 3 13`, proves primitivity, exact characteristic
+polynomial `X^29 * (X^2 - X - 41)`, strong shift equivalence, and all four explicit lag-29
+integer shift-equivalence identities with `R_B313, V_B313`. -/
+theorem example_B313_order31_lag29 :
+    let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 13, -1]
+    let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 13
+    IsPrimitiveInt A ∧
+    A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 41) ∧
+    A * R_B313 = R_B313 * B ∧
+    V_B313 * A = B * V_B313 ∧
+    R_B313 * V_B313 = A ^ 29 ∧
+    V_B313 * R_B313 = B ^ 29 ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B := by
+  intro B A
+  have hfam := example_uniform_family_order31 3 13 (by omega) (by omega)
+  have hprim : IsPrimitiveInt A := hfam.2.2.2.2.2.2.2.2.2.1
+  have hSSE : StrongShiftEquivalent A B := hfam.2.2.2.2.2.2.2.2.2.2.1
+  have hSE : ShiftEquivalent A B := hfam.2.2.2.2.2.2.2.2.2.2.2
+  have hrev_B : revCharPoly B = 1 - Polynomial.X - Polynomial.C 41 * Polynomial.X ^ 2 := by
+    unfold revCharPoly; rw [Matrix.det_fin_two]; simp [B]; ring
+  have hrev_A : revCharPoly A = 1 - Polynomial.X - Polynomial.C 41 * Polynomial.X ^ 2 := by
+    rw [shiftEquivalent_revCharPoly_eq_int hSE, hrev_B]
+  have hchar_A : A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 41) :=
+    charpoly_eq_of_revCharPoly_quad (by omega) A 41 hrev_A
+  have hchar_B : B.charpoly = Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 41 := by
+    rw [Matrix.charpoly, Matrix.charmatrix, Matrix.det_fin_two]
+    simp [B]; ring
+  have hAR : A * R_B313 = R_B313 * B := matMul_eq_matMul_of_bool A R_B313 R_B313 B (by decide)
+  have hVA : V_B313 * A = B * V_B313 := matMul_eq_matMul_of_bool V_B313 A B V_B313 (by decide)
+  have hB29 : B ^ 29 = !![1428989396207689812781109, 550680293583042213734007; 2386281272193182926180697, 878309102624647599047102] := by
+    have h2 : B ^ 2 = B * B := sq B
+    have h4 : B ^ 4 = B ^ 2 * B ^ 2 := by rw [← pow_add]
+    have h8 : B ^ 8 = B ^ 4 * B ^ 4 := by rw [← pow_add]
+    have h16 : B ^ 16 = B ^ 8 * B ^ 8 := by rw [← pow_add]
+    have h29 : B ^ 29 = B ^ 16 * B ^ 8 * B ^ 4 * B := by simp only [← pow_add, ← pow_succ]
+    have v2 : B ^ 2 = !![43, 3; 13, 40] := by rw [h2]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v4 : B ^ 4 = !![1888, 249; 1079, 1639] := by rw [h4, v2]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v8 : B ^ 8 = !![3833215, 878223; 3805633, 2954992] := by rw [h8, v4]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v16 : B ^ 16 = !![18035731666384, 5961559516161; 25833424570031, 12074172150223] := by rw [h16, v8]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    rw [h29, v16, v8, v4]; funext i j; fin_cases i <;> fin_cases j <;> decide
+  have hVR : V_B313 * R_B313 = B ^ 29 := by
+    rw [hB29]; exact matMul_eq_of_bool V_B313 R_B313 _ (by decide)
+  have hBdet : B.det ≠ 0 := by rw [Matrix.det_fin_two]; simp [B]
+  have hRV : R_B313 * V_B313 = A ^ 29 :=
+    mul_eq_pow_of_charpoly_lag (by omega : 2 + 29 = 31) A B R_B313 V_B313 hAR hVA hVR hBdet
+      (by rw [hchar_A, hchar_B])
+  exact ⟨hprim, hchar_A, hAR, hVA, hRV, hVR, hSSE, hSE⟩
+
+/-- **Benchmark `M = !![3, 5; 7, -2]` order-31 realization and lag-29 certificate from the uniform family**:
+Conjugating `B_{3,13}` by `H = !![-3, -1; -2, -1] ∈ SL_2(ℤ)` (`H⁻¹ = !![-1, 1; 2, -3]`) transfers
+all four lag-29 shift-equivalence identities and strong shift equivalence directly to the explicit
+order-31 matrix `fam31Mat 3 13` with `R_M = R_B313 * H⁻¹` and `V_M = H * V_B313`. -/
 theorem example_M_order31_from_family :
     let M : Matrix (Fin 2) (Fin 2) ℤ := !![3, 5; 7, -2]
-    ∃ A : Matrix (Fin 31) (Fin 31) ℤ,
-      IsPrimitiveInt A ∧ StrongShiftEquivalent A M ∧ ShiftEquivalent A M := by
-  intro M
-  rcases (example_uniform_family_order31 3 13 (by omega) (by omega)).2.2.2.2.2.2.2.2.2 with ⟨A, hprim, hSSE, _⟩
-  let H : Matrix (Fin 2) (Fin 2) ℤ := !![-3, -1; -2, -1]
-  let Hi : Matrix (Fin 2) (Fin 2) ℤ := !![-1, 1; 2, -3]
+    let H : Matrix (Fin 2) (Fin 2) ℤ := !![-3, -1; -2, -1]
+    let Hi : Matrix (Fin 2) (Fin 2) ℤ := !![-1, 1; 2, -3]
+    let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 13
+    let R_M : Matrix (Fin 31) (Fin 2) ℤ := R_B313 * Hi
+    let V_M : Matrix (Fin 2) (Fin 31) ℤ := H * V_B313
+    H * Hi = 1 ∧ Hi * H = 1 ∧ H * !![(2 : ℤ), 3; 13, -1] * Hi = M ∧
+    IsPrimitiveInt A ∧
+    A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 41) ∧
+    A * R_M = R_M * M ∧
+    V_M * A = M * V_M ∧
+    R_M * V_M = A ^ 29 ∧
+    V_M * R_M = M ^ 29 ∧
+    StrongShiftEquivalent A M ∧
+    ShiftEquivalent A M := by
+  intro M H Hi A R_M V_M
+  rcases example_B313_order31_lag29 with ⟨hprim, hchar, hAR, hVA, hRV, hVR, hSSE, _⟩
+  let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 13, -1]
   have hHHi : H * Hi = 1 := by funext i j; fin_cases i <;> fin_cases j <;> simp [H, Hi]
   have hHiH : Hi * H = 1 := by funext i j; fin_cases i <;> fin_cases j <;> simp [H, Hi]
   let uH : (Matrix (Fin 2) (Fin 2) ℤ)ˣ := ⟨H, Hi, hHHi, hHiH⟩
-  have hconj : uH.val * !![(2 : ℤ), 3; 13, -1] * uH.inv = M := by
-    funext i j; fin_cases i <;> fin_cases j <;> simp [uH, H, Hi, M, Matrix.mul_apply, Fin.sum_univ_two]
+  have hconj : H * B * Hi = M := by
+    funext i j; fin_cases i <;> fin_cases j <;> simp [H, Hi, B, M, Matrix.mul_apply, Fin.sum_univ_two]
+  have hAR_M : A * R_M = R_M * M := by
+    calc A * (R_B313 * Hi) = (A * R_B313) * Hi := by rw [Matrix.mul_assoc]
+      _ = (R_B313 * B) * Hi := by rw [hAR]
+      _ = R_B313 * (Hi * H) * B * Hi := by rw [hHiH, Matrix.mul_one]
+      _ = (R_B313 * Hi) * (H * B * Hi) := by simp only [Matrix.mul_assoc]
+      _ = R_M * M := by rw [hconj]
+  have hVA_M : V_M * A = M * V_M := by
+    calc (H * V_B313) * A = H * (V_B313 * A) := by rw [Matrix.mul_assoc]
+      _ = H * (B * V_B313) := by rw [hVA]
+      _ = H * B * (Hi * H) * V_B313 := by rw [hHiH, Matrix.mul_one, Matrix.mul_assoc]
+      _ = (H * B * Hi) * (H * V_B313) := by simp only [Matrix.mul_assoc]
+      _ = M * V_M := by rw [hconj]
+  have hRV_M : R_M * V_M = A ^ 29 := by
+    calc (R_B313 * Hi) * (H * V_B313) = R_B313 * (Hi * H) * V_B313 := by simp only [Matrix.mul_assoc]
+      _ = R_B313 * V_B313 := by rw [hHiH, Matrix.mul_one]
+      _ = A ^ 29 := hRV
+  have hpowM : ∀ k : ℕ, M ^ k = H * B ^ k * Hi := by
+    intro k
+    induction k with
+    | zero => simp [hHHi]
+    | succ k ih =>
+      rw [pow_succ, pow_succ, ih, ← hconj]
+      calc (H * B ^ k * Hi) * (H * B * Hi) = H * B ^ k * (Hi * H) * B * Hi := by simp only [Matrix.mul_assoc]
+        _ = H * (B ^ k * B) * Hi := by rw [hHiH, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+  have hVR_M : V_M * R_M = M ^ 29 := by
+    calc (H * V_B313) * (R_B313 * Hi) = H * (V_B313 * R_B313) * Hi := by simp only [Matrix.mul_assoc]
+      _ = H * B ^ 29 * Hi := by rw [hVR]
+      _ = M ^ 29 := (hpowM 29).symm
   have hSSE_M : StrongShiftEquivalent A M :=
-    hSSE.trans (hconj ▸ StrongShiftEquivalent.of_conj !![(2 : ℤ), 3; 13, -1] uH)
-  exact ⟨A, hprim, hSSE_M, hSSE_M.toShiftEquivalent⟩
+    hSSE.trans (hconj ▸ StrongShiftEquivalent.of_conj B uH)
+  exact ⟨hHHi, hHiH, hconj, hprim, hchar, hAR_M, hVA_M, hRV_M, hVR_M, hSSE_M, hSSE_M.toShiftEquivalent⟩
 
 /-! ### Part 2: Forward Order-33 Example `B = diag(8, J_2(-1))` -/
 
@@ -1073,20 +1828,504 @@ private lemma fwd_nnz_poly_count :
       ((Finset.range (fwdDeg v)).filter fun k => (fwdListMat u v).getD (k + 1) 0 ≠ 0).card) = 73 := by
   decide
 
+/-- Canonical vertex coordinates `(dest, stepsBeforeDest)` for the `33`-vertex destination-suffix
+expansion of `W_fwd`: vertices `0, 1, 2, 3` are the three hubs and one stage; `4..10`, `11..17`,
+`18..24`, `25..32` are the suffix chains entering destinations `0, 1, 2, 3` (degrees `8, 8, 8, 9`). -/
+def fwd33VertMap (i : Fin 33) : Fin 4 × ℕ :=
+  if h : i.val < 4 then (⟨i.val, h⟩, 0)
+  else if i.val < 11 then (0, i.val - 3)
+  else if i.val < 18 then (1, i.val - 10)
+  else if i.val < 25 then (2, i.val - 17)
+  else (3, i.val - 24)
+
+private def fwd33VertInv (v : Fin 4) (k : ℕ) : Fin 33 :=
+  if k = 0 then ⟨v.val, by omega⟩
+  else match v with
+    | 0 => if h : k < 8 then ⟨k + 3, by omega⟩ else 0
+    | 1 => if h : k < 8 then ⟨k + 10, by omega⟩ else 0
+    | 2 => if h : k < 8 then ⟨k + 17, by omega⟩ else 0
+    | 3 => if h : k < 9 then ⟨k + 24, by omega⟩ else 0
+
+/-- Explicit `33 × 33` primitive integer matrix `fwd33Mat` realizing `diag(8, J_2(-1))` with
+canonical destination-suffix vertex numbering `fwd33VertMap` and exactly `102` nonzero entries. -/
+def fwd33Mat : Matrix (Fin 33) (Fin 33) ℤ :=
+  Matrix.of fun i j =>
+    let p := fwd33VertMap i
+    let q := fwd33VertMap j
+    if p.2 = 0 then (fwdListMat p.1 q.1).getD (q.2 + 1) 0
+    else if p.1 = q.1 ∧ q.2 + 1 = p.2 then 1
+    else 0
+
+/-- Explicit `33 × 3` integer right intertwiner for the lag-21 shift equivalence `fwd33Mat ~ diag(8, J_2(-1))`. -/
+def R_fwd33 : Matrix (Fin 33) (Fin 3) ℤ :=
+  matOfList 33 3 [[591396864, -1, 9],
+   [98566144, 1, -10],
+   [98566144, 0, 1],
+   [134217728, 0, 0],
+   [73924608, 1, -8],
+   [9240576, -1, 7],
+   [1155072, 1, -6],
+   [144384, -1, 5],
+   [18048, 1, -4],
+   [2256, -1, 3],
+   [282, 1, -2],
+   [12320768, -1, 9],
+   [1540096, 1, -8],
+   [192512, -1, 7],
+   [24064, 1, -6],
+   [3008, -1, 5],
+   [376, 1, -4],
+   [47, -1, 3],
+   [12320768, 0, -1],
+   [1540096, 0, 1],
+   [192512, 0, -1],
+   [24064, 0, 1],
+   [3008, 0, -1],
+   [376, 0, 1],
+   [47, 0, -1],
+   [16777216, 0, 0],
+   [2097152, 0, 0],
+   [262144, 0, 0],
+   [32768, 0, 0],
+   [4096, 0, 0],
+   [512, 0, 0],
+   [64, 0, 0],
+   [8, 0, 0]]
+
+/-- Explicit `3 × 33` integer left intertwiner for the lag-21 shift equivalence `fwd33Mat ~ diag(8, J_2(-1))`. -/
+def V_fwd33 : Matrix (Fin 3) (Fin 33) ℤ :=
+  matOfList 3 33 [[6545211392, 6662651904, 6679429120, 28388053, 26152457515, 77560457560, 208506538688, 510344713728, 1163241107456, 2163752665088, 28635299840, 27091981611, 78413998424, 208537995968, 510344713728, 1163241107456, 2163752665088, 28635299840, 27226199339, 79470963032, 210331060928, 511347152384, 1164094648320, 2163784122368, 28635299840, 170328318, 1334238491, 10673907928, 85391263424, 683130107392, 5465040859136, 2221939720192, 28666757120],
+   [-14, -19, -12, -11666, 11739, -5125, -325, 9178, -9137, 31111, 385, 11745, -5113, -323, 9178, -9137, 31111, 385, 11737, -5111, -306, 9188, -9125, 31113, 385, 28658, 2028, -14708, 27388, -40068, 52748, 31897, 387],
+   [3, 4, 3, -6340, 6325, -6388, 6178, -6777, 5245, -9007, -105, 6324, -6391, 6177, -6777, 5245, -9007, -105, 6325, -6391, 6173, -6780, 5242, -9008, -105, 19020, -12680, 12680, -12680, 12680, -12680, -9222, -106]]
+
+private def N_fwd33_r0 : List (List ℤ) :=
+  [[-1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
+   [3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+   [-10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0],
+   [3528982528, 0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, 0, 0, 1, -1, 0, -1, 0, 0, 0, 0, 0],
+   [-2297167872, 3528982528, 0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, 0, 0, 1, -1, 0, -1, 0, 0, 0, 0],
+   [1387872256, -2297167872, 3528982528, 0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, -1, 0, 1, -1, 0, -1, 0, 0, 0],
+   [562327552, 1387872256, -2297167872, 3528982528, 0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, -1, 0, 1, -1, 0, -1, 0, 0],
+   [-446048384, 562327552, 1387872256, -2297167872, 3528982528, 0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 0, 0, 0, -1, 0, 1, -1, 0, -1, 0],
+   [14067536, -446048384, 562327552, 1387872256, -2297167872, 3528982528, 0, -1108525, 18536556888, -13225393766028, 536412576087, 94976005811932, -78603548003900, 48584694390232, 91575649683996, -96368214058208, 173617663245056, -103173707466752, 94497300512768, -38440524185600, -536005836800, 1, 0, 0, -1, 0, 1, -1, 0, -1]]
+
+private def N_fwd33_r1 : List (List ℤ) :=
+  [[0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0],
+   [4594335744, 0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+   [-2488598528, 4594335744, 0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0],
+   [1387872256, -2488598528, 4594335744, 0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+   [562327552, 1387872256, -2488598528, 4594335744, 0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+   [-446048384, 562327552, 1387872256, -2488598528, 4594335744, 0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+   [14067536, -446048384, 562327552, 1387872256, -2488598528, 4594335744, 0, 3984798, -1759844646928, 12983027434960, -3708034086736, -50311284094889, 41043672962481, -34800008426436, -58559634467238, 76963625886512, -142434574842752, 93054459958272, -91404952584192, 34510710833152, 482405253120, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+   [0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [3062890496, 0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0],
+   [-2297167872, 3062890496, 0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
+   [1387872256, -2297167872, 3062890496, 0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0]]
+
+private def N_fwd33_r2 : List (List ℤ) :=
+  [[559336448, 1387872256, -2297167872, 3062890496, 0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0],
+   [-438196736, 559336448, 1387872256, -2297167872, 3062890496, 0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0],
+   [14067536, -438196736, 559336448, 1387872256, -2297167872, 3062890496, 0, -10314763, -1602341108240, 11968432739367, -4174248283615, -52021396422050, 52848746821425, -33059278038106, -25819834567238, 29186824074800, -51557681122176, 10581508846592, 891066007552, 3983413936128, 53600583680, 0, 0, 0, 1, 0, -1, 0, 0, 0],
+   [6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [-3062890496, 0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, -3062890496, 0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2943246336, 0, -3062890496, 0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [-308083712, 2943246336, 0, -3062890496, 0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [-405294592, -308083712, 2943246336, 0, -3062890496, 0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [22012656, -405294592, -308083712, 2943246336, 0, -3062890496, 0, 6125780992, 0, 6118342502, -3331412513276, 5069359724249, -538562859042, -3364440698842, 8021427523280, -6596177726592, 2025252719616, 7236563615744, -3876212768768, -53600583680, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0]]
+
+private def N_fwd33 : Matrix (Fin 33) (Fin 30) ℤ :=
+  Matrix.of fun i j =>
+    let row := if i.val < 11 then N_fwd33_r0.getD i.val []
+               else if i.val < 22 then N_fwd33_r1.getD (i.val - 11) []
+               else N_fwd33_r2.getD (i.val - 22) []
+    row.getD j.val 0
+
+private def J_fwd33 : Matrix (Fin 30) (Fin 30) ℤ :=
+  Matrix.of fun i j =>
+    if (j.val < 20 ∧ i.val = j.val + 1) ∨ (21 ≤ j.val ∧ j.val < 29 ∧ i.val = j.val + 1) then 1 else 0
+
+private def M_fwd33 : Matrix (Fin 33) (Fin 33) ℤ :=
+  Matrix.of fun i j =>
+    if h : j.val < 3 then R_fwd33 i ⟨j.val, h⟩ else N_fwd33 i ⟨j.val - 3, by omega⟩
+
+private def M_fwd33_inv_mod3 : Matrix (Fin 33) (Fin 33) ℕ :=
+  natMatOfList 33 33 [[1, 0, 2, 2, 2, 2, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 2, 1, 2, 1, 2, 1],
+   [2, 1, 0, 2, 0, 1, 1, 2, 2, 2, 2, 0, 1, 2, 2, 2, 2, 2, 2, 2, 0, 1, 2, 0, 2, 1, 0, 2, 2, 0, 1, 2, 0],
+   [0, 2, 0, 1, 2, 1, 2, 0, 2, 1, 0, 0, 1, 0, 0, 2, 1, 0, 2, 1, 1, 0, 2, 2, 0, 0, 2, 1, 2, 1, 2, 0, 1],
+   [0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 1, 2, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 1, 2, 0, 0, 0, 0],
+   [0, 0, 0, 2, 1, 0, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 2, 1, 1, 1, 2, 0, 0, 0],
+   [0, 0, 0, 2, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 0, 1, 1, 1, 2, 0, 0],
+   [0, 0, 0, 1, 2, 1, 1, 0, 0, 2, 0, 2, 1, 1, 0, 0, 2, 0, 2, 1, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 1, 2, 0],
+   [0, 0, 0, 1, 2, 2, 1, 1, 0, 0, 2, 2, 2, 1, 1, 0, 0, 2, 2, 2, 1, 1, 0, 0, 2, 2, 2, 0, 0, 1, 1, 1, 2],
+   [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 2, 2, 1, 1, 0, 1, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 0, 1, 2, 0],
+   [2, 1, 2, 1, 1, 0, 2, 2, 0, 1, 0, 1, 2, 0, 2, 0, 1, 0, 1, 1, 2, 1, 2, 2, 0, 2, 1, 1, 2, 0, 0, 2, 1],
+   [0, 0, 1, 1, 1, 1, 2, 1, 1, 2, 1, 0, 1, 0, 1, 1, 2, 1, 1, 0, 2, 2, 1, 0, 1, 2, 1, 1, 1, 2, 0, 0, 2],
+   [2, 2, 0, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 2, 1, 0, 0, 1, 1, 0, 2, 1, 0, 0, 1, 2, 1, 1, 1, 1, 2, 2, 1],
+   [2, 1, 0, 1, 2, 2, 1, 0, 2, 2, 0, 2, 1, 2, 0, 2, 2, 0, 0, 0, 1, 2, 1, 0, 0, 2, 1, 1, 1, 1, 1, 0, 1],
+   [0, 2, 2, 2, 0, 2, 0, 1, 0, 0, 0, 2, 0, 1, 1, 0, 0, 0, 1, 1, 1, 2, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1],
+   [0, 1, 0, 1, 2, 0, 2, 1, 2, 0, 2, 1, 1, 2, 1, 2, 0, 2, 1, 1, 2, 0, 0, 0, 2, 0, 2, 0, 1, 1, 1, 2, 2],
+   [1, 2, 0, 2, 0, 0, 2, 1, 0, 0, 0, 1, 0, 2, 1, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 1, 2, 0, 1, 1, 0, 0],
+   [0, 2, 1, 2, 2, 0, 2, 0, 2, 2, 1, 0, 2, 2, 0, 2, 2, 1, 1, 2, 2, 1, 1, 2, 1, 1, 1, 1, 2, 0, 1, 0, 1],
+   [2, 0, 1, 2, 2, 1, 0, 1, 2, 0, 0, 1, 2, 0, 1, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 2, 1, 1, 2, 0, 1, 0],
+   [0, 2, 1, 2, 0, 2, 0, 1, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 2],
+   [2, 1, 1, 0, 1, 2, 2, 0, 1, 0, 1, 0, 2, 2, 0, 1, 0, 1, 2, 0, 1, 2, 1, 0, 1, 2, 1, 2, 2, 1, 1, 0, 1],
+   [2, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 1, 1, 0, 1, 0, 0, 2, 1, 1, 1, 2, 1, 0, 0, 2, 1, 2, 2, 1, 2, 2],
+   [0, 0, 2, 2, 0, 0, 1, 1, 1, 2, 0, 2, 2, 0, 0, 1, 2, 0, 1, 0, 0, 1, 1, 1, 2, 2, 1, 2, 1, 2, 2, 1, 2],
+   [0, 2, 1, 0, 0, 0, 2, 1, 1, 2, 1, 0, 1, 2, 1, 1, 2, 1, 0, 2, 0, 1, 2, 2, 1, 0, 0, 0, 0, 0, 0, 2, 1],
+   [2, 1, 0, 1, 0, 2, 1, 0, 2, 0, 2, 2, 1, 0, 0, 2, 0, 2, 1, 2, 0, 0, 1, 2, 2, 1, 2, 0, 0, 0, 0, 1, 1],
+   [1, 2, 2, 2, 2, 1, 2, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 2, 2],
+   [0, 1, 1, 1, 0, 2, 0, 2, 1, 2, 0, 1, 0, 1, 2, 1, 2, 0, 1, 2, 2, 2, 1, 0, 0, 0, 2, 2, 2, 0, 0, 1, 1],
+   [0, 2, 2, 1, 2, 0, 0, 0, 2, 2, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0, 0, 1, 1, 0, 2, 2, 2, 2, 2, 0, 2, 2],
+   [0, 2, 0, 2, 1, 2, 0, 2, 2, 2, 0, 0, 1, 0, 0, 2, 2, 0, 0, 0, 1, 1, 2, 2, 0, 0, 0, 2, 2, 2, 2, 2, 0],
+   [0, 1, 2, 0, 0, 1, 0, 2, 1, 0, 1, 2, 2, 2, 2, 2, 0, 1, 0, 1, 0, 0, 2, 0, 1, 2, 0, 0, 2, 2, 2, 0, 1],
+   [2, 2, 2, 1, 0, 2, 0, 0, 2, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 0, 2, 2, 1, 0, 2, 1, 1, 0, 0, 2, 2, 1, 1],
+   [1, 0, 1, 1, 0, 1, 0, 2, 2, 2, 0, 0, 2, 0, 2, 1, 2, 1, 0, 2, 1, 1, 0, 1, 0, 2, 0, 1, 0, 0, 2, 2, 1]]
+
+private lemma J_fwd33_pow21 : J_fwd33 ^ 21 = 0 := by
+  have hcol : ∀ (k : ℕ) (i j : Fin 30), (J_fwd33 ^ k) i j =
+      if (j.val + k < 21 ∧ i.val = j.val + k) ∨ (21 ≤ j.val ∧ j.val + k < 30 ∧ i.val = j.val + k)
+      then 1 else 0 := by
+    intro k
+    induction k with
+    | zero =>
+      intro i j
+      simp only [pow_zero, Matrix.one_apply, add_zero]
+      by_cases hij : i = j
+      · subst hij
+        by_cases h1 : i.val < 21
+        · simp [h1]
+        · simp [h1, show 21 ≤ i.val by omega]
+      · have hne : i.val ≠ j.val := fun h => hij (Fin.ext h)
+        simp [hij, hne]
+    | succ k ih =>
+      intro i j
+      rw [pow_succ, Matrix.mul_apply]
+      have hterm : ∀ r : Fin 30, (J_fwd33 ^ k) i r * J_fwd33 r j =
+          if ((j.val < 20 ∧ r.val = j.val + 1) ∨ (21 ≤ j.val ∧ j.val < 29 ∧ r.val = j.val + 1)) ∧
+             ((r.val + k < 21 ∧ i.val = r.val + k) ∨ (21 ≤ r.val ∧ r.val + k < 30 ∧ i.val = r.val + k))
+          then 1 else 0 := fun r => by
+        rw [ih i r]; dsimp [J_fwd33]
+        by_cases h1 : (j.val < 20 ∧ r.val = j.val + 1) ∨ (21 ≤ j.val ∧ j.val < 29 ∧ r.val = j.val + 1) <;>
+          by_cases h2 : (r.val + k < 21 ∧ i.val = r.val + k) ∨ (21 ≤ r.val ∧ r.val + k < 30 ∧ i.val = r.val + k) <;>
+          simp [h1, h2]
+      simp only [hterm]
+      by_cases hj : j.val < 20 ∨ (21 ≤ j.val ∧ j.val < 29)
+      · let r₀ : Fin 30 := ⟨j.val + 1, by omega⟩
+        rw [Finset.sum_eq_single r₀]
+        · rcases hj with hj1 | ⟨hj2a, hj2b⟩
+          · dsimp [r₀]; split_ifs <;> omega
+          · dsimp [r₀]; split_ifs <;> omega
+        · intro r _ hne
+          have hne' : r.val ≠ j.val + 1 := fun h => hne (Fin.ext h)
+          split_ifs with h
+          · rcases h.1 with ⟨_, h1⟩ | ⟨_, _, h2⟩
+            · exact absurd h1 hne'
+            · exact absurd h2 hne'
+          · rfl
+        · intro hmem; exact absurd (Finset.mem_univ r₀) hmem
+      · rw [Finset.sum_eq_zero]
+        · split_ifs <;> omega
+        · intro r _
+          split_ifs with h
+          · omega
+          · rfl
+  funext i j
+  rw [hcol 21 i j]
+  simp only [Matrix.zero_apply]
+  split_ifs <;> omega
+
+private def M_fwd33_mod3_rows : List (List ℕ) :=
+  [[0, 2, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0],
+   [1, 1, 2, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+   [1, 0, 1, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2, 0, 0, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, 1, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0],
+   [0, 2, 1, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 0, 0, 1, 2, 0, 2, 0, 0, 0, 0, 0],
+   [0, 1, 0, 0, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 0, 0, 1, 2, 0, 2, 0, 0, 0, 0],
+   [0, 2, 2, 1, 0, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 2, 0, 1, 2, 0, 2, 0, 0, 0],
+   [0, 1, 2, 1, 1, 0, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 2, 0, 1, 2, 0, 2, 0, 0],
+   [0, 2, 0, 1, 1, 1, 0, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 0, 0, 0, 2, 0, 1, 2, 0, 2, 0],
+   [0, 1, 1, 2, 1, 1, 1, 0, 1, 0, 2, 0, 0, 0, 1, 1, 1, 0, 1, 2, 1, 2, 1, 1, 1, 0, 0, 2, 0, 1, 2, 0, 2],
+   [2, 2, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0],
+   [1, 1, 1, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+   [2, 2, 1, 1, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0],
+   [1, 1, 0, 1, 1, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+   [2, 2, 2, 1, 1, 1, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+   [1, 1, 2, 1, 1, 1, 1, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+   [2, 2, 0, 2, 1, 1, 1, 1, 0, 0, 0, 2, 1, 2, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+   [2, 0, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [1, 0, 1, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2, 0, 2, 0, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0],
+   [1, 0, 1, 1, 0, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0],
+   [2, 0, 2, 2, 1, 0, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0],
+   [1, 0, 1, 1, 2, 1, 0, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0],
+   [2, 0, 2, 2, 1, 2, 1, 0, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0],
+   [1, 0, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2, 0, 0, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [1, 0, 0, 1, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2, 0, 0, 0, 1, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [1, 0, 0, 0, 0, 1, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2, 0, 0, 1, 0, 0, 1, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [1, 0, 0, 2, 1, 0, 0, 1, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [2, 0, 0, 0, 2, 1, 0, 0, 1, 0, 1, 0, 2, 1, 2, 0, 2, 2, 0, 0, 2, 1, 1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]]
+
+private def M_fwd33_inv_cols : List (List ℕ) :=
+  [[1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 2, 2, 0, 0, 1, 0, 2, 0, 2, 2, 0, 0, 2, 1, 0, 0, 0, 0, 2, 1],
+   [0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 2, 1, 2, 1, 2, 2, 0, 2, 1, 1, 0, 2, 1, 2, 1, 2, 2, 1, 2, 0],
+   [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 2, 0, 0, 1, 1, 1, 1, 0, 2, 1, 0, 2, 1, 2, 0, 2, 2, 1],
+   [2, 2, 1, 1, 0, 0, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 2, 2, 2, 0, 0, 2, 0, 1, 2, 1, 1, 2, 0, 1, 1],
+   [2, 0, 2, 2, 0, 0, 1, 1, 2, 2, 1, 1, 1, 0, 2, 0, 2, 0, 2, 2, 0, 1, 0, 0, 0, 0, 2, 0, 2, 1, 0, 0, 0],
+   [2, 1, 1, 0, 2, 0, 0, 1, 1, 2, 0, 0, 1, 0, 2, 2, 0, 0, 0, 1, 2, 2, 0, 0, 0, 2, 1, 2, 0, 2, 1, 2, 1],
+   [1, 1, 2, 0, 0, 2, 0, 0, 1, 1, 0, 2, 2, 2, 1, 0, 2, 2, 2, 0, 0, 2, 0, 1, 2, 1, 2, 0, 0, 0, 0, 0, 0],
+   [0, 2, 0, 0, 0, 0, 2, 0, 0, 1, 1, 2, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 2, 0, 2, 2, 0, 2],
+   [1, 2, 2, 0, 0, 0, 0, 2, 0, 0, 1, 0, 1, 0, 2, 0, 2, 0, 2, 2, 2, 1, 1, 1, 1, 2, 0, 1, 2, 2, 1, 2, 2],
+   [1, 2, 1, 0, 0, 0, 0, 0, 2, 0, 0, 1, 2, 0, 2, 0, 0, 0, 2, 0, 1, 0, 0, 2, 2, 0, 1, 2, 2, 2, 0, 1, 2],
+   [1, 2, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 1, 1, 0, 0, 2, 0, 1, 0, 1, 1, 0, 0, 1, 2, 0, 0, 0, 0, 1, 2, 0],
+   [0, 0, 0, 2, 0, 0, 1, 1, 2, 2, 1, 1, 0, 0, 2, 2, 1, 1, 0, 1, 1, 0, 2, 2, 0, 2, 1, 1, 0, 0, 2, 1, 0],
+   [1, 1, 1, 0, 2, 0, 0, 1, 1, 2, 2, 2, 1, 0, 1, 0, 1, 0, 2, 2, 2, 2, 1, 2, 1, 1, 1, 0, 2, 1, 2, 2, 2],
+   [1, 2, 0, 0, 0, 2, 0, 0, 1, 1, 2, 0, 0, 2, 2, 1, 2, 2, 2, 0, 1, 2, 1, 0, 2, 0, 1, 1, 0, 0, 2, 2, 0],
+   [0, 2, 0, 0, 0, 0, 2, 0, 0, 1, 1, 2, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 2, 0, 0, 2, 2, 2],
+   [1, 2, 2, 0, 0, 0, 0, 2, 0, 0, 1, 0, 1, 0, 2, 0, 2, 0, 2, 2, 2, 1, 1, 1, 1, 2, 0, 1, 2, 2, 2, 2, 1],
+   [1, 2, 1, 0, 0, 0, 0, 0, 2, 0, 0, 1, 2, 0, 2, 0, 0, 0, 2, 0, 1, 0, 0, 2, 2, 0, 1, 2, 2, 2, 0, 2, 2],
+   [1, 2, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 1, 1, 0, 0, 2, 0, 1, 0, 1, 1, 0, 0, 1, 2, 0, 0, 0, 0, 1, 2, 1],
+   [1, 2, 2, 2, 0, 0, 1, 1, 2, 2, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 2, 2, 2, 1, 0, 1, 0, 1, 0, 0, 0, 2, 0],
+   [1, 2, 1, 0, 2, 0, 0, 1, 1, 2, 2, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 0, 1, 0, 2, 2, 0, 2, 2, 0, 1, 0, 2],
+   [1, 0, 1, 0, 0, 2, 0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 2, 0, 2, 0, 2, 1, 1, 0, 0, 0, 0, 2, 0, 1, 0, 2, 1],
+   [1, 1, 0, 0, 0, 0, 2, 0, 0, 1, 2, 1, 2, 1, 2, 2, 0, 2, 1, 0, 1, 2, 1, 1, 1, 0, 0, 2, 0, 1, 0, 2, 1],
+   [0, 2, 2, 0, 0, 0, 0, 2, 0, 0, 0, 2, 1, 0, 1, 1, 0, 0, 1, 0, 2, 1, 2, 1, 2, 1, 0, 1, 1, 2, 2, 1, 0],
+   [1, 0, 2, 0, 0, 0, 0, 0, 2, 0, 2, 2, 0, 0, 0, 1, 0, 0, 2, 0, 2, 0, 1, 1, 2, 2, 0, 0, 1, 2, 0, 0, 1],
+   [1, 2, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 1, 1, 0, 0, 2, 0, 1, 0, 1, 1, 0, 2, 1, 2, 0, 0, 0, 0, 1, 2, 0],
+   [0, 1, 0, 1, 1, 0, 2, 1, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 1, 1, 1, 2, 0, 2, 0, 1, 0, 0, 2, 0, 2, 1, 2],
+   [1, 0, 2, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 0, 2, 1, 1, 2, 2, 1, 2, 1, 0, 2, 2, 2, 2, 0, 0, 1, 0],
+   [2, 2, 1, 0, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 0, 2, 1, 1, 2, 2, 1, 2, 0, 0, 2, 2, 2, 2, 0, 0, 1],
+   [1, 2, 2, 0, 0, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 0, 2, 1, 1, 2, 2, 1, 0, 0, 0, 2, 2, 2, 2, 0, 0],
+   [2, 0, 1, 0, 0, 0, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 0, 2, 1, 1, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2, 0],
+   [1, 1, 2, 0, 0, 0, 0, 2, 1, 1, 1, 0, 0, 2, 1, 1, 1, 1, 1, 0, 2, 1, 1, 2, 0, 0, 0, 0, 0, 2, 2, 2, 2],
+   [2, 2, 0, 0, 0, 0, 0, 0, 2, 1, 2, 2, 0, 2, 0, 0, 2, 0, 0, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 2, 0, 1, 2],
+   [1, 0, 1, 0, 0, 0, 0, 0, 0, 2, 0, 1, 2, 1, 1, 1, 2, 0, 1, 0, 2, 1, 2, 2, 1, 1, 2, 1, 2, 0, 1, 1, 1]]
+
+private def dotNatMod3 (a b : List ℕ) : ℕ :=
+  (List.zipWith (· * ·) a b).sum % 3
+
+private lemma dotNatMod3_eq_finRange (a b : List ℕ) (ha : a.length = 33) (hb : b.length = 33) :
+    dotNatMod3 a b = ((List.finRange 33).map fun r => a.getD r.val 0 * b.getD r.val 0).sum % 3 := by
+  dsimp [dotNatMod3]
+  apply congrArg (· % 3)
+  apply congrArg List.sum
+  have hlen : (List.zipWith (· * ·) a b).length = 33 := by simp [ha, hb]
+  apply List.ext_getElem
+  · simp [hlen]
+  · intro idx h1 h2
+    have hidx : idx < 33 := by omega
+    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : idx < a.length),
+      List.getElem?_eq_getElem (by omega : idx < b.length)]
+
+private lemma M_fwd33_det_ne_zero : M_fwd33.det ≠ 0 := by
+  let f3 : ℤ →+* ZMod 3 := Int.castRingHom (ZMod 3)
+  let M3 : Matrix (Fin 33) (Fin 33) (ZMod 3) := M_fwd33.map f3
+  let Mi3 : Matrix (Fin 33) (Fin 33) (ZMod 3) := M_fwd33_inv_mod3.map (Nat.castRingHom (ZMod 3))
+  have hmod_match : ((List.finRange 33).all fun i => (List.finRange 33).all fun r =>
+      decide ((M_fwd33 i r).emod 3 = ((M_fwd33_mod3_rows.getD i.val []).getD r.val 0 : ℤ))) = true := by
+    decide
+  have hcol_match : ((List.finRange 33).all fun j => (List.finRange 33).all fun r =>
+      decide (M_fwd33_inv_mod3 r j = (M_fwd33_inv_cols.getD j.val []).getD r.val 0)) = true := by
+    decide
+  have hlenA : ((List.finRange 33).all fun i => decide ((M_fwd33_mod3_rows.getD i.val []).length = 33)) = true := by
+    decide
+  have hlenB : ((List.finRange 33).all fun j => decide ((M_fwd33_inv_cols.getD j.val []).length = 33)) = true := by
+    decide
+  have hmul_fast : ((List.finRange 33).all fun i => (List.finRange 33).all fun j =>
+      decide (dotNatMod3 (M_fwd33_mod3_rows.getD i.val []) (M_fwd33_inv_cols.getD j.val []) =
+        if i = j then 1 else 0)) = true := by
+    decide
+  have hmul3 : M3 * Mi3 = 1 := by
+    funext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_def]
+    have hli : (M_fwd33_mod3_rows.getD i.val []).length = 33 :=
+      of_decide_eq_true (List.all_eq_true.mp hlenA i (List.mem_finRange i))
+    have hlj : (M_fwd33_inv_cols.getD j.val []).length = 33 :=
+      of_decide_eq_true (List.all_eq_true.mp hlenB j (List.mem_finRange j))
+    have hdot := of_decide_eq_true
+      (List.all_eq_true.mp (List.all_eq_true.mp hmul_fast i (List.mem_finRange i)) j (List.mem_finRange j))
+    rw [dotNatMod3_eq_finRange _ _ hli hlj] at hdot
+    have hcastZ : ∀ z : ℤ, f3 (z.emod 3) = f3 z := fun z => by
+      have hdiv : 3 * (z / 3) + z.emod 3 = z := Int.mul_ediv_add_emod z 3
+      have h1 : f3 (3 * (z / 3) + z.emod 3) = f3 z := by rw [hdiv]
+      rw [map_add, map_mul] at h1
+      have h3 : f3 3 = 0 := by decide
+      rw [h3, zero_mul, zero_add] at h1
+      exact h1
+    have hcastN : ∀ n : ℕ, ((n % 3 : ℕ) : ZMod 3) = (n : ZMod 3) := fun n => by
+      have h1 : ((3 * (n / 3) + n % 3 : ℕ) : ZMod 3) = (n : ZMod 3) := by rw [Nat.div_add_mod]
+      push_cast at h1
+      have h3 : (3 : ZMod 3) = 0 := by decide
+      rw [h3, zero_mul, zero_add] at h1
+      exact h1
+    have hterm : ∀ r : Fin 33, M3 i r * Mi3 r j =
+        ((((M_fwd33_mod3_rows.getD i.val []).getD r.val 0) * ((M_fwd33_inv_cols.getD j.val []).getD r.val 0) : ℕ) : ZMod 3) := by
+      intro r
+      have hm := of_decide_eq_true
+        (List.all_eq_true.mp (List.all_eq_true.mp hmod_match i (List.mem_finRange i)) r (List.mem_finRange r))
+      have hc := of_decide_eq_true
+        (List.all_eq_true.mp (List.all_eq_true.mp hcol_match j (List.mem_finRange j)) r (List.mem_finRange r))
+      have hM : M3 i r = (((M_fwd33_mod3_rows.getD i.val []).getD r.val 0 : ℕ) : ZMod 3) := by
+        dsimp [M3]; rw [← hcastZ, hm]; simp [f3]
+      have hMi : Mi3 r j = (((M_fwd33_inv_cols.getD j.val []).getD r.val 0 : ℕ) : ZMod 3) := by
+        dsimp [Mi3]; rw [hc]
+      rw [hM, hMi, Nat.cast_mul]
+    have hsum : ((List.finRange 33).map fun r => M3 i r * Mi3 r j).sum =
+        (((((List.finRange 33).map fun r =>
+          (M_fwd33_mod3_rows.getD i.val []).getD r.val 0 * (M_fwd33_inv_cols.getD j.val []).getD r.val 0).sum) % 3 : ℕ) : ZMod 3) := by
+      rw [hcastN, Nat.cast_list_sum, List.map_map]
+      apply congrArg List.sum
+      apply List.map_congr_left
+      intro r _
+      exact hterm r
+    rw [hsum, hdot]
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+  intro hdet0
+  have hdet3 : M3.det * Mi3.det = (1 : ZMod 3) := by
+    rw [← Matrix.det_mul, hmul3, Matrix.det_one]
+  have hM3det : M3.det = 0 := by
+    rw [show M3 = f3.mapMatrix M_fwd33 from rfl, ← RingHom.map_det, hdet0, map_zero]
+  rw [hM3det, zero_mul] at hdet3
+  exact absurd hdet3 (by decide)
+
+private def pL_snf : Equiv.Perm (Fin 33) :=
+  { toFun := fun i =>
+      if h0 : i.val = 0 then ⟨31, by omega⟩
+      else if h1 : i.val = 1 then ⟨0, by omega⟩
+      else if h2 : i.val = 2 then ⟨32, by omega⟩
+      else ⟨i.val - 2, by omega⟩
+    invFun := fun i =>
+      if h31 : i.val = 31 then ⟨0, by omega⟩
+      else if h0 : i.val = 0 then ⟨1, by omega⟩
+      else if h32 : i.val = 32 then ⟨2, by omega⟩
+      else ⟨i.val + 2, by omega⟩
+    left_inv := by decide
+    right_inv := by decide }
+
+private def pR_snf : Equiv.Perm (Fin 33) :=
+  { toFun := fun j =>
+      if h0 : j.val = 0 then ⟨31, by omega⟩
+      else if h1 : j.val = 1 then ⟨32, by omega⟩
+      else if h2 : j.val = 2 then ⟨0, by omega⟩
+      else ⟨j.val - 2, by omega⟩
+    invFun := fun j =>
+      if h31 : j.val = 31 then ⟨0, by omega⟩
+      else if h32 : j.val = 32 then ⟨1, by omega⟩
+      else if h0 : j.val = 0 then ⟨2, by omega⟩
+      else ⟨j.val + 2, by omega⟩
+    left_inv := by decide
+    right_inv := by decide }
+
 private lemma W_fwd_eq_mkPoly (u v : Fin 4) : W_fwd u v = mkPoly (fwdListMat u v) := by
   fin_cases u <;> fin_cases v <;>
     first | (simp [W_fwd, fwdListMat, mkPoly]; done) | (simp [W_fwd, fwdListMat, mkPoly]; ring)
 
-set_option maxHeartbeats 600000 in
+private lemma fwd33_B_null1 :
+    Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin ((1 + !![(8 : ℤ), 0, 0; 0, -1, 1; 0, 0, -1]).map (Int.castRingHom ℚ)))) = 1 := by
+  let B : Matrix (Fin 3) (Fin 3) ℤ := !![8, 0, 0; 0, -1, 1; 0, 0, -1]
+  have hkerB : LinearMap.ker (Matrix.mulVecLin ((1 + B).map (Int.castRingHom ℚ))) =
+      Submodule.span ℚ ({Pi.single (1 : Fin 3) (1 : ℚ)} : Set (Fin 3 → ℚ)) := by
+    ext v
+    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Submodule.mem_span_singleton]
+    constructor
+    · intro hv
+      have h0 := congrFun hv 0
+      have h1 := congrFun hv 1
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, B] at h0 h1
+      have hv0 : v 0 = 0 := h0.resolve_left (by norm_num)
+      refine ⟨v 1, ?_⟩
+      funext i; fin_cases i <;> simp [hv0, h1]
+    · rintro ⟨c, rfl⟩
+      funext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, B]
+  rw [hkerB, finrank_span_singleton]
+  intro h0; exact absurd (congrFun h0 1) (by simp)
+
+private lemma fwd33_B_null2 (k : ℕ) (hk : 2 ≤ k) :
+    Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + !![(8 : ℤ), 0, 0; 0, -1, 1; 0, 0, -1]).map (Int.castRingHom ℚ)) ^ k))) = 2 := by
+  let B : Matrix (Fin 3) (Fin 3) ℤ := !![8, 0, 0; 0, -1, 1; 0, 0, -1]
+  have hB1 : (1 + B).map (Int.castRingHom ℚ) = !![(9 : ℚ), 0, 0; 0, 0, 1; 0, 0, 0] := by
+    funext i j; fin_cases i <;> fin_cases j <;> simp [B]
+  have hB2 : ((1 + B).map (Int.castRingHom ℚ)) ^ 2 = !![(9 : ℚ) ^ 2, 0, 0; 0, 0, 0; 0, 0, 0] := by
+    rw [sq, hB1]; funext i j; fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_three]; norm_num
+  have hBpow : ((1 + B).map (Int.castRingHom ℚ)) ^ k = !![(9 : ℚ) ^ k, 0, 0; 0, 0, 0; 0, 0, 0] := by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
+    clear hk
+    induction m with
+    | zero => simpa using hB2
+    | succ m ih =>
+      rw [← add_assoc, pow_succ, ih, hB1]
+      funext i j; fin_cases i <;> fin_cases j <;>
+        simp [Matrix.mul_apply, Fin.sum_univ_three, pow_succ]
+  change Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + B).map (Int.castRingHom ℚ)) ^ k))) = 2
+  rw [hBpow]
+  have hkerB2 : LinearMap.ker (Matrix.mulVecLin (!![(9 : ℚ) ^ k, 0, 0; 0, 0, 0; 0, 0, 0])) =
+      Submodule.span ℚ (Set.range fun j : Fin 2 => Pi.single (j.succ : Fin 3) (1 : ℚ)) := by
+    ext v
+    simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply]
+    constructor
+    · intro hv
+      have h0 := congrFun hv 0
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h0
+      have hv0 : v 0 = 0 := h0
+      have hdecomp : v = v 1 • Pi.single (1 : Fin 3) (1 : ℚ) + v 2 • Pi.single (2 : Fin 3) (1 : ℚ) := by
+        funext i; fin_cases i <;> simp [hv0]
+      rw [hdecomp]
+      exact Submodule.add_mem _
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩))
+    · intro hv
+      refine Submodule.span_induction ?_ ?_ ?_ ?_ hv
+      · rintro _ ⟨j, rfl⟩
+        fin_cases j <;> (funext i; fin_cases i <;>
+          simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three])
+      · simp
+      · intro x y _ _ hx hy; rw [Matrix.mulVec_add, hx, hy, add_zero]
+      · intro c x _ hx; rw [Matrix.mulVec_smul, hx, smul_zero]
+  rw [hkerB2, finrank_span_eq_card]
+  · simp
+  · rw [Fintype.linearIndependent_iff]
+    intro g hg j
+    have h := congrFun hg j.succ
+    fin_cases j <;> simpa [Fin.sum_univ_two] using h
+
+set_option maxHeartbeats 800000 in
+/-- **Forward order-33 certificate for `B = diag(8, J_2(-1))` (`example_forward_diag8_J2_order33`)**:
+Directly on the explicit canonical destination-suffix matrix `fwd33Mat`, proves primitivity,
+exact `102` nonzero entries, reversed and ordinary characteristic polynomials, Smith normal form
+`diag(1^[31], 9, 0)` of `I + fwd33Mat` over `ℤ`, exact rational nullities `1` and `2` of
+`(I + fwd33Mat)^1` and `(I + fwd33Mat)^k` (`k ≥ 2`), all four explicit lag-21 integer
+shift-equivalence identities with `R_fwd33, V_fwd33`, and strong shift equivalence over `ℤ`. -/
 theorem example_forward_diag8_J2_order33 :
     let B : Matrix (Fin 3) (Fin 3) ℤ := !![8, 0, 0; 0, -1, 1; 0, 0, -1]
-    ∃ A : Matrix (Fin 33) (Fin 33) ℤ,
-      IsPrimitiveInt A ∧
-      (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 ∧
-      revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 ∧
-      A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 ∧
-      StrongShiftEquivalent A B ∧ ShiftEquivalent A B := by
-  intro B
+    let A : Matrix (Fin 33) (Fin 33) ℤ := fwd33Mat
+    let D_snf : Matrix (Fin 33) (Fin 33) ℤ :=
+      Matrix.diagonal fun i : Fin 33 => if i.val < 31 then 1 else if i.val = 31 then 9 else 0
+    IsPrimitiveInt A ∧
+    (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 ∧
+    revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 ∧
+    A.charpoly = Polynomial.X ^ 30 * (Polynomial.X - 8) * (Polynomial.X + 1) ^ 2 ∧
+    (∃ U Ui V Vi : Matrix (Fin 33) (Fin 33) ℤ,
+      U * Ui = 1 ∧ Ui * U = 1 ∧ V * Vi = 1 ∧ Vi * V = 1 ∧ U * (1 + A) * V = D_snf) ∧
+    Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin ((1 + A).map (Int.castRingHom ℚ)))) = 1 ∧
+    (∀ k : ℕ, 2 ≤ k →
+      Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + A).map (Int.castRingHom ℚ)) ^ k))) = 2) ∧
+    A * R_fwd33 = R_fwd33 * B ∧
+    V_fwd33 * A = B * V_fwd33 ∧
+    R_fwd33 * V_fwd33 = A ^ 21 ∧
+    V_fwd33 * R_fwd33 = B ^ 21 ∧
+    StrongShiftEquivalent A B ∧
+    ShiftEquivalent A B := by
+  intro B A D_snf
   have hW_nn : ∀ i j n, 0 ≤ (W_fwd i j).coeff n := by
     intro i j n
     fin_cases i <;> fin_cases j <;> dsimp only [W_fwd]
@@ -1357,10 +2596,37 @@ theorem example_forward_diag8_J2_order33 :
         _ = E_B := by rw [hTiT, Matrix.one_mul, hEiE, Matrix.one_mul])
   have hSSE_W : StrongShiftEquivalent (expandMat W_fwd) B :=
     strongShiftEquivalent_expandMat_of_elemPoly_pad W_fwd B hW_eval0 hW_in hU_w hV_w hUV_w
-  let A : Matrix (Fin 33) (Fin 33) ℤ := (expandMat W_fwd).reindex (finCongr hord) (finCongr hord)
-  have hprim_A : IsPrimitiveInt A := isPrimitiveInt_reindex (finCongr hord) hprim_W
-  have hSSE_A : StrongShiftEquivalent A B :=
-    (StrongShiftEquivalent.of_equiv (finCongr hord) (expandMat W_fwd)).symm.trans hSSE_W
+  have hdeg_lt33 : ∀ i : Fin 33, (fwd33VertMap i).2 < inDeg W_fwd (fwd33VertMap i).1 := by
+    intro i; fin_cases i <;> simp [fwd33VertMap, hin0, hin1, hin2, hin3]
+  let e33 : ExpandVert W_fwd ≃ Fin 33 :=
+    { toFun := fun v => fwd33VertInv v.1 v.2.val
+      invFun := fun i => ⟨(fwd33VertMap i).1, ⟨(fwd33VertMap i).2, hdeg_lt33 i⟩⟩
+      left_inv := by
+        rintro ⟨v, ⟨k, hk⟩⟩
+        fin_cases v
+        · change k < inDeg W_fwd 0 at hk; rw [hin0] at hk; interval_cases k <;> simp [fwd33VertInv, fwd33VertMap]
+        · change k < inDeg W_fwd 1 at hk; rw [hin1] at hk; interval_cases k <;> simp [fwd33VertInv, fwd33VertMap]
+        · change k < inDeg W_fwd 2 at hk; rw [hin2] at hk; interval_cases k <;> simp [fwd33VertInv, fwd33VertMap]
+        · change k < inDeg W_fwd 3 at hk; rw [hin3] at hk; interval_cases k <;> simp [fwd33VertInv, fwd33VertMap]
+      right_inv := fun i => by
+        change fwd33VertInv (fwd33VertMap i).1 (fwd33VertMap i).2 = i
+        revert i; decide }
+  let e_tot33 : Fin (expandOrder W_fwd) ≃ Fin 33 := (expandEquiv W_fwd).symm.trans e33
+  have hA_reindex : A = (expandMat W_fwd).reindex e_tot33 e_tot33 := by
+    funext i j
+    simp only [A, fwd33Mat, expandMat, e_tot33, Matrix.reindex_apply, Matrix.submatrix_apply,
+      Matrix.of_apply, Equiv.symm_trans_apply, Equiv.symm_symm, expandMatSigma]
+    rw [Equiv.symm_apply_apply (expandEquiv W_fwd), Equiv.symm_apply_apply (expandEquiv W_fwd)]
+    dsimp only [e33]
+    change (if (fwd33VertMap i).2 = 0 then (fwdListMat (fwd33VertMap i).1 (fwd33VertMap j).1).getD ((fwd33VertMap j).2 + 1) 0
+      else if (fwd33VertMap i).1 = (fwd33VertMap j).1 ∧ (fwd33VertMap j).2 + 1 = (fwd33VertMap i).2 then 1 else 0) =
+      (if (fwd33VertMap i).2 = 0 then (W_fwd (fwd33VertMap i).1 (fwd33VertMap j).1).coeff ((fwd33VertMap j).2 + 1)
+      else if (fwd33VertMap i).1 = (fwd33VertMap j).1 ∧ (fwd33VertMap j).2 + 1 = (fwd33VertMap i).2 then 1 else 0)
+    rw [W_fwd_eq_mkPoly, coeff_mkPoly]
+  have hprim_A : IsPrimitiveInt A := by
+    rw [hA_reindex]; exact isPrimitiveInt_reindex e_tot33 hprim_W
+  have hSSE_A : StrongShiftEquivalent A B := by
+    rw [hA_reindex]; exact (StrongShiftEquivalent.of_equiv e_tot33 (expandMat W_fwd)).symm.trans hSSE_W
   have hSE_A : ShiftEquivalent A B := hSSE_A.toShiftEquivalent
   have hrev_B : revCharPoly B = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2 := by
     have hup : ((1 : Matrix (Fin 3) (Fin 3) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C).IsUpperTriangular := by
@@ -1376,9 +2642,11 @@ theorem example_forward_diag8_J2_order33 :
     simpa using charpoly_eq_of_revCharPoly_diag8_J2 (by omega) A hrev_A
   -- Exact count of nonzero entries: 29 deterministic suffix edges + 73 polynomial term edges = 102!
   have hnnz_A : (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card = 102 := by
-    let e : ExpandVert W_fwd ≃ Fin 33 := (expandEquiv W_fwd).trans (finCongr hord)
+    let e : ExpandVert W_fwd ≃ Fin 33 := e33
     have hA_eq : ∀ p : Fin 33 × Fin 33, A p.1 p.2 = expandMatSigma W_fwd (e.symm p.1) (e.symm p.2) := by
-      intro p; rfl
+      intro p
+      have := congrFun (congrFun hA_reindex p.1) p.2
+      simpa [expandMat, e_tot33, e, Matrix.reindex_apply, Matrix.submatrix_apply] using this
     have hbij : (Finset.univ.filter fun p : Fin 33 × Fin 33 => A p.1 p.2 ≠ 0).card =
         (Finset.univ.filter fun q : ExpandVert W_fwd × ExpandVert W_fwd =>
           expandMatSigma W_fwd q.1 q.2 ≠ 0).card := by
@@ -1510,7 +2778,289 @@ theorem example_forward_diag8_J2_order33 :
         rw [hbi0, Finset.card_univ, Fintype.card_fin]
       omega
     omega
-  exact ⟨A, hprim_A, hnnz_A, hrev_A, hchar_A, hSSE_A, hSE_A⟩
+  -- Smith normal form of `1 + A` over `ℤ`: evaluate `IsElemPoly` equivalence at `X = -1` and permute!
+  have hSNF_A : ∃ U Ui V Vi : Matrix (Fin 33) (Fin 33) ℤ,
+      U * Ui = 1 ∧ Ui * U = 1 ∧ V * Vi = 1 ∧ Vi * V = 1 ∧ U * (1 + A) * V = D_snf := by
+    rcases elemPoly_expandMat_of_elemPoly_pad W_fwd B hW_eval0 hW_in hU_w hV_w hUV_w with
+      ⟨hmN, Up, Vp, hUp, hVp, hUVp⟩
+    rcases hUp.exists_inv with ⟨Upi, _, hUp_r, hUp_l⟩
+    rcases hVp.exists_inv with ⟨Vpi, _, hVp_r, hVp_l⟩
+    let ev : ℤ[X] →+* ℤ := Polynomial.evalRingHom (-1)
+    let U0 : Matrix (Fin 33) (Fin 33) ℤ := (Up.map ev).reindex (finCongr hord) e_tot33
+    let U0i : Matrix (Fin 33) (Fin 33) ℤ := (Upi.map ev).reindex e_tot33 (finCongr hord)
+    let V0 : Matrix (Fin 33) (Fin 33) ℤ := (Vp.map ev).reindex e_tot33 (finCongr hord)
+    let V0i : Matrix (Fin 33) (Fin 33) ℤ := (Vpi.map ev).reindex (finCongr hord) e_tot33
+    have hre_mul : ∀ {n₁ n₂ n₃ m₁ m₂ m₃ : ℕ}
+        (e₁ : Fin n₁ ≃ Fin m₁) (e₂ : Fin n₂ ≃ Fin m₂) (e₃ : Fin n₃ ≃ Fin m₃)
+        (M₁ : Matrix (Fin n₁) (Fin n₂) ℤ) (M₂ : Matrix (Fin n₂) (Fin n₃) ℤ),
+        M₁.reindex e₁ e₂ * M₂.reindex e₂ e₃ = (M₁ * M₂).reindex e₁ e₃ := fun e₁ e₂ e₃ M₁ M₂ => by
+      funext i j; simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply]
+      exact Equiv.sum_comp e₂.symm fun r => M₁ (e₁.symm i) r * M₂ r (e₃.symm j)
+    have hU0_r : U0 * U0i = 1 := by
+      dsimp only [U0, U0i]; rw [hre_mul]
+      have hmul : Up.map ev * Upi.map ev = 1 := by
+        change ev.mapMatrix Up * ev.mapMatrix Upi = 1; rw [← map_mul, hUp_r, map_one]
+      rw [hmul]; funext i j; simp [Matrix.reindex_apply, Matrix.one_apply]
+    have hU0_l : U0i * U0 = 1 := by
+      dsimp only [U0, U0i]; rw [hre_mul]
+      have hmul : Upi.map ev * Up.map ev = 1 := by
+        change ev.mapMatrix Upi * ev.mapMatrix Up = 1; rw [← map_mul, hUp_l, map_one]
+      rw [hmul]; funext i j; simp [Matrix.reindex_apply, Matrix.one_apply]
+    have hV0_r : V0 * V0i = 1 := by
+      dsimp only [V0, V0i]; rw [hre_mul]
+      have hmul : Vp.map ev * Vpi.map ev = 1 := by
+        change ev.mapMatrix Vp * ev.mapMatrix Vpi = 1; rw [← map_mul, hVp_r, map_one]
+      rw [hmul]; funext i j; simp [Matrix.reindex_apply, Matrix.one_apply]
+    have hV0_l : V0i * V0 = 1 := by
+      dsimp only [V0, V0i]; rw [hre_mul]
+      have hmul : Vpi.map ev * Vp.map ev = 1 := by
+        change ev.mapMatrix Vpi * ev.mapMatrix Vp = 1; rw [← map_mul, hVp_l, map_one]
+      rw [hmul]; funext i j; simp [Matrix.reindex_apply, Matrix.one_apply]
+    have hev_eq : U0 * (1 + A) * V0 =
+        Matrix.of fun i j : Fin 33 =>
+          if i.val = 0 ∧ j.val = 0 then 9
+          else if i.val = 1 ∧ j.val = 2 then 1
+          else if 3 ≤ i.val ∧ i = j then 1
+          else 0 := by
+      have h1A_ev : 1 + A = (((1 : Matrix (Fin (expandOrder W_fwd)) (Fin (expandOrder W_fwd)) ℤ[X]) -
+          (Polynomial.X : ℤ[X]) • (expandMat W_fwd).map Polynomial.C).map ev).reindex e_tot33 e_tot33 := by
+        rw [hA_reindex]; funext i j
+        by_cases hij : i = j <;>
+          simp [Matrix.reindex_apply, Matrix.submatrix_apply, hij, ev]
+      rw [h1A_ev]
+      dsimp only [U0, V0]
+      rw [hre_mul, hre_mul]
+      have hev_prod : Up.map ev *
+          ((1 : Matrix (Fin (expandOrder W_fwd)) (Fin (expandOrder W_fwd)) ℤ[X]) -
+            (Polynomial.X : ℤ[X]) • (expandMat W_fwd).map Polynomial.C).map ev * Vp.map ev =
+          ((Matrix.fromBlocks
+            ((1 : Matrix (Fin 3) (Fin 3) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C)
+            0 0 (1 : Matrix (Fin (expandOrder W_fwd - 3)) (Fin (expandOrder W_fwd - 3)) ℤ[X])).reindex
+            (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmN)))
+            (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmN)))).map ev := by
+        change ev.mapMatrix Up * ev.mapMatrix _ * ev.mapMatrix Vp = ev.mapMatrix _
+        rw [← map_mul, ← map_mul, hUVp]
+      rw [hev_prod]
+      funext i j
+      simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.map_apply, Matrix.of_apply]
+      let eBlk := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmN))
+      have he_inv : ∀ r : Fin 33, eBlk.symm ((finCongr hord).symm r) =
+          if hr : r.val < 3 then Sum.inl ⟨r.val, hr⟩ else Sum.inr ⟨r.val - 3, by omega⟩ := by
+        intro r
+        apply eBlk.injective
+        rw [Equiv.apply_symm_apply]
+        split_ifs with hr
+        · simp [eBlk]; exact Fin.ext (by simp)
+        · simp [eBlk]; exact Fin.ext (by simp; omega)
+      rw [he_inv i, he_inv j]
+      by_cases hi : i.val < 3 <;> by_cases hj : j.val < 3
+      · simp only [hi, hj, ↓reduceDIte, Matrix.fromBlocks_apply₁₁, Matrix.sub_apply, Matrix.one_apply,
+          Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_sub, map_mul, ev]
+        have hijv : (i.val = 0 ∨ i.val = 1 ∨ i.val = 2) ∧ (j.val = 0 ∨ j.val = 1 ∨ j.val = 2) := by omega
+        rcases hijv with ⟨h1 | h1 | h1, h2 | h2 | h2⟩ <;> simp [h1, h2, B]
+      · simp only [hi, hj, ↓reduceDIte, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply, map_zero]
+        split_ifs <;> omega
+      · simp only [hi, hj, ↓reduceDIte, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, map_zero]
+        split_ifs <;> omega
+      · simp only [hi, hj, ↓reduceDIte, Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
+        by_cases hij : i = j
+        · subst hij
+          simp [ev, show 3 ≤ i.val by omega, show i.val ≠ 0 by omega, show i.val ≠ 1 by omega]
+        · have hne : (⟨i.val - 3, by omega⟩ : Fin (expandOrder W_fwd - 3)) ≠ ⟨j.val - 3, by omega⟩ := by
+            intro h; apply hij; apply Fin.ext; have := congrArg Fin.val h; dsimp at this; omega
+          simp [hne, hij, ev, show i.val ≠ 0 by omega, show i.val ≠ 1 by omega]
+    let pL : Equiv.Perm (Fin 33) := pL_snf
+    let pR : Equiv.Perm (Fin 33) := pR_snf
+    let PL : Matrix (Fin 33) (Fin 33) ℤ := Matrix.of fun i j => if pL j = i then 1 else 0
+    let PLi : Matrix (Fin 33) (Fin 33) ℤ := Matrix.of fun i j => if pL i = j then 1 else 0
+    let PR : Matrix (Fin 33) (Fin 33) ℤ := Matrix.of fun i j => if pR i = j then 1 else 0
+    let PRi : Matrix (Fin 33) (Fin 33) ℤ := Matrix.of fun i j => if pR j = i then 1 else 0
+    have hPL_r : PL * PLi = 1 := by
+      funext i j; rw [Matrix.mul_apply, Finset.sum_eq_single (pL.symm i)]
+      · simp [PL, PLi, Matrix.one_apply]
+      · intro r _ hr; simp [PL, PLi, show pL r ≠ i from fun h => hr (by rw [← h, Equiv.symm_apply_apply])]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    have hPL_l : PLi * PL = 1 := by
+      funext i j; rw [Matrix.mul_apply, Finset.sum_eq_single (pL i)]
+      · simp [PL, PLi, Matrix.one_apply, pL.injective.eq_iff, eq_comm]
+      · intro r _ hr; simp [PL, PLi, show pL i ≠ r from Ne.symm hr]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    have hPR_r : PR * PRi = 1 := by
+      funext i j; rw [Matrix.mul_apply, Finset.sum_eq_single (pR i)]
+      · simp [PR, PRi, Matrix.one_apply, pR.injective.eq_iff, eq_comm]
+      · intro r _ hr; simp [PR, PRi, show pR i ≠ r from Ne.symm hr]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    have hPR_l : PRi * PR = 1 := by
+      funext i j; rw [Matrix.mul_apply, Finset.sum_eq_single (pR.symm i)]
+      · simp [PR, PRi, Matrix.one_apply]
+      · intro r _ hr; simp [PR, PRi, show pR r ≠ i from fun h => hr (by rw [← h, Equiv.symm_apply_apply])]
+      · intro h; exact absurd (Finset.mem_univ _) h
+    refine ⟨PL * U0, U0i * PLi, V0 * PR, PRi * V0i, ?_, ?_, ?_, ?_, ?_⟩
+    · calc PL * U0 * (U0i * PLi) = PL * (U0 * U0i) * PLi := by simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hU0_r, Matrix.mul_one, hPL_r]
+    · calc U0i * PLi * (PL * U0) = U0i * (PLi * PL) * U0 := by simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hPL_l, Matrix.mul_one, hU0_l]
+    · calc V0 * PR * (PRi * V0i) = V0 * (PR * PRi) * V0i := by simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hPR_r, Matrix.mul_one, hV0_r]
+    · calc PRi * V0i * (V0 * PR) = PRi * (V0i * V0) * PR := by simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hV0_l, Matrix.mul_one, hPR_l]
+    · calc PL * U0 * (1 + A) * (V0 * PR) = PL * (U0 * (1 + A) * V0) * PR := by simp only [Matrix.mul_assoc]
+        _ = D_snf := by
+          rw [hev_eq]
+          funext i j
+          rw [Matrix.mul_apply, Finset.sum_eq_single (pR.symm j)]
+          · simp only [PR, Matrix.of_apply, Equiv.apply_symm_apply, ↓reduceIte, mul_one]
+            rw [Matrix.mul_apply, Finset.sum_eq_single (pL.symm i)]
+            · simp only [PL, Matrix.of_apply, Equiv.apply_symm_apply, ↓reduceIte, one_mul]
+              dsimp [D_snf]
+              have hall : ((List.finRange 33).all fun a => (List.finRange 33).all fun b =>
+                  decide ((if (pL.symm a).val = 0 ∧ (pR.symm b).val = 0 then (9 : ℤ)
+                    else if (pL.symm a).val = 1 ∧ (pR.symm b).val = 2 then 1
+                    else if 3 ≤ (pL.symm a).val ∧ pL.symm a = pR.symm b then 1
+                    else 0) =
+                    (if a = b then (if a.val < 31 then (1 : ℤ) else if a.val = 31 then 9 else 0) else 0))) = true := by
+                decide
+              have hi' := List.all_eq_true.mp hall i (List.mem_finRange i)
+              have hj' := of_decide_eq_true (List.all_eq_true.mp hi' j (List.mem_finRange j))
+              simpa [Matrix.diagonal_apply] using hj'
+            · intro r _ hr
+              simp [PL, show pL r ≠ i from fun h => hr (by rw [← h, Equiv.symm_apply_apply])]
+            · intro h; exact absurd (Finset.mem_univ _) h
+          · intro r _ hr
+            simp [PR, show pR r ≠ j from fun h => hr (by rw [← h, Equiv.symm_apply_apply])]
+          · intro h; exact absurd (Finset.mem_univ _) h
+  -- Explicit lag-21 integer shift equivalence `A ~ B` via `R_fwd33, V_fwd33` and Krylov basis `N_fwd33`!
+  have hAR33 : A * R_fwd33 = R_fwd33 * B := matMul_eq_matMul_of_bool A R_fwd33 R_fwd33 B (by decide)
+  have hVA33 : V_fwd33 * A = B * V_fwd33 := matMul_eq_matMul_of_bool V_fwd33 A B V_fwd33 (by decide)
+  have hB21 : B ^ 21 = !![9223372036854775808, 0, 0; 0, -1, 21; 0, 0, -1] := by
+    have h2 : B ^ 2 = B * B := sq B
+    have h4 : B ^ 4 = B ^ 2 * B ^ 2 := by rw [← pow_add]
+    have h8 : B ^ 8 = B ^ 4 * B ^ 4 := by rw [← pow_add]
+    have h16 : B ^ 16 = B ^ 8 * B ^ 8 := by rw [← pow_add]
+    have h21 : B ^ 21 = B ^ 16 * B ^ 4 * B := by simp only [← pow_add, ← pow_succ]
+    have v2 : B ^ 2 = !![64, 0, 0; 0, 1, -2; 0, 0, 1] := by rw [h2]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v4 : B ^ 4 = !![4096, 0, 0; 0, 1, -4; 0, 0, 1] := by rw [h4, v2]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v8 : B ^ 8 = !![16777216, 0, 0; 0, 1, -8; 0, 0, 1] := by rw [h8, v4]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    have v16 : B ^ 16 = !![281474976710656, 0, 0; 0, 1, -16; 0, 0, 1] := by rw [h16, v8]; funext i j; fin_cases i <;> fin_cases j <;> decide
+    rw [h21, v16, v4]; funext i j; fin_cases i <;> fin_cases j <;> decide
+  have hVR33 : V_fwd33 * R_fwd33 = B ^ 21 := by
+    rw [hB21]; exact matMul_eq_of_bool V_fwd33 R_fwd33 _ (by decide)
+  have hVN33 : V_fwd33 * N_fwd33 = 0 := matMul_eq_of_bool V_fwd33 N_fwd33 0 (by decide)
+  have hAN33 : A * N_fwd33 = N_fwd33 * J_fwd33 := by
+    have hNJ : ∀ i : Fin 33, ∀ j : Fin 30, (N_fwd33 * J_fwd33) i j =
+        if h : (j.val < 20 ∨ (21 ≤ j.val ∧ j.val < 29)) then N_fwd33 i ⟨j.val + 1, by omega⟩ else 0 := by
+      intro i j
+      rw [Matrix.mul_apply]
+      by_cases hj : j.val < 20 ∨ (21 ≤ j.val ∧ j.val < 29)
+      · rw [dif_pos hj, Finset.sum_eq_single ⟨j.val + 1, by omega⟩]
+        · simp [J_fwd33, hj]
+        · intro r _ hr
+          have hr' : r.val ≠ j.val + 1 := fun h => hr (Fin.ext h)
+          simp [J_fwd33, hr']
+        · intro h; exact absurd (Finset.mem_univ _) h
+      · rw [dif_neg hj, Finset.sum_eq_zero]
+        intro r _
+        have : J_fwd33 r j = 0 := by dsimp [J_fwd33]; split_ifs <;> omega
+        rw [this, mul_zero]
+    let prev33 : Fin 33 → Fin 33 := fun i =>
+      if i.val = 4 then 0
+      else if i.val = 11 then 1
+      else if i.val = 18 then 2
+      else if i.val = 25 then 3
+      else ⟨i.val - 1, by omega⟩
+    have hA_suffix : ∀ i : Fin 33, 4 ≤ i.val → ∀ r : Fin 33, A i r = if r = prev33 i then 1 else 0 := by
+      intro i hi r
+      have hall : ((List.finRange 33).all fun a => (List.finRange 33).all fun b =>
+          decide (a.val < 4 ∨ A a b = if b = prev33 a then 1 else 0)) = true := by decide
+      have h1 := of_decide_eq_true
+        (List.all_eq_true.mp (List.all_eq_true.mp hall i (List.mem_finRange i)) r (List.mem_finRange r))
+      rcases h1 with hlt | heq
+      · omega
+      · exact heq
+    have hAN_top : ((List.finRange 4).all fun i4 => (List.finRange 30).all fun j =>
+        decide (((List.finRange 33).map fun r => A ⟨i4.val, by omega⟩ r * N_fwd33 r j).sum =
+          if h : (j.val < 20 ∨ (21 ≤ j.val ∧ j.val < 29)) then N_fwd33 ⟨i4.val, by omega⟩ ⟨j.val + 1, by omega⟩ else 0)) = true := by
+      decide
+    have hAN_bot : ((List.finRange 33).all fun i => (List.finRange 30).all fun j =>
+        decide (i.val < 4 ∨ N_fwd33 (prev33 i) j =
+          if h : (j.val < 20 ∨ (21 ≤ j.val ∧ j.val < 29)) then N_fwd33 i ⟨j.val + 1, by omega⟩ else 0)) = true := by
+      decide
+    funext i j
+    rw [hNJ i j, Matrix.mul_apply]
+    by_cases hi : i.val < 4
+    · rw [Fin.sum_univ_def]
+      have h1 := of_decide_eq_true
+        (List.all_eq_true.mp (List.all_eq_true.mp hAN_top ⟨i.val, hi⟩ (List.mem_finRange _)) j (List.mem_finRange j))
+      exact h1
+    · have hi4 : 4 ≤ i.val := by omega
+      rw [Finset.sum_eq_single (prev33 i)]
+      · rw [hA_suffix i hi4 (prev33 i), if_pos rfl, one_mul]
+        have h1 := of_decide_eq_true
+          (List.all_eq_true.mp (List.all_eq_true.mp hAN_bot i (List.mem_finRange i)) j (List.mem_finRange j))
+        rcases h1 with hlt | heq
+        · omega
+        · exact heq
+      · intro r _ hr; rw [hA_suffix i hi4 r, if_neg hr, zero_mul]
+      · intro h; exact absurd (Finset.mem_univ _) h
+  have hRV33 : R_fwd33 * V_fwd33 = A ^ 21 := by
+    have hApowR : A ^ 21 * R_fwd33 = R_fwd33 * B ^ 21 := by
+      have hstep : ∀ k : ℕ, A ^ k * R_fwd33 = R_fwd33 * B ^ k := fun k => by
+        induction k with
+        | zero => simp
+        | succ k ih => rw [pow_succ', pow_succ', Matrix.mul_assoc, ih, ← Matrix.mul_assoc, hAR33, Matrix.mul_assoc]
+      exact hstep 21
+    have hApowN : A ^ 21 * N_fwd33 = 0 := by
+      have hstep : ∀ k : ℕ, A ^ k * N_fwd33 = N_fwd33 * J_fwd33 ^ k := fun k => by
+        induction k with
+        | zero => simp
+        | succ k ih => rw [pow_succ', pow_succ', Matrix.mul_assoc, ih, ← Matrix.mul_assoc, hAN33, Matrix.mul_assoc]
+      rw [hstep 21, J_fwd33_pow21, Matrix.mul_zero]
+    have hdiffR : (R_fwd33 * V_fwd33 - A ^ 21) * R_fwd33 = 0 := by
+      rw [Matrix.sub_mul, Matrix.mul_assoc, hVR33, hApowR, sub_self]
+    have hdiffN : (R_fwd33 * V_fwd33 - A ^ 21) * N_fwd33 = 0 := by
+      rw [Matrix.sub_mul, Matrix.mul_assoc, hVN33, Matrix.mul_zero, hApowN, sub_self]
+    have hdiffM : (R_fwd33 * V_fwd33 - A ^ 21) * M_fwd33 = 0 := by
+      funext i j
+      rw [Matrix.mul_apply, Matrix.zero_apply]
+      by_cases hj : j.val < 3
+      · have hcol : ∀ r : Fin 33, M_fwd33 r j = R_fwd33 r ⟨j.val, hj⟩ := fun r => by simp [M_fwd33, hj]
+        simp_rw [hcol]
+        simpa [Matrix.mul_apply] using congrFun (congrFun hdiffR i) ⟨j.val, hj⟩
+      · have hcol : ∀ r : Fin 33, M_fwd33 r j = N_fwd33 r ⟨j.val - 3, by omega⟩ := fun r => by simp [M_fwd33, hj]
+        simp_rw [hcol]
+        simpa [Matrix.mul_apply] using congrFun (congrFun hdiffN i) ⟨j.val - 3, by omega⟩
+    let fQ : ℤ →+* ℚ := Int.castRingHom ℚ
+    have hMQ_unit : IsUnit (M_fwd33.map fQ) := by
+      rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+      rw [show M_fwd33.map fQ = fQ.mapMatrix M_fwd33 from rfl, ← RingHom.map_det]
+      dsimp [fQ]; exact Int.cast_ne_zero.mpr M_fwd33_det_ne_zero
+    rcases hMQ_unit with ⟨uM, huM⟩
+    have hQ0 : (R_fwd33 * V_fwd33 - A ^ 21).map fQ = 0 := by
+      have h1 : (R_fwd33 * V_fwd33 - A ^ 21).map fQ * M_fwd33.map fQ = 0 := by
+        change fQ.mapMatrix (R_fwd33 * V_fwd33 - A ^ 21) * fQ.mapMatrix M_fwd33 = 0
+        rw [← map_mul, hdiffM, map_zero]
+      calc (R_fwd33 * V_fwd33 - A ^ 21).map fQ
+          = (R_fwd33 * V_fwd33 - A ^ 21).map fQ * (uM.val * uM.inv) := by rw [uM.val_inv, Matrix.mul_one]
+        _ = ((R_fwd33 * V_fwd33 - A ^ 21).map fQ * M_fwd33.map fQ) * uM.inv := by rw [← Matrix.mul_assoc, huM]
+        _ = 0 := by rw [h1, Matrix.zero_mul]
+    have hsub0 : R_fwd33 * V_fwd33 - A ^ 21 = 0 := by
+      funext i j
+      have hij := congrFun (congrFun hQ0 i) j
+      exact Int.cast_injective (by simpa [fQ] using hij)
+    exact sub_eq_zero.mp hsub0
+  -- Exact rational nullities of `(I + A)^1` (nullity 1) and `(I + A)^k` for all `k ≥ 2` (nullity 2)!
+  have hnull1 : Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin ((1 + A).map (Int.castRingHom ℚ)))) = 1 := by
+    have htr := finrank_ker_one_add_pow_of_shiftEquiv A B R_fwd33 V_fwd33 hAR33 hVA33 hRV33 hVR33 1
+    have hp1 : ∀ {p : ℕ} (M : Matrix (Fin p) (Fin p) ℚ), M ^ 1 = M := fun M => pow_one M
+    rw [hp1, hp1] at htr
+    rw [htr]
+    exact fwd33_B_null1
+  have hnull2 : ∀ k : ℕ, 2 ≤ k →
+      Module.finrank ℚ (LinearMap.ker (Matrix.mulVecLin (((1 + A).map (Int.castRingHom ℚ)) ^ k))) = 2 := by
+    intro k hk
+    rw [finrank_ker_one_add_pow_of_shiftEquiv A B R_fwd33 V_fwd33 hAR33 hVA33 hRV33 hVR33 k]
+    exact fwd33_B_null2 k hk
+  exact ⟨hprim_A, hnnz_A, hrev_A, hchar_A, hSNF_A, hnull1, hnull2, hAR33, hVA33, hRV33, hVR33, hSSE_A, hSE_A⟩
 
 /-! ### Part 3: Nonfield Order-20 Example Over `ℤ[√2, 1/2]` -/
 

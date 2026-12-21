@@ -579,7 +579,7 @@ theorem proposition_8_2_rank_two_trace_bound {N : ℕ} (B : Matrix (Fin N) (Fin 
     (hprim : IsPrimitiveInt B) (hrank : (B.map (Int.castRingHom ℝ)).rank = 2) :
     let d : ℕ := (Finset.univ.filter fun i : Fin N => 0 < B i i).card
     ∃ (M : ℕ) (A : Matrix (Fin M) (Fin M) ℤ),
-      M ≤ d + 2 ∧ M ≤ B.trace.toNat + 2 ∧
+      M ≤ d + 2 ∧ d + 2 ≤ B.trace.toNat + 2 ∧ (d : ℤ) + 2 ≤ B.trace + 2 ∧ M ≤ B.trace.toNat + 2 ∧
       IsPrimitiveInt A ∧ ElemStrongShiftEquivalentNonnegInt B A := by
   intro d
   rcases hprim with ⟨hN_pos, hB_nn, m_pow, hm_pos, hBm_pos⟩
@@ -969,7 +969,15 @@ theorem proposition_8_2_rank_two_trace_bound {N : ℕ} (B : Matrix (Fin N) (Fin 
       linarith
     have hge := Finset.single_le_sum (fun r _ => hterm_nn r) (Finset.mem_univ i₀)
     linarith
-  exact ⟨M, A, hG_le, by omega, hprim_A, ⟨X, Y, hX_nn, hY_nn, hXY, rfl⟩⟩
+  have hd_le_trZ : (d : ℤ) ≤ B.trace := by
+    dsimp [d, Matrix.trace, Matrix.diag]
+    calc ((Finset.univ.filter fun i : Fin N => 0 < B i i).card : ℤ)
+        = ∑ _i ∈ Finset.univ.filter (fun i : Fin N => 0 < B i i), (1 : ℤ) := by simp
+      _ ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin N => 0 < B i i), B i i :=
+          Finset.sum_le_sum fun i hi => by have := (Finset.mem_filter.mp hi).2; omega
+      _ ≤ ∑ i : Fin N, B i i :=
+          Finset.sum_le_univ_sum_of_nonneg fun i => hB_nn i i
+  exact ⟨M, A, hG_le, by omega, by omega, by omega, hprim_A, ⟨X, Y, hX_nn, hY_nn, hXY, rfl⟩⟩
 
 /-! ### Part 4: Proposition 8.3 (Infinite Family of Minimum Order Four) -/
 
@@ -990,16 +998,22 @@ theorem proposition_8_3_minimum_order_four_family (h : ℕ) (hh : 1 ≤ h) :
     let b : ℤ := (h : ℤ) * (10 * (h : ℤ) - 7)
     let A : Matrix (Fin 4) (Fin 4) ℤ :=
       !![1, 0, 1, 1; 0, 0, 1, 5 * (h : ℤ); b - (h : ℤ), b, 0, (h : ℤ) * d; 1, 1, 0, 0]
+    let X : Matrix (Fin 4) (Fin 2) ℤ := !![(h : ℤ), 2 * (h : ℤ) - 1; (h : ℤ), 2 * (h : ℤ); b, (h : ℤ); 1, 0]
+    let Y : Matrix (Fin 2) (Fin 4) ℤ := !![1, 0, 2, 5 * (h : ℤ) + 1; 5 * (h : ℤ) - 2, d, -1, -1]
     let C₂ : Matrix (Fin 2) (Fin 2) ℤ := !![0, k; 1, 1]
     4 * k = 5 * m ^ 2 - 1 ∧
     IsPrimitiveInt A ∧
+    A * X = X * B ∧
+    Y * A = B * Y ∧
+    X * Y = A ^ 2 ∧
+    Y * X = B ^ 2 ∧
     ShiftEquivalent A B ∧
     StrongShiftEquivalent A B ∧
     (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B) ∧
     (∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B) ∧
     IsPrimitiveInt C₂ ∧
     revCharPoly C₂ = revCharPoly B := by
-  intro m B k d b A C₂
+  intro m B k d b A X Y C₂
   have hhZ : (1 : ℤ) ≤ (h : ℤ) := by exact_mod_cast hh
   have hm_ge3 : 3 ≤ m := by dsimp [m]; omega
   have hk_rel : 4 * k = 5 * m ^ 2 - 1 := by dsimp [k, m]; ring
@@ -1016,18 +1030,19 @@ theorem proposition_8_3_minimum_order_four_family (h : ℕ) (hh : 1 ≤ h) :
     fin_cases i <;> fin_cases j <;>
       simp [A, Matrix.mul_apply, Fin.sum_univ_four] <;> nlinarith
   -- 2. Lag-2 shift equivalence `A ~ B` and strong shift equivalence!
-  let X : Matrix (Fin 4) (Fin 2) ℤ := !![(h : ℤ), 2 * (h : ℤ) - 1; (h : ℤ), 2 * (h : ℤ); b, (h : ℤ); 1, 0]
-  let Y : Matrix (Fin 2) (Fin 4) ℤ := !![1, 0, 2, 5 * (h : ℤ) + 1; 5 * (h : ℤ) - 2, d, -1, -1]
-  have hSE_A : ShiftEquivalent A B := by
-    refine ⟨2, by omega, X, Y, ?_, ?_, ?_, ?_⟩
-    · funext i j; fin_cases i <;> fin_cases j <;>
-        simp [A, B, X, m, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
-    · funext i j; fin_cases i <;> fin_cases j <;>
-        simp [A, B, Y, m, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
-    · funext i j; rw [sq]; fin_cases i <;> fin_cases j <;>
-        simp [A, X, Y, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
-    · funext i j; rw [sq]; fin_cases i <;> fin_cases j <;>
-        simp [B, X, Y, m, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
+  have hAX : A * X = X * B := by
+    funext i j; fin_cases i <;> fin_cases j <;>
+      simp [A, B, X, m, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
+  have hYA : Y * A = B * Y := by
+    funext i j; fin_cases i <;> fin_cases j <;>
+      simp [A, B, Y, m, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
+  have hXY : X * Y = A ^ 2 := by
+    funext i j; rw [sq]; fin_cases i <;> fin_cases j <;>
+      simp [A, X, Y, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
+  have hYX : Y * X = B ^ 2 := by
+    funext i j; rw [sq]; fin_cases i <;> fin_cases j <;>
+      simp [B, X, Y, m, d, b, Matrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two] <;> ring
+  have hSE_A : ShiftEquivalent A B := ⟨2, by omega, X, Y, hAX, hYA, hXY, hYX⟩
   have hSSE_A : StrongShiftEquivalent A B := strongShiftEquivalent_of_shiftEquivalent_int hSE_A
   -- 3. Reversed characteristic polynomial of `B` and order-2 primitive companion `C₂`!
   have hrev_B : revCharPoly B = 1 - Polynomial.X - Polynomial.C k * Polynomial.X ^ 2 := by
@@ -1245,7 +1260,7 @@ theorem proposition_8_3_minimum_order_four_family (h : ℕ) (hh : 1 ≤ h) :
     linarith
   have hmin_SSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ, (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B :=
     fun N hN C hnn hSSE => hmin_SE N hN C hnn hSSE.toShiftEquivalent
-  exact ⟨hk_rel, hprim_A, hSE_A, hSSE_A, hmin_SE, hmin_SSE, hprim_C2, hrev_C2⟩
+  exact ⟨hk_rel, hprim_A, hAX, hYA, hXY, hYX, hSE_A, hSSE_A, hmin_SE, hmin_SSE, hprim_C2, hrev_C2⟩
 
 /-! ### Part 4b: Historical 1993 Example (Boyle–Handelman p. 147, Optimal Order 4) -/
 
@@ -1280,16 +1295,17 @@ theorem example_bh1993_optimal_order4 :
   have hprim : IsPrimitiveInt A₀ :=
     ⟨by omega, hnn, 3, by omega, fun i j => by have := hA3 i j; omega⟩
   have hSE : ShiftEquivalent A₀ B₀ := ⟨2, by omega, X, Y, h1, h2, h3, h4⟩
-  have h83 := proposition_8_3_minimum_order_four_family 1 le_rfl
+  rcases proposition_8_3_minimum_order_four_family 1 le_rfl with
+    ⟨_, _, _, _, _, _, _, _, hnoSE_raw, hnoSSE_raw, _, _⟩
   have hB_eq : (!![2 * ((1 : ℕ) : ℤ), 4 * ((1 : ℕ) : ℤ) - 1;
       4 * ((1 : ℕ) : ℤ) - 1, 1 - 2 * ((1 : ℕ) : ℤ)] : Matrix (Fin 2) (Fin 2) ℤ) = B₀ := by
     decide
   have hnoSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ,
       (∀ i j, 0 ≤ C i j) → ¬ ShiftEquivalent C B₀ := by
-    simpa [hB_eq] using h83.2.2.2.2.1
+    simpa [hB_eq] using hnoSE_raw
   have hnoSSE : ∀ (N : ℕ), N ≤ 3 → ∀ C : Matrix (Fin N) (Fin N) ℤ,
       (∀ i j, 0 ≤ C i j) → ¬ StrongShiftEquivalent C B₀ := by
-    simpa [hB_eq] using h83.2.2.2.2.2.1
+    simpa [hB_eq] using hnoSSE_raw
   have hA3_min : ∃ i j, (A₀ ^ 3) i j = 2 := ⟨3, 2, by decide⟩
   exact ⟨hA3, hA3_min, hprim, h1, h2, h3, h4, hSE, strongShiftEquivalent_of_shiftEquivalent_int hSE, hnoSE, hnoSSE⟩
 

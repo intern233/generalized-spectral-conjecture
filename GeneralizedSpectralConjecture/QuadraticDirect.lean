@@ -2827,4 +2827,108 @@ theorem proposition_7_1_quadratic_direct (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : 
   · rcases hpos hgt with ⟨C, hprim, hsse, hse⟩
     exact ⟨2, C, hprim, hsse, hse⟩
 
+
+/-- **Proposition 7.2 (Explicit asymptotic `O(√b log(2b))` size bound corollary)**:
+There exists a universal positive constant `K` (specifically `K = 468`) such that every `2 × 2`
+integral matrix `A` with an irrational simple positive dominant eigenvalue `ρ` is strongly shift
+equivalent and shift equivalent over `ℤ` to a primitive integral matrix of order
+`N ≤ K * √|det A| * log(2 |det A|)`. -/
+theorem proposition_7_2_quadratic_asymptotic_bound :
+    ∃ K : ℝ, 0 < K ∧
+      ∀ (A : Matrix (Fin 2) (Fin 2) ℤ) {ρ : ℝ},
+        HasDominantSimplePositiveEigenvalueInt A ρ → Irrational ρ →
+        ∃ (N : ℕ) (C : Matrix (Fin N) (Fin N) ℤ),
+          (N : ℝ) ≤ K * Real.sqrt (|A.det| : ℝ) * Real.log (2 * (|A.det| : ℝ)) ∧
+          IsPrimitiveInt C ∧ StrongShiftEquivalent C A ∧ ShiftEquivalent C A := by
+  refine ⟨468, by norm_num, fun A ρ hdom hirr => ?_⟩
+  have hdet_ne : A.det ≠ 0 := by
+    intro h0
+    have hchar : (intToComplexMatrix A).charpoly =
+        Polynomial.X * (Polynomial.X - Polynomial.C (A.trace : ℂ)) := by
+      rw [Matrix.charpoly, Matrix.charmatrix, Matrix.det_fin_two]
+      have hd0 : (A 0 0 : ℂ) * (A 1 1 : ℂ) - (A 0 1 : ℂ) * (A 1 0 : ℂ) = 0 := by
+        have : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 0 := by rw [← Matrix.det_fin_two, h0]
+        exact_mod_cast this
+      have hd0_poly : Polynomial.C ((A 0 0 : ℂ) * (A 1 1 : ℂ) - (A 0 1 : ℂ) * (A 1 0 : ℂ)) = 0 := by
+        rw [hd0, map_zero]
+      have h10 : (1 : Fin 2) ≠ 0 := by decide
+      simp only [Matrix.trace, Matrix.diag, intToComplexMatrix, RingHom.mapMatrix_apply, Matrix.map_apply,
+        Fin.sum_univ_two, Matrix.diagonal_apply, Matrix.sub_apply, Matrix.scalar_apply, ↓reduceIte,
+        Fin.zero_ne_one, h10, Int.coe_castRingHom, Int.cast_add, map_add, map_sub, map_mul] at hd0_poly ⊢
+      linear_combination hd0_poly
+    have hroot : Polynomial.IsRoot (intToComplexMatrix A).charpoly (ρ : ℂ) :=
+      (Polynomial.mem_roots (intToComplexMatrix A).charpoly_monic.ne_zero).mp
+        (Multiset.count_pos.mp (by rw [hdom.2.1]; exact Nat.one_pos))
+    rw [Polynomial.IsRoot.def, hchar, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_sub,
+      Polynomial.eval_X, Polynomial.eval_C] at hroot
+    rcases mul_eq_zero.mp hroot with h1 | h2
+    · have hρ0 : ρ = 0 := Complex.ofReal_injective h1
+      linarith [hdom.1]
+    · have hρ_int : ρ = (A.trace : ℝ) := Complex.ofReal_injective (sub_eq_zero.mp h2)
+      exact hirr ⟨A.trace, by simpa using hρ_int.symm⟩
+  have hb_int : (1 : ℤ) ≤ |A.det| := Int.one_le_abs hdet_ne
+  have hb_real : (1 : ℝ) ≤ (|A.det| : ℝ) := by exact_mod_cast hb_int
+  have hsqrt_ge1 : (1 : ℝ) ≤ Real.sqrt (|A.det| : ℝ) := by
+    rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt hb_real
+  have hlog2_ge_half : (1 / 2 : ℝ) ≤ Real.log 2 := by
+    have hexp_lt : Real.exp (1 / 2 : ℝ) < 2 := by
+      have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < (2 : ℝ) ^ 2 := by
+        rw [← Real.exp_nat_mul]
+        norm_num
+        linarith [Real.exp_one_lt_d9]
+      nlinarith [Real.exp_pos (1 / 2 : ℝ)]
+    have h1 := Real.log_lt_log (Real.exp_pos (1 / 2 : ℝ)) hexp_lt
+    rw [Real.log_exp] at h1
+    linarith
+  have hlog_ge_half : (1 / 2 : ℝ) ≤ Real.log (2 * (|A.det| : ℝ)) := by
+    have hle : (2 : ℝ) ≤ 2 * (|A.det| : ℝ) := by linarith
+    exact le_trans hlog2_ge_half (Real.log_le_log (by norm_num) hle)
+  have hprod_ge_half : (1 / 2 : ℝ) ≤ Real.sqrt (|A.det| : ℝ) * Real.log (2 * (|A.det| : ℝ)) := by
+    nlinarith
+  rcases quadratic_basis_reduction A hdom hirr with ⟨ha1, _, _, _, _, _, _⟩
+  have ha_real : (1 : ℝ) ≤ (A.trace : ℝ) := by exact_mod_cast ha1
+  rcases proposition_7_2_quadratic_size_bound A hdom hirr with ⟨hpos, hneg⟩
+  rcases lt_or_gt_of_ne hdet_ne with hlt | hgt
+  · rcases hneg hlt with ⟨N, C, hNle, hprim, hsse, hse⟩
+    refine ⟨N, C, ?_, hprim, hsse, hse⟩
+    set bR : ℝ := (|A.det| : ℝ)
+    set aR : ℝ := (A.trace : ℝ)
+    set X : ℝ := (1 + Real.sqrt bR / aR) * Real.log ((2 : ℝ) ^ 18 * bR ^ 12)
+    have hX_nn : 0 ≤ X := by
+      apply mul_nonneg
+      · positivity
+      · apply Real.log_nonneg
+        have hb12 : (1 : ℝ) ≤ bR ^ 12 := one_le_pow₀ hb_real
+        nlinarith
+    have hceil_lt : (Nat.ceil X : ℝ) < X + 1 := Nat.ceil_lt_add_one hX_nn
+    have h1 : 1 + Real.sqrt bR / aR ≤ 2 * Real.sqrt bR := by
+      have hdiv : Real.sqrt bR / aR ≤ Real.sqrt bR :=
+        div_le_self (Real.sqrt_nonneg bR) ha_real
+      linarith
+    have h2 : Real.log ((2 : ℝ) ^ 18 * bR ^ 12) ≤ 18 * Real.log (2 * bR) := by
+      have hpow : (2 : ℝ) ^ 18 * bR ^ 12 ≤ (2 * bR) ^ 18 := by
+        rw [mul_pow]
+        have hbpow : bR ^ 12 ≤ bR ^ 18 := pow_le_pow_right₀ hb_real (by omega)
+        nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) 18]
+      have hlog_le := Real.log_le_log (by positivity) hpow
+      rw [Real.log_pow] at hlog_le
+      simpa using hlog_le
+    have hX_le : X ≤ 36 * Real.sqrt bR * Real.log (2 * bR) := by
+      have hlog_nn : 0 ≤ Real.log ((2 : ℝ) ^ 18 * bR ^ 12) := by
+        apply Real.log_nonneg
+        have hb12 : (1 : ℝ) ≤ bR ^ 12 := one_le_pow₀ hb_real
+        nlinarith
+      calc X = (1 + Real.sqrt bR / aR) * Real.log ((2 : ℝ) ^ 18 * bR ^ 12) := rfl
+        _ ≤ (2 * Real.sqrt bR) * Real.log ((2 : ℝ) ^ 18 * bR ^ 12) :=
+            mul_le_mul_of_nonneg_right h1 hlog_nn
+        _ ≤ (2 * Real.sqrt bR) * (18 * Real.log (2 * bR)) :=
+            mul_le_mul_of_nonneg_left h2 (by positivity)
+        _ = 36 * Real.sqrt bR * Real.log (2 * bR) := by ring
+    have hN_real : (N : ℝ) ≤ 9 * (4 + (Nat.ceil X : ℝ)) + 27 := by
+      have hN_nat : N ≤ 9 * (4 + Nat.ceil X) + 27 := by simpa only [X, bR, aR, Int.cast_abs] using hNle
+      exact_mod_cast hN_nat
+    linarith
+  · rcases hpos hgt with ⟨C, hprim, hsse, hse⟩
+    exact ⟨2, C, by norm_num; linarith, hprim, hsse, hse⟩
+
 end GeneralizedSpectralConjecture
