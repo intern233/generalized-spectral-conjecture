@@ -1,5 +1,5 @@
 {
-  "start_utc": "2026-12-21T20:23:00Z",
+  "start_utc": "2026-12-22T12:01:04Z",
   "source_root": ".",
   "skip_build": false,
   "checks": [
@@ -12,7 +12,7 @@
         "--version"
       ],
       "exit_code": 0,
-      "seconds": 1.36,
+      "seconds": 1.58,
       "status": "passed"
     },
     {
@@ -23,7 +23,7 @@
         "build"
       ],
       "exit_code": 0,
-      "seconds": 5.49,
+      "seconds": 6.04,
       "status": "passed"
     },
     {
@@ -38,7 +38,7 @@
         "tools/StatementCheck.lean"
       ],
       "exit_code": 0,
-      "seconds": 13.48,
+      "seconds": 19.25,
       "status": "passed"
     },
     {
@@ -53,7 +53,7 @@
         "tools/Audit.lean"
       ],
       "exit_code": 0,
-      "seconds": 12.62,
+      "seconds": 17.9,
       "status": "passed"
     },
     {
@@ -66,18 +66,18 @@
         "GeneralizedSpectralConjecture"
       ],
       "exit_code": 0,
-      "seconds": 125.54,
+      "seconds": 220.3,
       "status": "passed"
     }
   ],
   "sources": {
     "module_count": 18,
-    "total_source_bytes": 2010632,
-    "total_source_lines": 34049,
-    "inventory_sha256": "37b75e8938c827406036cea14b1dec94970a6900706f0243b828429134413150",
-    "audit_lean_sha256": "c49325d6f1493667bee407934d120bec49601340b4183fcbbd12ed087005d4da",
-    "statement_check_lean_sha256": "0df1d987caf53943d49f2f2d9d5ce1030cde67960c8c0ac93972b4013de24411",
-    "verify_release_py_sha256": "dd31384b95ed0dba1b8cfa83268795359bd3f8d0e07f618a5547aa8629eb9a80",
+    "total_source_bytes": 2025645,
+    "total_source_lines": 34253,
+    "inventory_sha256": "865cf8736545f37a8a3aba240a29f22d9a1ee02803ec5126a428942493d4219b",
+    "audit_lean_sha256": "40b60edf02cb134d5f27aa5f880e2654c2beb9b1775f0957e51e960f563f4eb3",
+    "statement_check_lean_sha256": "c7729bbc83532221fa819b194086385a53e652e42f26e882ee19bb01e46f43f2",
+    "verify_release_py_sha256": "bdd1111c62e99828e25cfbf4bef298c58078a2d72a490369b4381266fa28bc6e",
     "toolchain": "leanprover/lean4:v4.33.1",
     "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474"
   },
@@ -94,7 +94,13 @@
     "defeq_only_declarations": [
       "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_dense",
       "GeneralizedSpectralConjecture.PaperStatements.proposition_2_1_integer"
-    ]
+    ],
+    "env_export_guard": {
+      "actual": 38,
+      "expected": 38,
+      "missing": "",
+      "extra": ""
+    }
   },
   "audit_summary": {
     "paper_declarations": [
@@ -138,17 +144,23 @@
       "GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23 : [propext, Classical.choice, Quot.sound]"
     ],
     "audited_modules": 18,
-    "audited_owned_declarations": 3524,
-    "audited_theorem_bodies": 2992,
+    "audited_owned_declarations": 3538,
+    "audited_theorem_bodies": 3001,
     "compiler_partial_aux": "3 (self_edges=3, nonself_refs=0)",
     "audited_paper_declarations": 38,
     "compiler_partial_aux_parsed": {
       "count": 3,
       "self_edges": 3,
       "nonself_refs": 0
+    },
+    "env_export_guard": {
+      "actual": 38,
+      "expected": 38,
+      "missing": "",
+      "extra": ""
     }
   },
-  "finished_utc": "2026-12-21T20:25:41Z",
+  "finished_utc": "2026-12-22T12:05:31Z",
   "status": "passed",
   "exit_code": 0
 }

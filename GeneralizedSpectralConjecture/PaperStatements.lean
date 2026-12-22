@@ -125,7 +125,7 @@ abbrev example_M_optimal_order3 := @GeneralizedSpectralConjecture.example_M_opti
 /-- **Uniform order-31 family (`B_{u,v} = !![2, u; v, -1]`, `u, v ≥ 3`) on explicit `fam31Mat u v`**. -/
 abbrev example_uniform_family_order31 := @GeneralizedSpectralConjecture.example_uniform_family_order31
 
-/-- **Order-31 lag-29 certificate for Boyle–Handelman's 1993 matrix `B_{3,3} = !![2, 3; 3, -1]` on `fam31Mat 3 3`**. -/
+/-- **Order-31 lag-29, 67-nnz, and integral SNF `diag(1^[29], 3, 3)` certificate for `B_{3,3}` on `fam31Mat 3 3`**. -/
 abbrev example_B33_order31_lag29 := @GeneralizedSpectralConjecture.example_B33_order31_lag29
 
 /-- **Order-31 lag-29 certificate for `B_{3,13} = !![2, 3; 13, -1]` on `fam31Mat 3 13`**. -/

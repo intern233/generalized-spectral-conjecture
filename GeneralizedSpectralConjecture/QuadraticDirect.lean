@@ -42,7 +42,8 @@ namespace GeneralizedSpectralConjecture
 
 /-- Integer specialization of `isPrimitive_expandMat`: for a polynomial delay graph `W ∈ M_M(ℤ[X])`
 with nonnegative coefficients, zero constant terms, every vertex having an incoming edge, strongly
-connected support, and a length-1 self-loop at some vertex `v₀`, `expandMat W` is primitive over `ℤ`. -/
+connected support, and closed self-loops of two consecutive positive lengths `d` and `d + 1`
+(`1 ≤ d`) at some vertex `v₀`, `expandMat W` is primitive over `ℤ`. -/
 theorem isPrimitiveInt_expandMat {M : ℕ} (hM : 0 < M)
     {W : Matrix (Fin M) (Fin M) ℤ[X]}
     (hnn : ∀ u v n, 0 ≤ (W u v).coeff n)

@@ -7,25 +7,37 @@ import GeneralizedSpectralConjecture.QuadraticDirect
 /-!
 # Section 8 (Part 2): Concrete Realization Certificates
 
-This file formalizes the remaining explicit realization certificates from Section 8 of the paper:
+This file formalizes the explicit realization certificates from Section 8 of the paper:
 
 1. **`example_uniform_family_order31`**: For every `u, v ∈ ℤ` with `u ≥ 3` and `v ≥ 3`, the
-   `2 × 2` matrix `B_{u,v} = !![2, u; v, -1]` admits an explicit primitive integral realization of
-   uniform order `31` that is strongly shift equivalent (and shift equivalent) over `ℤ` to
-   `B_{u,v}`, constructed via the shared destination-suffix expansion of a `3 × 3` nonnegative
-   bilinear polynomial delay graph with column degrees `(10, 10, 11)`.
-2. **`example_M_order31_from_family`**: By the `SL_2(ℤ)` conjugacy
-   `M = H * B_{3,13} * H⁻¹` (`H = !![-3, -1; -2, -1]`), the benchmark matrix `M = !![3, 5; 7, -2]`
-   also admits a primitive order-31 realization directly from the uniform family.
-3. **`example_forward_diag8_J2_order33`**: For the non-diagonalizable `3 × 3` integral matrix
-   `B = diag(8, J_2(-1)) = !![8, 0, 0; 0, -1, 1; 0, 0, -1]`, the shared destination-suffix expansion
-   of an explicit `4 × 4` nonnegative polynomial delay graph (column degrees `(8, 8, 8, 9)`) yields
-   an explicit primitive `33 × 33` integral matrix strongly shift equivalent over `ℤ` to `B`.
-4. **`example_nonfield_Z_sqrt2_half_order20`**: Over the dense nonfield real subring
-   `S = ℤ[√2, 1/2] ⊂ ℝ`, an explicit `20 × 20` primitive matrix `A` with entries in `{0, 1, √2}`
-   is similar over `S` to `B ⊕ J_3(0)` (`B = Comp(q) ⊕ Comp(f²) ⊕ Comp(f) ⊕ Comp(f)` of rank 17),
-   shift equivalent over `S` to `B` with lag `3`, and has exact first seven power traces
-   `0, 12√2, 3, 24, 0, 3 + 24√2, 14`.
+   `2 × 2` matrix `B_{u,v} = !![2, u; v, -1]` is realized directly by the explicit canonical
+   `31 × 31` primitive integral matrix `fam31Mat u v` (vertex map `fam31VertMap`, shared
+   destination-suffix expansion of the `3 × 3` nonnegative bilinear polynomial delay graph `W_fam`
+   with column degrees `(10, 10, 11)` and `39, 35, 35, 35` positive terms), strongly shift
+   equivalent and shift equivalent over `ℤ` to `B_{u,v}`.
+2. **`example_B33_order31_lag29` and `example_B313_order31_lag29`**: On `fam31Mat 3 3` and
+   `fam31Mat 3 13`, verify the exact characteristic polynomials, all four explicit lag-29 integer
+   shift-equivalence equations (`R_B33, V_B33` and `R_B313, V_B313`), and—for `fam31Mat 3 3`—the
+   exact `67` nonzero entries and integral Smith normal form `diag(1^[29], 3, 3)` of `I + A`.
+3. **`example_M_order31_from_family`**: By the `SL_2(ℤ)` conjugacy
+   `M = H * B_{3,13} * H⁻¹` (`H = !![-3, -1; -2, -1]`), transfers strong shift equivalence and all
+   four lag-29 integer shift-equivalence equations directly to `fam31Mat 3 13` for `M = !![3, 5; 7, -2]`.
+4. **`example_forward_diag8_J2_order33`**: For `B = diag(8, J_2(-1))`, proves directly on the
+   explicit canonical `33 × 33` primitive matrix `fwd33Mat` (vertex map `fwd33VertMap`, column
+   degrees `(8, 8, 8, 9)`): exact `102` nonzero entries, exact reversed and ordinary characteristic
+   polynomials, integral Smith normal form `diag(1^[31], 9, 0)` of `I + A`, exact rational nullities
+   `1` and `2` of `(I + A)^1` and `(I + A)^k` (`k ≥ 2`), all four explicit lag-21 integer
+   shift-equivalence equations (`R_fwd33, V_fwd33`), and strong shift equivalence over `ℤ`.
+5. **`example_nonfield_Z_sqrt2_half_order20`**: Over the dense nonfield real subring
+   `S = ℤ[√2, 1/2] ⊂ ℝ` (`¬ IsField`), constructs a primitive `20 × 20` matrix `A` similar over `S`
+   to `nonfield_B ⊕ J_3(0)` (`det P = 2^28` via a denominator-cleared PLU identity over `ℤ[√2]`),
+   certifies exact complex generalized-eigenspace nullities `3, 4, 4, ...` (Jordan block lengths
+   `2, 1, 1`) for both `nonfield_B` and `A`, strong shift equivalence, lag-3 shift equivalence, and
+   exact first seven power traces `0, 12√2, 3, 24, 0, 3 + 24√2, 14`.
+6. **`example_laurent_two_hub_two_stage_order23`**: On the explicit `23 × 23` primitive integral
+   matrix `adj23` (`adj23 ^ 11 > 0`, `change23.det = 1`), certifies private-path `SL_{23}(ℤ[X])`
+   elimination to `I - W23_poly`, exact Laurent multipliers `L, R` (`det = T(-2), T(2)`), and
+   `revCharPoly adj23 = pencil23.det`.
 -/
 
 open scoped Polynomial Matrix
@@ -1359,7 +1371,7 @@ theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v)
       (simp [T, Matrix.transvection, Matrix.single, Matrix.mul_apply, Fin.sum_univ_two]; try ring)
   let E_B : Matrix (Fin 2) (Fin 2) ℤ[X] :=
     (1 : Matrix (Fin 2) (Fin 2) ℤ[X]) - (Polynomial.X : ℤ[X]) • B.map Polynomial.C
-  -- Match `T * L_e * E_B * R_e` with the 4 exact bilinear polynomials `famTPij` (fast: deg ≤ 8)!
+  -- Match `T * L_e * E_B * R_e` with the 4 exact bilinear polynomials `famTPij` (deg ≤ 12)!
   have hLe_eq : L_e = !![xp * (2 - xp * kp), xp * (2 - xp * kp) * (Polynomial.C u * Polynomial.X * kp) + (xp * kp - 1);
       1 - xp * kp, (1 - xp * kp) * (Polynomial.C u * Polynomial.X * kp) + kp] := by
     funext i j; dsimp [L_e]; rw [hcorr_eq, Matrix.mul_apply, Fin.sum_univ_two]
@@ -1523,22 +1535,217 @@ private lemma charpoly_eq_of_revCharPoly_quad {N : ℕ} (hN : 2 ≤ N)
     exact hinf (((lhs - rhs).roots.toFinset.finite_toSet).subset hsub)
   exact sub_eq_zero.mp hdiff_zero
 
-/-- **Order-31 lag-29 certificate for Boyle–Handelman's 1993 matrix `B_{3,3} = !![2, 3; 3, -1]`**:
-On the explicit canonical matrix `A = fam31Mat 3 3`, proves primitivity, exact characteristic
-polynomial `X^29 * (X^2 - X - 11)`, strong shift equivalence, and all four explicit lag-29
-integer shift-equivalence identities with `R_B33, V_B33`. -/
+private def B33_snf_L : Matrix (Fin 31) (Fin 31) ℤ := matOfList 31 31 [
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [1,1,-1,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,1,-1,0,-5,-1,-35,-29,-244,-383,-1852,-4145,0,-5,0,-32,-29,-244,-386,-1852,-4145,2,4,-4,4,-4,4,-4,4,-4425,-46591],
+  [-229608,-229607,229607,1,1148039,229603,8036282,6658598,56024344,87939654,425233780,951723678,0,1148040,-5,7347459,6658601,56024344,88628475,425233780,951723675,-459214,-918428,918428,-918428,918428,-918428,918428,-918428,1016010975,10697660424],
+  [1,1,-2,1,-6,0,-36,-28,-245,-382,-1853,-4144,1,-6,1,-33,-28,-245,-385,-1853,-4144,4,8,-8,8,-8,8,-8,8,-4429,-46587]]
+private def B33_snf_Li : Matrix (Fin 31) (Fin 31) ℤ := matOfList 31 31 [
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [1,1,-5,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [1,0,-4,4,-177,-111,-1212,-1705,-9024,-19243,-25,5,-163,-114,-1212,-1717,-9024,-19240,8,16,-16,16,-16,16,-16,16,-17700,-227051,229603,1,0],
+  [0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,1,-35,-29,-244,-383,-1852,-4145,-5,0,-32,-29,-244,-386,-1852,-4145,2,4,-4,4,-4,4,-4,4,-4425,-46591,-1,0,0],
+  [0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,1,0,-6,213,139,1457,2087,10877,23387,31,-6,196,142,1457,2102,10877,23384,-12,-24,24,-24,24,-24,24,-24,22129,273638,-229603,-1,1],
+  [0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0]]
+private def B33_snf_W : Matrix (Fin 31) (Fin 31) ℤ := matOfList 31 31 [
+  [1,0,-5,5,-213,-139,-1457,-2087,-10877,-23387,-30,5,-195,-143,-1456,-2103,-10876,-23385,10,20,-20,20,-20,20,-20,20,-22125,-273642,229602,2,-229587],
+  [0,1,0,-6,213,139,1457,2087,10877,23387,30,-5,195,143,1456,2103,10876,23385,-12,-24,24,-24,24,-24,24,-24,22129,273638,-215118,-2,186139],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,1,-1,1,-1,3621,0,-10862],
+  [0,0,1,-1,36,28,245,382,1853,4144,5,0,32,29,244,386,1852,4145,-2,-4,4,-4,4,-4,4,-4,4425,46591,1,1,229587],
+  [0,0,0,1,-36,-28,-245,-382,-1853,-4144,-5,0,-32,-29,-244,-386,-1852,-4145,2,4,-4,4,-4,4,-4,4,-4425,-46591,-1,-1,-229587],
+  [0,0,0,0,1,-1,1,-1,1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,229587],
+  [0,0,0,0,0,1,-1,1,-1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,-229587],
+  [0,0,0,0,0,0,1,-1,1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,229587],
+  [0,0,0,0,0,0,0,1,-1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,-229587],
+  [0,0,0,0,0,0,0,0,1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,229587],
+  [0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,-229587],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,229587],
+  [0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,1,-1,0,0,0,0,0,0,0,0,0,0,-14485,-1,-186136],
+  [0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,1,0,0,0,0,0,0,0,0,0,0,14485,1,186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,0,0,0,0,0,0,0,0,0,0,-14485,-1,-186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,0,0,0,0,0,0,0,0,0,0,14485,1,186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,0,0,0,0,0,0,0,0,0,0,-14485,-1,-186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,0,0,0,0,0,0,0,0,0,0,14485,1,186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,0,0,0,0,0,0,0,0,0,0,-14485,-1,-186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,14485,1,186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-14485,-1,-186136],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,1,-1,1,-3621,0,10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,1,-1,3621,0,-10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,1,-3621,0,10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-1,3621,0,-10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,1,-3621,0,10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-1,3621,0,-10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,1,-3621,0,10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-1,3621,0,-10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,-3621,0,10862],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3621,0,-10862]]
+private def B33_snf_Wi : Matrix (Fin 31) (Fin 31) ℤ := matOfList 31 31 [
+  [1,0,0,5,0,33,32,231,409,1789,4279,15007,5,0,30,33,234,409,1789,4276,15007,0,0,0,0,0,0,0,0,40687,90015],
+  [0,1,0,0,6,3,32,42,218,446,1718,0,0,5,2,28,39,221,449,1721,0,0,0,0,0,0,0,0,4421,10329,27],
+  [0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,-2,0,1,36,64,273,627,2235,5997,15007,5,5,32,61,273,630,2238,5997,15007,-6,0,0,0,0,0,0,4421,51016,90042],
+  [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0],
+  [0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1],
+  [0,0,0,0,0,0,0,0,0,0,0,10862,0,0,0,0,0,0,0,0,10862,0,0,0,0,0,0,0,0,0,43451],
+  [0,0,0,0,0,0,0,0,0,0,0,-831334526,0,0,0,0,0,0,0,0,-831334527,0,0,0,0,0,0,0,0,0,-3325567695],
+  [0,0,0,0,0,0,0,0,0,0,0,3621,0,0,0,0,0,0,0,0,3621,0,0,0,0,0,0,0,0,0,14485]]
+private def B33_snf_T : Matrix (Fin 31) (Fin 31) ℤ := matOfList 31 31 [
+  [1,0,0,5,0,33,32,231,409,1789,4279,15007,5,0,30,33,234,409,1789,4276,15007,0,0,0,0,0,0,0,0,40687,90015],
+  [0,1,0,0,6,3,32,42,218,446,1718,0,0,5,2,28,39,221,449,1721,0,0,0,0,0,0,0,0,4421,10329,27],
+  [0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,-2,0,1,36,64,273,627,2235,5997,15007,5,5,32,61,273,630,2238,5997,15007,-6,0,0,0,0,0,0,4421,51016,90042],
+  [0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0],
+  [0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1],
+  [0,0,0,0,0,0,0,0,0,0,0,10862,0,0,0,0,0,0,0,0,10862,0,0,0,0,0,0,0,0,0,43451],
+  [0,0,0,0,0,0,0,0,0,0,0,-2494003578,0,0,0,0,0,0,0,0,-2494003581,0,0,0,0,0,0,0,0,0,-9976703085],
+  [0,0,0,0,0,0,0,0,0,0,0,10863,0,0,0,0,0,0,0,0,10863,0,0,0,0,0,0,0,0,0,43455]]
+
+private lemma matNnz_eq_of_bool {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) (c : ℕ)
+    (h : ((List.finRange n).map fun i =>
+      ((List.finRange n).map fun j => if A i j ≠ 0 then (1 : ℕ) else 0).sum).sum = c) :
+    (Finset.univ.filter fun p : Fin n × Fin n => A p.1 p.2 ≠ 0).card = c := by
+  rw [Finset.card_filter, Fintype.sum_prod_type]
+  simpa only [Fin.sum_univ_def] using h
+
+private lemma B33_nnz_eq_67 :
+    (Finset.univ.filter fun p : Fin 31 × Fin 31 => fam31Mat 3 3 p.1 p.2 ≠ 0).card = 67 :=
+  matNnz_eq_of_bool (fam31Mat 3 3) 67 (by decide)
+
+set_option maxHeartbeats 6000000 in
+private lemma B33_one_add_snf :
+    let D_snf : Matrix (Fin 31) (Fin 31) ℤ :=
+      Matrix.diagonal fun i : Fin 31 => if i.val < 29 then (1 : ℤ) else 3
+    ∃ U Ui V Vi : Matrix (Fin 31) (Fin 31) ℤ,
+      U * Ui = 1 ∧ Ui * U = 1 ∧ V * Vi = 1 ∧ Vi * V = 1 ∧
+      U * (1 + fam31Mat 3 3) * V = D_snf := by
+  intro D_snf
+  have hL : B33_snf_L * B33_snf_Li = 1 := matMul_eq_of_bool _ _ _ (by decide +kernel)
+  have hLi : B33_snf_Li * B33_snf_L = 1 := matMul_eq_of_bool _ _ _ (by decide +kernel)
+  have hW : B33_snf_W * B33_snf_Wi = 1 := matMul_eq_of_bool _ _ _ (by decide +kernel)
+  have hWi : B33_snf_Wi * B33_snf_W = 1 := matMul_eq_of_bool _ _ _ (by decide +kernel)
+  have hLT : B33_snf_L * (1 + fam31Mat 3 3) = B33_snf_T := matMul_eq_of_bool _ _ _ (by decide +kernel)
+  refine ⟨B33_snf_L, B33_snf_Li, B33_snf_W, B33_snf_Wi, hL, hLi, hW, hWi, ?_⟩
+  rw [hLT]
+  exact matMul_eq_of_bool _ _ _ (by decide +kernel)
+
+/-- **Order-31 lag-29, 67-nnz, and Smith-normal-form certificate for Boyle–Handelman's 1993 matrix `B_{3,3} = !![2, 3; 3, -1]`**:
+On the explicit canonical matrix `A = fam31Mat 3 3`, proves primitivity, exact `67` nonzero entries,
+exact characteristic polynomial `X^29 * (X^2 - X - 11)`, integral Smith normal form
+`diag(1^[29], 3, 3)` of `I + A` over `ℤ`, all four explicit lag-29 integer shift-equivalence
+identities with `R_B33, V_B33`, strong shift equivalence, and shift equivalence over `ℤ`. -/
 theorem example_B33_order31_lag29 :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
     let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 3
+    let D_snf : Matrix (Fin 31) (Fin 31) ℤ :=
+      Matrix.diagonal fun i : Fin 31 => if i.val < 29 then (1 : ℤ) else 3
     IsPrimitiveInt A ∧
+    (Finset.univ.filter fun p : Fin 31 × Fin 31 => A p.1 p.2 ≠ 0).card = 67 ∧
     A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 11) ∧
+    (∃ U Ui V Vi : Matrix (Fin 31) (Fin 31) ℤ,
+      U * Ui = 1 ∧ Ui * U = 1 ∧ V * Vi = 1 ∧ Vi * V = 1 ∧ U * (1 + A) * V = D_snf) ∧
     A * R_B33 = R_B33 * B ∧
     V_B33 * A = B * V_B33 ∧
     R_B33 * V_B33 = A ^ 29 ∧
     V_B33 * R_B33 = B ^ 29 ∧
     StrongShiftEquivalent A B ∧
     ShiftEquivalent A B := by
-  intro B A
+  intro B A D_snf
   have hfam := example_uniform_family_order31 3 3 (by omega) (by omega)
   have hprim : IsPrimitiveInt A := hfam.2.2.2.2.2.2.2.2.2.1
   have hSSE : StrongShiftEquivalent A B := hfam.2.2.2.2.2.2.2.2.2.2.1
@@ -1571,7 +1778,7 @@ theorem example_B33_order31_lag29 :
   have hRV : R_B33 * V_B33 = A ^ 29 :=
     mul_eq_pow_of_charpoly_lag (by omega : 2 + 29 = 31) A B R_B33 V_B33 hAR hVA hVR hBdet
       (by rw [hchar_A, hchar_B])
-  exact ⟨hprim, hchar_A, hAR, hVA, hRV, hVR, hSSE, hSE⟩
+  exact ⟨hprim, B33_nnz_eq_67, hchar_A, B33_one_add_snf, hAR, hVA, hRV, hVR, hSSE, hSE⟩
 
 /-- **Order-31 lag-29 certificate for `B_{3,13} = !![2, 3; 13, -1]`**:
 On the explicit canonical matrix `A = fam31Mat 3 13`, proves primitivity, exact characteristic
@@ -1754,10 +1961,6 @@ private def fwdTPl : Matrix (Fin 3) (Fin 3) (List ℤ) :=
 private lemma hfwd_prod_eq : ∀ i j : Fin 3,
     pEq (pmMul3 (pmMul3 fwdTl (pmMul3 (pmMul3 fwdR1l fwdR2l) fwdEll)) fwdEBl i j) (fwdTPl i j) = true := by decide
 
-/-- **Forward order-33 example (`example_forward_diag8_J2_order33`)**:
-For the non-diagonalizable `3 × 3` integral matrix `B = diag(8, J_2(-1))`, the shared
-destination-suffix expansion of the `4 × 4` delay graph `W_fwd` (column degrees `(8, 8, 8, 9)`)
-produces an explicit primitive `33 × 33` integral matrix strongly shift equivalent over `ℤ` to `B`. -/
 private lemma charpoly_eq_of_revCharPoly_diag8_J2 {N : ℕ} (hN : 3 ≤ N)
     (A : Matrix (Fin N) (Fin N) ℤ)
     (hrev : revCharPoly A = (1 - 8 * Polynomial.X) * (1 + Polynomial.X) ^ 2) :
@@ -5067,7 +5270,7 @@ theorem example_nonfield_Z_sqrt2_half_order20 :
   have ht6 : ((A ^ 6).trace : ℝ) = 3 + 24 * Real.sqrt 2 := by rw [hA6, htr_map, htr6z]; simp
   have ht7 : ((A ^ 7).trace : ℝ) = 14 := by rw [hA7, htr_map, htr7z]; simp
   have hB_eq : B = nonfield_B := nonfield_B_eq_Bz.symm
-  -- Exact determinant `(Ps.det : ℝ) = 2 ^ 28` via the `decide`-verified PLU identity!
+  -- Exact determinant `(Ps.det : ℝ) = 2 ^ 28` via the `decide`-verified denominator-cleared PLU identity!
   have hPs_det : (Ps.det : ℝ) = (2 : ℝ) ^ 28 := by
     have hdet_mul := congrArg Matrix.det hPLU_eq
     rw [Matrix.det_mul, Matrix.det_of_isLowerTriangular L276z hL276_lower,

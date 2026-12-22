@@ -3,11 +3,11 @@
   "toolchain": "leanprover/lean4:v4.33.1",
   "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474",
   "module_count": 18,
-  "total_source_bytes": 2010632,
-  "total_source_lines": 34049,
-  "audit_lean_sha256": "c49325d6f1493667bee407934d120bec49601340b4183fcbbd12ed087005d4da",
-  "statement_check_lean_sha256": "0df1d987caf53943d49f2f2d9d5ce1030cde67960c8c0ac93972b4013de24411",
-  "verify_release_py_sha256": "dd31384b95ed0dba1b8cfa83268795359bd3f8d0e07f618a5547aa8629eb9a80",
+  "total_source_bytes": 2025645,
+  "total_source_lines": 34253,
+  "audit_lean_sha256": "40b60edf02cb134d5f27aa5f880e2654c2beb9b1775f0957e51e960f563f4eb3",
+  "statement_check_lean_sha256": "c7729bbc83532221fa819b194086385a53e652e42f26e882ee19bb01e46f43f2",
+  "verify_release_py_sha256": "bdd1111c62e99828e25cfbf4bef298c58078a2d72a490369b4381266fa28bc6e",
   "lakefile_toml_sha256": "02c3865310438f4c0392966f7cb26ab2227b178ea0fd440c5a984976756a699d",
   "lake_manifest_sha256": "219ad1b8fc5f80900320df469abaa3795ba62eaea8783dbf208fd39dff096842",
   "sources": [
@@ -40,9 +40,9 @@
     {
       "path": "GeneralizedSpectralConjecture/ConcreteCertificates.lean",
       "module": "GeneralizedSpectralConjecture.ConcreteCertificates",
-      "bytes": 360417,
-      "lines": 5745,
-      "sha256": "5434a2d71d1391071cccb8e4b7e97877418882fb51037389ab466e07d1f79324",
+      "bytes": 375372,
+      "lines": 5948,
+      "sha256": "827297b03ad6907265995d878aa640d4846c2d61a413f261e96ad269244bba85",
       "project_imports": [
         "GeneralizedSpectralConjecture.QuadraticDirect"
       ]
@@ -161,9 +161,9 @@
     {
       "path": "GeneralizedSpectralConjecture/PaperStatements.lean",
       "module": "GeneralizedSpectralConjecture.PaperStatements",
-      "bytes": 8996,
+      "bytes": 8993,
       "lines": 146,
-      "sha256": "927825897550d5e5b6a6fc4e8768c7086bd89b82f386351dfab41fdcb1aa1717",
+      "sha256": "455c00b9b3fd0eb48d931f1fb2a1c99b01f8de5b449d3482489a64f0ad6b7c35",
       "project_imports": [
         "GeneralizedSpectralConjecture.Necessity",
         "GeneralizedSpectralConjecture.Examples",
@@ -173,9 +173,9 @@
     {
       "path": "GeneralizedSpectralConjecture/QuadraticDirect.lean",
       "module": "GeneralizedSpectralConjecture.QuadraticDirect",
-      "bytes": 190271,
-      "lines": 2934,
-      "sha256": "1a5e5ae019218b217b9b1b67196407681cb76fc2957a91ec6adea3351f7cead9",
+      "bytes": 190332,
+      "lines": 2935,
+      "sha256": "0be876421b3354f42ba4f81b3d84ab2495889100b68f0049a0d9d4b17c73267b",
       "project_imports": [
         "GeneralizedSpectralConjecture.Defs",
         "GeneralizedSpectralConjecture.WeightedSeries",

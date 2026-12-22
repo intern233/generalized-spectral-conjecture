@@ -476,8 +476,13 @@ theorem expect_example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3
 theorem expect_example_B33_order31_lag29 :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, 3; 3, -1]
     let A : Matrix (Fin 31) (Fin 31) ℤ := fam31Mat 3 3
+    let D_snf : Matrix (Fin 31) (Fin 31) ℤ :=
+      Matrix.diagonal fun i : Fin 31 => if i.val < 29 then (1 : ℤ) else 3
     IsPrimitiveInt A ∧
+    (Finset.univ.filter fun p : Fin 31 × Fin 31 => A p.1 p.2 ≠ 0).card = 67 ∧
     A.charpoly = Polynomial.X ^ 29 * (Polynomial.X ^ 2 - Polynomial.X - Polynomial.C 11) ∧
+    (∃ U Ui V Vi : Matrix (Fin 31) (Fin 31) ℤ,
+      U * Ui = 1 ∧ Ui * U = 1 ∧ V * Vi = 1 ∧ Vi * V = 1 ∧ U * (1 + A) * V = D_snf) ∧
     A * R_B33 = R_B33 * B ∧
     V_B33 * A = B * V_B33 ∧
     R_B33 * V_B33 = A ^ 29 ∧
@@ -638,6 +643,18 @@ def compareSpecs : MetaM Unit := do
     (`GeneralizedSpectralConjecture.StatementCheck.expect_example_nonfield_Z_sqrt2_half_order20, `GeneralizedSpectralConjecture.PaperStatements.example_nonfield_Z_sqrt2_half_order20),
     (`GeneralizedSpectralConjecture.StatementCheck.expect_example_laurent_two_hub_two_stage_order23, `GeneralizedSpectralConjecture.PaperStatements.example_laurent_two_hub_two_stage_order23)
   ]
+  let env ← getEnv
+  let mut envExports : List Name := []
+  for (n, _) in env.constants.map₁.toList do
+    if n.toString.startsWith "GeneralizedSpectralConjecture.PaperStatements." && !n.isInternal then
+      envExports := n :: envExports
+  let expected := pairs.map Prod.snd
+  let missing := expected.filter fun n => !envExports.contains n
+  let extra := envExports.filter fun n => !expected.contains n
+  let dupCount := expected.length - expected.eraseDups.length
+  IO.println s!"STMT_EXPORTS ACTUAL {envExports.length} EXPECTED {expected.length} MISSING {missing} EXTRA {extra}"
+  unless missing.isEmpty && extra.isEmpty && dupCount == 0 do
+    throwError "StatementCheck export set mismatch: actual={envExports.length}, expected={expected.length}, missing={missing}, extra={extra}, duplicates={dupCount}"
   for (a,b) in pairs do
     let x ← getConstInfo a
     let y ← getConstInfo b

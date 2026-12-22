@@ -42,7 +42,7 @@
 | 8 | 命题 8.3 | `proposition_8_3_minimum_order_four_family` | `Examples.lean` | 已闭合（公开显式 $X, Y$ 与滞后 2 四式） |
 | 8 | 基准矩阵 $M$ | `example_M_optimal_order3` | `Examples.lean` | 已闭合（最优 3 阶） |
 | 8 | 一致族 $B_{u,v}$（$u,v \ge 3$） | `example_uniform_family_order31` | `ConcreteCertificates.lean` | 已闭合（直接锁定于显式 `fam31Mat u v`、`fam31VertMap`，含 39/35/35/35 正项计数） |
-| 8 | 1993 年 $B_{3,3}$ 的 31 阶滞后 29 证书 | `example_B33_order31_lag29` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 3`、精确 `charpoly`、显式 `R_B33, V_B33` 与滞后 29 四式） |
+| 8 | 1993 年 $B_{3,3}$ 的 31 阶滞后 29 证书 | `example_B33_order31_lag29` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 3`、精确 67 个非零元、$I + \mathrm{fam31Mat}\,3\,3$ 的整数 Smith 标准型 $\operatorname{diag}(1^{[29]}, 3, 3)$、精确 `charpoly`、显式 `R_B33, V_B33` 与滞后 29 四式） |
 | 8 | $B_{3,13}$ 的 31 阶滞后 29 证书 | `example_B313_order31_lag29` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 13`、精确 `charpoly`、显式 `R_B313, V_B313` 与滞后 29 四式） |
 | 8 | 由 $B_{3,13}$ 导出 $M$ | `example_M_order31_from_family` | `ConcreteCertificates.lean` | 已闭合（`fam31Mat 3 13`、显式 `H, Hi`、`R_M = R_B313 * Hi`、`V_M = H * V_B313` 与滞后 29 四式） |
 | 8 | 正向构造 $\operatorname{diag}(8, J_2(-1))$ | `example_forward_diag8_J2_order33` | `ConcreteCertificates.lean` | 已闭合（直接锁定于显式 `fwd33Mat`、`fwd33VertMap`，102 非零元、精确 `revCharPoly` 与 `charpoly`、整数 Smith 标准型 $\operatorname{diag}(1^{[31]}, 9, 0)$、有理零度 $1$ 与 $2$、显式 `R_fwd33, V_fwd33` 与滞后 21 四式） |
@@ -51,7 +51,7 @@
 
 ### 范围说明
 
-论文第 1–8 节陈述的全部编号结果与实现结论均锁定于上述 38 条 Lean 4 公开类型中，涵盖命题 7.2 的 $O(\sqrt{b}\log(2b))$ 渐近阶数界、命题 8.2 的中间迹不等式、命题 8.3 的显式滞后 2 见证四式、显式规范矩阵 `fam31Mat` 与 `fwd33Mat`、$B_{3,3}/B_{3,13}/M$ 的滞后 29 整数证书，以及 `fwd33Mat` 的整数 Smith 标准型、有理零度与滞后 21 整数证书。部分内部见证构造（例如 20 阶非域例的清分母 PLU 矩阵以及 33 阶滞后 21 证明所用的 Krylov 幂零基）位于对应 Lean 证明体中。归档 Python 脚本中目前仍仅做程序复算的仅有若干数值抽检（56 组二次网格抽检、一致 31 阶族 1000 组参数抽检、320 位高精度复插值数值抽检），其对应的全部一般性定理（命题 7.1–7.2、`example_uniform_family_order31`、引理 3.2）均已在 Lean 4 中对全称参数严格证明。
+论文第 1–8 节陈述的全部编号结果与实现结论均锁定于上述 38 条 Lean 4 公开类型中，涵盖命题 7.2 的 $O(\sqrt{b}\log(2b))$ 渐近阶数界、命题 8.2 的中间迹不等式、命题 8.3 的显式滞后 2 见证四式、显式规范矩阵 `fam31Mat` 与 `fwd33Mat`、$B_{3,3}/B_{3,13}/M$ 的滞后 29 整数证书（连同 `fam31Mat 3 3` 恰有 67 个非零元及 $I + \mathrm{fam31Mat}\,3\,3$ 的整数 Smith 标准型 $\operatorname{diag}(1^{[29]}, 3, 3)$），以及 `fwd33Mat` 的整数 Smith 标准型 $\operatorname{diag}(1^{[31]}, 9, 0)$、有理零度 $1, 2$ 与滞后 21 整数证书。部分内部见证构造（例如 20 阶非域例的清分母 PLU 矩阵、`fam31Mat 3 3` 的幺模 Smith 变换矩阵，以及 33 阶滞后 21 证明所用的 Krylov 幂零基）位于对应 Lean 证明体中。归档 Python 脚本在 38 条公开 Lean 类型之外还执行若干补充数值与代数复算，包括 56 组二次网格抽检（`verify_quadratic_grid.py`）、命题 8.1 三阶族的 1,000 组参数特例 $q = 0, \dots, 999$（$h = 9q + 5$，`verify_quadratic_family.py`，其一般命题已在 `proposition_8_1_order_three_family` 中严格证明）、320 位高精度复插值数值测试（`verify_interpolation.py`）、一致 31 阶族的符号恒等式与两例特化检验（`verify_gsc_bh1993_family.py`），以及若干辅助精确诊断计算（例如 `verify_gsc_bh1993.py` 与 `verify_gsc_forward.py` 中的选定子式行列式核验，以及 `verify_gsc_jordan.py` 中的特定矩阵公分母核验）。
 
 ## 服务器验证记录
 
@@ -59,11 +59,11 @@
 
 - **工具链**：`leanprover/lean4:v4.33.1`（`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`）
 - **Mathlib**：`0df444a360eaa60ab8c11dca51a86af692955474`
-- **源码清单**：18 个模块、34,049 行、2,010,632 字节（`inventory_sha256: 37b75e8938c827406036cea14b1dec94970a6900706f0243b828429134413150`，`audit_lean_sha256: c49325d6f1493667bee407934d120bec49601340b4183fcbbd12ed087005d4da`，`statement_check_lean_sha256: 0df1d987caf53943d49f2f2d9d5ce1030cde67960c8c0ac93972b4013de24411`，`verify_release_py_sha256: dd31384b95ed0dba1b8cfa83268795359bd3f8d0e07f618a5547aa8629eb9a80`）
+- **源码清单**：18 个模块、34,253 行、2,025,645 字节（`inventory_sha256: 865cf8736545f37a8a3aba240a29f22d9a1ee02803ec5126a428942493d4219b`，`audit_lean_sha256: 40b60edf02cb134d5f27aa5f880e2654c2beb9b1775f0957e51e960f563f4eb3`，`statement_check_lean_sha256: c7729bbc83532221fa819b194086385a53e652e42f26e882ee19bb01e46f43f2`，`verify_release_py_sha256: bdd1111c62e99828e25cfbf4bef298c58078a2d72a490369b4381266fa28bc6e`）
 - **词法扫描**：扫描全部 20 个文件（18 个项目模块 + `tools/StatementCheck.lean` + `tools/Audit.lean`），按规则 0 违规（18 个库模块与 `tools/StatementCheck.lean` 禁用词 0 命中；`tools/Audit.lean` 仅在安全枚举模式匹配中豁免 `.partial`）
 - **严格构建**：`lake --wfail build`（`warningAsError = true`），退出码 0
-- **逐字与 `Meta.isDefEq` 完整类型核验**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`，退出码 0 — `STATEMENT_CHECK_DEFEQ_PASSED 38`（全部 38/38 对齐宇宙参数后完整类型 `Meta.isDefEq = true`；36/38 原始 `Expr ==`，2/38 在 `proposition_2_1_dense` 与 `proposition_2_1_integer` 为可定义相等；`tools/verify_release.py` 校验精确名称集合）
-- **模块归属三大公理审计**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`，退出码 0 — `audited_modules = 18`、`audited_owned_declarations = 3524`、`audited_theorem_bodies = 2992`、精确解析 `compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)`（通过 `getUsedConstantsAsSet` 与递归器规则全量扫描类型、定义值、定理证明体与递归规则）、`audited_paper_declarations = 38`（精确名称集合一致，无缺项/重名/多余项），全部仅依赖 `[propext, Classical.choice, Quot.sound]`，零 `unsafe`/`opaque`/`axiom`/`@[extern]`/`@[implemented_by]`/手写 `partial` 声明。
+- **逐字、`Meta.isDefEq` 与真实导出集合核验**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/StatementCheck.lean`，退出码 0 — `STATEMENT_CHECK_DEFEQ_PASSED 38`（全部 38/38 对齐宇宙参数后完整类型 `Meta.isDefEq = true`；36/38 原始 `Expr ==`，2/38 在 `proposition_2_1_dense` 与 `proposition_2_1_integer` 为可定义相等；直接遍历 `env.constants.map₁` 输出 `STMT_EXPORTS ACTUAL 38 EXPECTED 38 MISSING [] EXTRA []` 并由 `tools/verify_release.py` 强制校验）
+- **模块归属三大公理审计与真实导出集合守卫**：`lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`，退出码 0 — 直接遍历 `env.constants.map₁` 输出 `ACTUAL 38 EXPECTED 38 MISSING [] EXTRA []`、`audited_modules = 18`、`audited_owned_declarations = 3538`、`audited_theorem_bodies = 3001`、精确解析 `compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)`（通过 `getUsedConstantsAsSet` 与递归器规则全量扫描类型、定义值、定理证明体与递归规则）、`audited_paper_declarations = 38`（真实公开声明集合双向精确一致，无缺项/重名/多余项），全部仅依赖 `[propext, Classical.choice, Quot.sound]`，零 `unsafe`/`opaque`/`axiom`/`@[extern]`/`@[implemented_by]`/手写 `partial` 声明。
 - **内核重放**：`LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`，退出码 0（对全部 18 个模块的可重放声明执行内核重放；按 Lean `Lean/Replay.lean`，重放跳过 3 个编译器生成的 `._unsafe_rec` 运行时辅助常量）。
 
 ## 复现验证

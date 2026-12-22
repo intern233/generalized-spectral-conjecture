@@ -366,20 +366,45 @@ def main() -> int:
                     sig_expr_eq += 1
                 else:
                     sig_defeq_only.append(sname)
+        stmt_guard_re = re.compile(r"^STMT_EXPORTS ACTUAL (\d+) EXPECTED (\d+) MISSING \[(.*)\] EXTRA \[(.*)\]$")
+        stmt_guard = None
+        for line in stmt_out.splitlines():
+            mg = stmt_guard_re.match(line.strip())
+            if mg:
+                stmt_guard = {
+                    "actual": int(mg.group(1)),
+                    "expected": int(mg.group(2)),
+                    "missing": mg.group(3),
+                    "extra": mg.group(4),
+                }
         sig_missing = sorted(expected_set - set(sig_names))
         sig_extra = sorted(set(sig_names) - expected_set)
         sig_dups = sorted({n for n in sig_names if sig_names.count(n) > 1})
+        stmt_guard_ok = (
+            stmt_guard is not None
+            and stmt_guard["actual"] == expected_count
+            and stmt_guard["expected"] == expected_count
+            and stmt_guard["missing"] == ""
+            and stmt_guard["extra"] == ""
+        )
         receipt["statement_check_summary"] = {
             "checked_count": len(sig_names),
             "expected_count": expected_count,
             "all_defeq": len(sig_failed) == 0 and len(sig_names) == expected_count,
             "expr_equal_count": sig_expr_eq,
             "defeq_only_declarations": sig_defeq_only,
+            "env_export_guard": stmt_guard,
         }
-        if sig_failed or sig_missing or sig_extra or sig_dups or len(sig_names) != expected_count:
+        if sig_failed or sig_missing or sig_extra or sig_dups or len(sig_names) != expected_count or not stmt_guard_ok:
             print(
                 "STATEMENT_CHECK_SET_ASSERTION_FAILED:",
-                {"failed": sig_failed, "missing": sig_missing, "extra": sig_extra, "duplicates": sig_dups},
+                {
+                    "failed": sig_failed,
+                    "missing": sig_missing,
+                    "extra": sig_extra,
+                    "duplicates": sig_dups,
+                    "env_export_guard": stmt_guard,
+                },
                 flush=True,
             )
             failed = True
@@ -402,8 +427,18 @@ def main() -> int:
         )
         # Parse and assert summary counters, exact declaration set, and exact compiler_partial_aux triple
         audit_summary: dict = {"paper_declarations": []}
+        audit_guard_re = re.compile(r"^ACTUAL (\d+) EXPECTED (\d+) MISSING \[(.*)\] EXTRA \[(.*)\]$")
+        audit_guard = None
         for line in audit_out.splitlines():
-            if line.startswith("PAPER_DECL_OK "):
+            mg = audit_guard_re.match(line.strip())
+            if mg:
+                audit_guard = {
+                    "actual": int(mg.group(1)),
+                    "expected": int(mg.group(2)),
+                    "missing": mg.group(3),
+                    "extra": mg.group(4),
+                }
+            elif line.startswith("PAPER_DECL_OK "):
                 audit_summary["paper_declarations"].append(line[len("PAPER_DECL_OK ") :])
             elif line.startswith("AUDITED_MODULES "):
                 audit_summary["audited_modules"] = int(line.split()[1])
@@ -428,6 +463,14 @@ def main() -> int:
                 "self_edges": aux_triple[1],
                 "nonself_refs": aux_triple[2],
             }
+        audit_summary["env_export_guard"] = audit_guard
+        audit_guard_ok = (
+            audit_guard is not None
+            and audit_guard["actual"] == expected_count
+            and audit_guard["expected"] == expected_count
+            and audit_guard["missing"] == ""
+            and audit_guard["extra"] == ""
+        )
         if (
             audit_summary.get("audited_modules") != 18
             or audit_summary.get("audited_paper_declarations") != expected_count
@@ -436,6 +479,7 @@ def main() -> int:
             or decl_missing
             or decl_extra
             or decl_dups
+            or not audit_guard_ok
             or audit_summary.get("audited_owned_declarations", 0) < 3300
             or audit_summary.get("audited_theorem_bodies", 0) < 2800
             or aux_triple != EXPECTED_COMPILER_PARTIAL_AUX
@@ -449,6 +493,7 @@ def main() -> int:
                     "duplicates": decl_dups,
                     "aux_triple": aux_triple,
                     "expected_aux_triple": EXPECTED_COMPILER_PARTIAL_AUX,
+                    "env_export_guard": audit_guard,
                 },
                 flush=True,
             )

@@ -17,7 +17,7 @@ Audits every module in the `GeneralizedSpectralConjecture` package:
      owned declaration — scanning types, values, ALL theorem proof bodies via
      `ConstantInfo.getUsedConstantsAsSet`, and recursor rules — are permitted);
    - verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
-3. Explicitly checks all 38 canonical paper declarations in `PaperStatements`.
+3. Directly enumerates `env.constants.map₁` for all non-private constants in `GeneralizedSpectralConjecture.PaperStatements` (including any nested sub-namespaces) and requires an exact bidirectional set match with `paperDeclarations` (zero missing, extra, or duplicate entries), then verifies their axioms.
 -/
 
 open Lean
@@ -101,6 +101,22 @@ def isCompilerUnsafeRec (env : Environment) (name : Name) : Bool :=
     | _ => false
   | _ => false
 
+def isPaperStatementsExport (n : Name) : Bool :=
+  n.toString.startsWith "GeneralizedSpectralConjecture.PaperStatements." && !n.isInternal
+
+def requireAllExports (expected : List Name) : CoreM Unit := do
+  let env ← getEnv
+  let mut seen : List Name := []
+  for (n, _) in env.constants.map₁.toList do
+    if isPaperStatementsExport n then
+      seen := n :: seen
+  let missing := expected.filter fun n => !seen.contains n
+  let extra := seen.filter fun n => !expected.contains n
+  let dupCount := expected.length - expected.eraseDups.length
+  IO.println s!"ACTUAL {seen.length} EXPECTED {expected.length} MISSING {missing} EXTRA {extra}"
+  unless missing.isEmpty && extra.isEmpty && dupCount == 0 do
+    throwError "public declaration set mismatch: actual={seen.length}, expected={expected.length}, missing={missing}, extra={extra}, duplicates={dupCount}"
+
 def runAudit : MetaM Unit := do
   let env ← getEnv
   -- 1. Verify exact module inventory
@@ -174,6 +190,8 @@ def runAudit : MetaM Unit := do
     throwError "Audit failures:
 {String.intercalate "
 " badDecls.reverse}"
+
+  requireAllExports paperDeclarations
 
   -- 3. Verify all 38 canonical paper declarations and print their exact axiom sets
   for decl in paperDeclarations do
