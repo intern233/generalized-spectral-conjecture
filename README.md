@@ -14,7 +14,7 @@ The paper proves necessity and sufficiency of Theorem 1.1 for both weak and stro
 
 | File | Contents |
 | --- | --- |
-| [Paper PDF](paper/generalized-spectral-conjecture.pdf) | Complete paper with Appendix A Lean correspondence, 26 pages |
+| [Paper PDF](paper/generalized-spectral-conjecture.pdf) | Complete paper with Appendix A Lean correspondence, 27 pages |
 | [LaTeX source](paper/generalized-spectral-conjecture.tex) | Standalone arXiv-ready LaTeX source (all margins $> 1$ inch, 0 warnings) |
 | [Supplementary scripts](supplementary/checks/) | Archival Python numerical/algebraic spot-check and diagnostic scripts |
 | [Regression tests](tests/) | Parser unit tests (48 cases) and 3-case isolated export-guard negative tests |

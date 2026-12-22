@@ -14,7 +14,7 @@ Boyle 与 Handelman（*The spectra of nonnegative matrices via symbolic dynamics
 
 | 文件 | 内容 |
 | --- | --- |
-| [论文 PDF](paper/generalized-spectral-conjecture.pdf) | 含附录 A Lean 对应表的完整英文论文，26 页 |
+| [论文 PDF](paper/generalized-spectral-conjecture.pdf) | 含附录 A Lean 对应表的完整英文论文，27 页 |
 | [LaTeX 源码](paper/generalized-spectral-conjecture.tex) | 可单文件编译的 arXiv 规范 LaTeX 源码（四边距均 $> 1$ 英寸、零警告） |
 | [补充复算脚本](supplementary/checks/) | 归档 Python 数值抽检与辅助诊断脚本 |
 | [回归测试套件](tests/) | 解析器单测（48 组用例）与 3 类隔离导出反例测试 |
