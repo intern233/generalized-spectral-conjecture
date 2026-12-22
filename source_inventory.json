@@ -7,7 +7,7 @@
   "total_source_lines": 34253,
   "audit_lean_sha256": "2b8b1f4d85d5f7c6d0ad222f80b3190c71ccc4df9f6b1a73d955250cd7059922",
   "statement_check_lean_sha256": "509b7618cba08427bb7348a143db4639bdd42293afbbbad46a544159e64a7fc2",
-  "verify_release_py_sha256": "65980282b1c69aecfb8cbd057653c4c2af96a36042f7079deebc125954988085",
+  "verify_release_py_sha256": "9b31ea60e44861a2b26e59b3a5b12e138cf9ca3c86428342036dd0d3203f117f",
   "lakefile_toml_sha256": "02c3865310438f4c0392966f7cb26ab2227b178ea0fd440c5a984976756a699d",
   "lake_manifest_sha256": "219ad1b8fc5f80900320df469abaa3795ba62eaea8783dbf208fd39dff096842",
   "sources": [

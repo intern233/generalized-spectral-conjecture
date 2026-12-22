@@ -316,7 +316,14 @@ def main() -> int:
             env.update(extra_env)
         res = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         dt = round(time.monotonic() - t0, 2)
-        ok = res.returncode == 0 and (expected_marker is None or expected_marker in res.stdout)
+        ok = res.returncode == 0
+        if expected_marker is not None:
+            if label == "LeanVersion":
+                ok = ok and expected_marker in res.stdout
+            else:
+                prefix = expected_marker.split()[0]
+                markers = [s.strip() for s in res.stdout.splitlines() if s.strip().startswith(prefix)]
+                ok = ok and markers == [expected_marker]
         rec = {
             "name": label,
             "command": cmd,
@@ -357,6 +364,9 @@ def main() -> int:
         sig_re = re.compile(r"^SIG (\S+) expr=(true|false) defeq=(true|false)$")
         for line in stmt_out.splitlines():
             m = sig_re.match(line.strip())
+            if line.strip().startswith("SIG ") and m is None:
+                print("INVALID_SIGNATURE_LINE", line)
+                failed = True
             if m:
                 sname, sexpr, sdefeq = m.group(1), m.group(2), m.group(3)
                 sig_names.append(sname)
@@ -430,8 +440,24 @@ def main() -> int:
         audit_summary: dict = {"paper_declarations": []}
         audit_guard_re = re.compile(r"^ACTUAL (\d+) EXPECTED (\d+) MISSING \[(.*)\] EXTRA \[(.*)\]$")
         audit_guard = None
+        count_re = re.compile(r"AUDITED_(?:MODULES|OWNED_DECLARATIONS|THEOREM_BODIES|PAPER_DECLARATIONS) [0-9]+")
+        paper_re = re.compile(r"PAPER_DECL_OK (\S+) : \[([^\]]*)\]")
+        allowed_axioms = {"propext", "Classical.choice", "Quot.sound"}
         for line in audit_out.splitlines():
-            mg = audit_guard_re.match(line.strip())
+            line = line.strip()
+            if line.startswith("AUDITED_") and not line.startswith("AUDITED_COMPILER_PARTIAL_AUX "):
+                if not count_re.fullmatch(line):
+                    print("INVALID_AUDIT_COUNTER", line)
+                    failed = True
+                    continue
+            if line.startswith("PAPER_DECL_OK"):
+                mp = paper_re.fullmatch(line)
+                axs = mp.group(2).split(", ") if mp and mp.group(2) else []
+                if not mp or len(axs) != len(set(axs)) or not set(axs) <= allowed_axioms:
+                    print("INVALID_PAPER_AXIOMS", line)
+                    failed = True
+                    continue
+            mg = audit_guard_re.match(line)
             if mg:
                 audit_guard = {
                     "actual": int(mg.group(1)),

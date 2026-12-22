@@ -1,5 +1,5 @@
 {
-  "start_utc": "2026-12-22T12:29:45Z",
+  "start_utc": "2026-12-22T13:38:48Z",
   "source_root": ".",
   "skip_build": false,
   "checks": [
@@ -12,7 +12,7 @@
         "--version"
       ],
       "exit_code": 0,
-      "seconds": 1.58,
+      "seconds": 0.87,
       "status": "passed"
     },
     {
@@ -23,7 +23,7 @@
         "build"
       ],
       "exit_code": 0,
-      "seconds": 304.1,
+      "seconds": 4.06,
       "status": "passed"
     },
     {
@@ -38,7 +38,7 @@
         "tools/StatementCheck.lean"
       ],
       "exit_code": 0,
-      "seconds": 10.65,
+      "seconds": 10.21,
       "status": "passed"
     },
     {
@@ -53,7 +53,7 @@
         "tools/Audit.lean"
       ],
       "exit_code": 0,
-      "seconds": 9.79,
+      "seconds": 9.59,
       "status": "passed"
     },
     {
@@ -66,7 +66,7 @@
         "GeneralizedSpectralConjecture"
       ],
       "exit_code": 0,
-      "seconds": 137.0,
+      "seconds": 141.15,
       "status": "passed"
     }
   ],
@@ -74,10 +74,10 @@
     "module_count": 18,
     "total_source_bytes": 2025645,
     "total_source_lines": 34253,
-    "inventory_sha256": "9e3e93299d59faaf429f4877e71181471bc1e476807f3761e94bd78de5f4136e",
+    "inventory_sha256": "480dff4b6be4065384561aedfbe197b6721fb57c1af4fa89c3e91af3ff266ef5",
     "audit_lean_sha256": "2b8b1f4d85d5f7c6d0ad222f80b3190c71ccc4df9f6b1a73d955250cd7059922",
     "statement_check_lean_sha256": "509b7618cba08427bb7348a143db4639bdd42293afbbbad46a544159e64a7fc2",
-    "verify_release_py_sha256": "65980282b1c69aecfb8cbd057653c4c2af96a36042f7079deebc125954988085",
+    "verify_release_py_sha256": "9b31ea60e44861a2b26e59b3a5b12e138cf9ca3c86428342036dd0d3203f117f",
     "toolchain": "leanprover/lean4:v4.33.1",
     "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474"
   },
@@ -160,7 +160,7 @@
       "extra": ""
     }
   },
-  "finished_utc": "2026-12-22T12:37:30Z",
+  "finished_utc": "2026-12-22T13:41:35Z",
   "status": "passed",
   "exit_code": 0
 }
