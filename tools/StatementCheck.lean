@@ -646,7 +646,8 @@ def compareSpecs : MetaM Unit := do
   let env ← getEnv
   let mut envExports : List Name := []
   for (n, _) in env.constants.map₁.toList do
-    if n.toString.startsWith "GeneralizedSpectralConjecture.PaperStatements." && !n.isInternal then
+    if (`GeneralizedSpectralConjecture.PaperStatements).isPrefixOf n &&
+      n != `GeneralizedSpectralConjecture.PaperStatements && !isPrivateName n then
       envExports := n :: envExports
   let expected := pairs.map Prod.snd
   let missing := expected.filter fun n => !envExports.contains n

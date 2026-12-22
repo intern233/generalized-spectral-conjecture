@@ -17,7 +17,7 @@ Audits every module in the `GeneralizedSpectralConjecture` package:
      owned declaration — scanning types, values, ALL theorem proof bodies via
      `ConstantInfo.getUsedConstantsAsSet`, and recursor rules — are permitted);
    - verifies `Lean.collectAxioms` is a subset of `[propext, Classical.choice, Quot.sound]`.
-3. Directly enumerates `env.constants.map₁` for all non-private constants in `GeneralizedSpectralConjecture.PaperStatements` (including any nested sub-namespaces) and requires an exact bidirectional set match with `paperDeclarations` (zero missing, extra, or duplicate entries), then verifies their axioms.
+3. Directly enumerates `env.constants.map₁` for all non-private constants under `GeneralizedSpectralConjecture.PaperStatements` (matched structurally via `Name.isPrefixOf` and `!isPrivateName`, covering nested sub-namespaces and underscore-prefixed public names) and requires an exact bidirectional set match with `paperDeclarations` (zero missing, extra, or duplicate entries), then verifies their axioms.
 -/
 
 open Lean
@@ -102,7 +102,8 @@ def isCompilerUnsafeRec (env : Environment) (name : Name) : Bool :=
   | _ => false
 
 def isPaperStatementsExport (n : Name) : Bool :=
-  n.toString.startsWith "GeneralizedSpectralConjecture.PaperStatements." && !n.isInternal
+  (`GeneralizedSpectralConjecture.PaperStatements).isPrefixOf n &&
+    n != `GeneralizedSpectralConjecture.PaperStatements && !isPrivateName n
 
 def requireAllExports (expected : List Name) : CoreM Unit := do
   let env ← getEnv

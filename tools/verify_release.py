@@ -381,7 +381,8 @@ def main() -> int:
         sig_extra = sorted(set(sig_names) - expected_set)
         sig_dups = sorted({n for n in sig_names if sig_names.count(n) > 1})
         stmt_guard_ok = (
-            stmt_guard is not None
+            sum(line.strip().startswith("STMT_EXPORTS") for line in stmt_out.splitlines()) == 1
+            and stmt_guard is not None
             and stmt_guard["actual"] == expected_count
             and stmt_guard["expected"] == expected_count
             and stmt_guard["missing"] == ""
@@ -465,7 +466,15 @@ def main() -> int:
             }
         audit_summary["env_export_guard"] = audit_guard
         audit_guard_ok = (
-            audit_guard is not None
+            all(
+                sum(line.strip().startswith(prefix) for line in audit_out.splitlines()) == 1
+                for prefix in (
+                    "ACTUAL", "AUDITED_MODULES", "AUDITED_PAPER_DECLARATIONS",
+                    "AUDITED_OWNED_DECLARATIONS", "AUDITED_THEOREM_BODIES",
+                    "AUDITED_COMPILER_PARTIAL_AUX",
+                )
+            )
+            and audit_guard is not None
             and audit_guard["actual"] == expected_count
             and audit_guard["expected"] == expected_count
             and audit_guard["missing"] == ""

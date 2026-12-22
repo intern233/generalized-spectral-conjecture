@@ -470,9 +470,6 @@ private lemma matMul_eq_matMul_of_bool {m k₁ k₂ n : ℕ}
   have hj := List.all_eq_true.mp hi j (List.mem_finRange j)
   exact of_decide_eq_true hj
 
-/-- General Cayley–Hamilton lag-`d` identity: if `A ∈ M_n(ℤ)`, `B ∈ M_m(ℤ)` with `d = n - m`,
-`A R = R B`, `V A = B V`, `V R = B^d`, `det B ≠ 0`, and `charpoly A = X^d * charpoly B`,
-then `R * V = A ^ d` over `ℤ`. -/
 private lemma map_mul_rect {m k n : ℕ} {R S : Type*} [Semiring R] [Semiring S]
     (f : R →+* S) (A : Matrix (Fin m) (Fin k) R) (B : Matrix (Fin k) (Fin n) R) :
     A.map f * B.map f = (A * B).map f := by
@@ -489,6 +486,9 @@ private lemma map_pow_sq {m : ℕ} {R S : Type*} [Semiring R] [Semiring S]
   | succ d ih =>
     rw [pow_succ, pow_succ, ih, map_mul_rect]
 
+/-- General Cayley–Hamilton lag-`d` identity: if `A ∈ M_n(ℤ)`, `B ∈ M_m(ℤ)` with `d = n - m`,
+`A R = R B`, `V A = B V`, `V R = B^d`, `det B ≠ 0`, and `charpoly A = X^d * charpoly B`,
+then `R * V = A ^ d` over `ℤ`. -/
 private lemma mul_eq_pow_of_charpoly_lag {n m d : ℕ} (hnm : m + d = n)
     (A : Matrix (Fin n) (Fin n) ℤ) (B : Matrix (Fin m) (Fin m) ℤ)
     (R : Matrix (Fin n) (Fin m) ℤ) (V : Matrix (Fin m) (Fin n) ℤ)
@@ -1175,10 +1175,6 @@ private lemma hfam_elim10 :
 private lemma hfam_elim11 :
     bEq (bAdd famH10 (bSub famOne famH11)) famTP11 = true := by decide
 
-/-- **Uniform order-31 family (`example_uniform_family_order31`)**:
-For every `u, v ∈ ℤ` with `u ≥ 3` and `v ≥ 3`, `B_{u,v} = !![2, u; v, -1]` admits a primitive
-integral realization of uniform order `31` that is strongly shift equivalent (and shift equivalent)
-over `ℤ` to `B_{u,v}`. -/
 private lemma coeff_evalBilin (x y : ℤ) (p : BilinList) (n : ℕ) :
     (evalBilin x y p).coeff n = famBilinCoeff x y p n := by
   simp only [evalBilin, famBilinCoeff, Polynomial.coeff_add, Polynomial.coeff_C_mul, coeff_mkPoly]
@@ -1198,6 +1194,10 @@ private lemma W_fam_coeff (x y : ℤ) (a b : Fin 3) (n : ℕ) :
       simp [W_fam, famEntryCoeff, Polynomial.coeff_X, Polynomial.coeff_X_pow, h1, h2, eq_comm]
 
 set_option maxHeartbeats 400000 in
+/-- **Uniform order-31 family (`example_uniform_family_order31`)**:
+For every `u, v ∈ ℤ` with `u ≥ 3` and `v ≥ 3`, `B_{u,v} = !![2, u; v, -1]` admits a primitive
+integral realization of uniform order `31` that is strongly shift equivalent (and shift equivalent)
+over `ℤ` to `B_{u,v}`. -/
 theorem example_uniform_family_order31 (u v : ℤ) (hu : 3 ≤ u) (hv : 3 ≤ v) :
     let B : Matrix (Fin 2) (Fin 2) ℤ := !![2, u; v, -1]
     (∑ i : Fin 3, ∑ j : Fin 3, (W_fam_c00 i j).support.card) = 39 ∧
