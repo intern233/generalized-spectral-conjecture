@@ -31,7 +31,7 @@ All 38 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.
 | 6 | Proposition 6.1 (private-path subdivision) | `proposition_6_1_graph_module_privatePath` | `MainTheorem.lean` | Closed (same-order `GraphMixingData` retaining `hK_def`) |
 | 6 | Proposition 6.1 (destination-suffix sharing) | `proposition_6_1_graph_module` | `MainTheorem.lean` | Closed (same-order `GraphMixingData` retaining `hK_def`) |
 | 6 | Lemma 6.2 | `lemma_6_2_shiftEquivalent_of_dimModule` | `ShiftEquivAlgebra.lean` | Closed |
-| 6 | Strong GSC Higman bridge | `strongShiftEquivalent_of_elemPolyEquiv` | `StrongShiftEquiv.lean` | Closed (self-contained over all unital $S$) |
+| 6 | Proposition 6.3 (Strong GSC Higman bridge) | `strongShiftEquivalent_of_elemPolyEquiv` | `StrongShiftEquiv.lean` | Closed (self-contained over all commutative unital $S$) |
 | 7 | Proposition 7.1 | `proposition_7_1_quadratic_direct` | `QuadraticDirect.lean` | Closed |
 | 7 | Proposition 7.2 (explicit bound) | `proposition_7_2_quadratic_size_bound` | `QuadraticDirect.lean` | Closed ($\le 9L + 27$) |
 | 7 | Proposition 7.2 (asymptotic bound) | `proposition_7_2_quadratic_asymptotic_bound` | `QuadraticDirect.lean` | Closed ($O(\sqrt{b}\log(2b))$, explicit $K = 468$) |

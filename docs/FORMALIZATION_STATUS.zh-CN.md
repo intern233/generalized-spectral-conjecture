@@ -31,7 +31,7 @@
 | 6 | 命题 6.1（私有路径细分） | `proposition_6_1_graph_module_privatePath` | `MainTheorem.lean` | 已闭合（基于保留 `hK_def` 的同阶 `GraphMixingData`） |
 | 6 | 命题 6.1（终点后缀共享） | `proposition_6_1_graph_module` | `MainTheorem.lean` | 已闭合（基于保留 `hK_def` 的同阶 `GraphMixingData`） |
 | 6 | 引理 6.2 | `lemma_6_2_shiftEquivalent_of_dimModule` | `ShiftEquivAlgebra.lean` | 已闭合 |
-| 6 | 强 GSC Higman 桥梁 | `strongShiftEquivalent_of_elemPolyEquiv` | `StrongShiftEquiv.lean` | 已闭合（对任意含幺 $S$ 自洽成立） |
+| 6 | 命题 6.3（强 GSC Higman 桥梁） | `strongShiftEquivalent_of_elemPolyEquiv` | `StrongShiftEquiv.lean` | 已闭合（对任意交换含幺环 $S$ 自洽成立） |
 | 7 | 命题 7.1 | `proposition_7_1_quadratic_direct` | `QuadraticDirect.lean` | 已闭合 |
 | 7 | 命题 7.2（显式上界） | `proposition_7_2_quadratic_size_bound` | `QuadraticDirect.lean` | 已闭合（$\le 9L + 27$） |
 | 7 | 命题 7.2（渐近上界） | `proposition_7_2_quadratic_asymptotic_bound` | `QuadraticDirect.lean` | 已闭合（$O(\sqrt{b}\log(2b))$，显式常数 $K = 468$） |
