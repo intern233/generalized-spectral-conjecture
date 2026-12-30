@@ -2,20 +2,21 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-This repository contains the paper *Primitive representatives of shift equivalence classes over real subrings* and its complete, self-contained Lean 4 formalization of the Boyle–Handelman Generalized Spectral Conjecture (GSC) in both its weak (shift equivalence) and strong (strong shift equivalence) forms over every unital subring $S \subset \mathbb{R}$.
+Mingfang Ji, Tao Xie and Wei Yang prove the weak and strong forms of the Boyle–Handelman Generalized Spectral Conjecture over every unital subring of $\mathbb R$. The [paper](paper/generalized-spectral-conjecture.pdf) constructs a primitive representative in the prescribed shift equivalence class and proves strong shift equivalence for that same representative.
 
-All numbered results and the stated realization conclusions in the paper have closed Lean 4 proofs across 18 modules (34,253 lines of Lean code; 3,538 audited project-owned declarations including 3,001 theorem proof bodies; 38 canonical declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.lean`](GeneralizedSpectralConjecture/PaperStatements.lean)). Some auxiliary identities and witness constructions occur in the proof terms; Appendix A and the status table below record exact public declaration coverage and distinguish proof-term constructions from supplementary archival computations. The entire library compiles cleanly under `warningAsError = true` (`lake --wfail build`) with zero policy violations in the 20-file lexical scan (zero occurrences of `sorry`, `admit`, custom `axiom`, `unsafe`, `opaque`, `partial`, `native_decide`, `implemented_by`, or `extern` across all 18 library modules and `tools/StatementCheck.lean`, with `.partial` appearing in `tools/Audit.lean` solely in the safety-enum pattern match), all 38 canonical declarations are checked against explicit restatements by universe-aligned full-type `Meta.isDefEq` equality in [`tools/StatementCheck.lean`](tools/StatementCheck.lean) together with structured live `env.constants.map₁` export-set enumeration guards (`Name.isPrefixOf` + `!isPrivateName`) in both [`tools/StatementCheck.lean`](tools/StatementCheck.lean) and [`tools/Audit.lean`](tools/Audit.lean), and every project-owned declaration reduces strictly to Lean's three standard axioms `propext`, `Classical.choice`, and `Quot.sound`. [Formalization status and verification record](docs/FORMALIZATION_STATUS.md)
+The [Lean 4 formalization](GeneralizedSpectralConjecture/PaperStatements.lean) uses Mathlib. Its 18 modules cover the main theorem in both directions, the supporting results, the quadratic order bound and the examples described in Appendix A. The library exposes 38 canonical statements. Two [additional proofs](extra/ExactExtras.lean) establish exact numerical claims in Section 8. See the [statement map and verification record](docs/FORMALIZATION_STATUS.md) for the scope of each check.
 
 ## Background and paper
 
-Boyle and Handelman (*The spectra of nonnegative matrices via symbolic dynamics*, *Ann. of Math.* **133** (1991), p. 253; see also *Trans. Amer. Math. Soc.* **336** (1993), p. 124) formulated the Generalized Spectral Conjecture for shift equivalence, and Boyle and Handelman (as recorded in Boyle, *Symbolic dynamics and matrices*, IMA Vol. Math. Appl. **50**, 1993, Section 8.4) posed its strong shift equivalence counterpart, asking when a finite square matrix $B$ over a unital subring $S \subset \mathbb{R}$ is shift equivalent (or strongly shift equivalent) over $S$ to a primitive matrix over $S$. Kim, Ormes, and Roush (*J. Amer. Math. Soc.* **13** (2000), 773–806) resolved the ordinary integer spectral conjecture for nonzero spectra, whereas Boyle and Schmieding (*Groups and Graphs, Designs and Dynamics*, LMS Lecture Note Ser. 491, 2024, Section 4.11) posed weak and strong GSC separately and highlighted the integral quadratic case as Problem 4.11.6.
+Boyle and Handelman posed the generalized spectral problem for shift equivalence in 1991 and 1993. Boyle recorded the strong form in 1993. Kim, Ormes and Roush solved the ordinary integer spectral problem in 2000. Boyle and Schmieding discuss the generalized conjectures in [Section 4.5.11 of the published chapter](https://doi.org/10.1017/9781009465939.005). The integral quadratic problem is Problem 4.11.6 in [their preprint](https://arxiv.org/pdf/2006.01051v3#page=61).
 
-The paper proves necessity and sufficiency of Theorem 1.1 for both weak and strong shift equivalence over every unital real subring $S \subset \mathbb{R}$, gives an independent direct quadratic proof with an explicit $\le 9L + 27$ ($O(\sqrt{b}\log(2b))$) size bound (Section 7), and establishes exact examples and realization certificates separating spectral from shift-equivalence realization (Section 8).
+Theorem 1.1 gives necessary and sufficient conditions for both forms. Section 7 gives a direct quadratic construction with an $O(\sqrt b\log(2b))$ order bound, where $b$ is the absolute determinant. Section 8 gives examples in which the minimum order depends on the integral shift equivalence class even for a fixed spectrum.
 
 | File | Contents |
 | --- | --- |
-| [Paper PDF](paper/generalized-spectral-conjecture.pdf) | Complete paper with Appendix A Lean correspondence, 26 pages |
-| [LaTeX source](paper/generalized-spectral-conjecture.tex) | Standalone arXiv-ready LaTeX source (all margins $> 1$ inch, 0 warnings) |
+| [Paper PDF](paper/generalized-spectral-conjecture.pdf) | Paper by Ji, Xie and Yang with the Lean correspondence in Appendix A |
+| [LaTeX source](paper/generalized-spectral-conjecture.tex) | Standalone pdfLaTeX source |
+| [Additional proofs and checks](extra/) | Exact minimum, hub determinants and comparison of explicit witnesses with Lean tables |
 | [Supplementary scripts](supplementary/checks/) | Archival Python numerical/algebraic spot-check and diagnostic scripts |
 | [Regression tests](tests/) | Parser unit tests (48 cases) and 3-case isolated export-guard negative tests |
 
@@ -37,9 +38,9 @@ All `PaperStatements.*` declarations below are in namespace `GeneralizedSpectral
 | Propositions 8.1, 8.2, 8.3 & optimal witnesses | `PaperStatements.proposition_8_1_order_three_family`, `PaperStatements.proposition_8_1_order_three_all_mod3`, `PaperStatements.proposition_8_2_rank_two_trace_bound`, `PaperStatements.example_bh1993_optimal_order4`, `PaperStatements.proposition_8_3_minimum_order_four_family`, `PaperStatements.example_M_optimal_order3` | [`Examples.lean`](GeneralizedSpectralConjecture/Examples.lean) — Spectral-vs-SE separation ($h = 9q + 5$ and general $h \equiv 2 \pmod 3$), rank-two trace bound ($M \le d + 2 \le \operatorname{tr} B + 2$), 1993 $B_0$ optimal order 4 ($\min_{i,j}(A_0^3)_{ij}=2$ & minimality lower bounds), minimum-order-4 infinite family (with explicit $X, Y$ and all four lag-2 equations), and benchmark $M$ optimal order 3. |
 | Concrete kernel certificates (Section 8) | `PaperStatements.example_uniform_family_order31`, `PaperStatements.example_B33_order31_lag29`, `PaperStatements.example_B313_order31_lag29`, `PaperStatements.example_M_order31_from_family`, `PaperStatements.example_forward_diag8_J2_order33`, `PaperStatements.example_nonfield_Z_sqrt2_half_order20`, `PaperStatements.example_laurent_two_hub_two_stage_order23` | [`ConcreteCertificates.lean`](GeneralizedSpectralConjecture/ConcreteCertificates.lean) — Explicit canonical order-31 `fam31Mat` ($B_{u,v}$) with lag-29 SE certificates for $B_{3,3}$, $B_{3,13}$, and $M$ (with $A = \mathrm{fam31Mat}\,3\,3$ having 67 nonzero entries and $I + A$ having integral Smith normal form $\operatorname{diag}(1^{[29]}, 3, 3)$); explicit canonical order-33 $A = \mathrm{fwd33Mat}$ ($\operatorname{diag}(8, J_2(-1))$, 102 nonzero entries of $A$, exact `charpoly`, integral Smith normal form $\operatorname{diag}(1^{[31]}, 9, 0)$ of $I + A$, rational nullities $1$ of $I + A$ and $2$ of $(I + A)^k$ for $k \ge 2$, and lag-21 SE); order-20 nonfield $\mathbb{Z}[\sqrt{2}, 1/2]$ ($\neg\mathrm{IsField}$, explicit $B$, Jordan blocks 2,1,1 for both $B$ and $A$, $\det P = 2^{28}$ via denominator-cleared PLU identity, SSE & lag-3 SE); and 23-vertex two-hub Laurent chain ($A^{11} > 0$, $\det C_{23} = 1$). |
 
-### Self-contained strong shift equivalence
+### Strong shift equivalence over the original ring
 
-In the formalization, strong shift equivalence over every unital real subring $S \subset \mathbb{R}$ is proved directly without invoking external classification theorems: private-path elimination and stage elimination proceed purely over $S[t]$ via elementary row and column shears (since each stage relation $(-t, Q(t))$ satisfies $Q(0) = 1$, i.e., $Q(t) = 1 - t q(t)$), yielding an elementary polynomial equivalence over $S[t]$ between $(I - tA) \oplus I$ and $(I - tB) \oplus I$; [`StrongShiftEquiv.lean`](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) (`strongShiftEquivalent_of_elemPolyEquiv`) then lifts any such elementary polynomial equivalence directly to strong shift equivalence over $S$ via Higman linearization and commutator factorization (proved self-containedly as Proposition 6.3 of the paper; cf. Boyle–Schmieding, *J. Reine Angew. Math.* **752** (2019), 63–104 / arXiv:1501.04695v2, Theorem 7.2, here including constant matrices in $\mathrm{GL}_n(S)$).
+Section 6 eliminates the paths and auxiliary stages by polynomial operations over $S[t]$. The proof of Proposition 6.3 in [StrongShiftEquiv.lean](GeneralizedSpectralConjecture/StrongShiftEquiv.lean) then converts stable elementary equivalence of the matrix pencils into strong shift equivalence over $S$. For the underlying correspondence see [Boyle and Schmieding, Theorem 7.2 in the preprint](https://arxiv.org/pdf/1501.04695v2#page=36). The proposition here allows invertible constant matrices among the generators.
 
 ## Module architecture
 
@@ -75,6 +76,7 @@ cd generalized-spectral-conjecture
 elan toolchain install leanprover/lean4:v4.33.1
 lake exe cache get
 python3 tools/verify_release.py
+lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false extra/ExactExtras.lean
 ```
 
 [`tools/verify_release.py`](tools/verify_release.py) checks:
@@ -85,7 +87,19 @@ python3 tools/verify_release.py
 5. **Module-ownership three-axiom audit & live export guard**: `lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false tools/Audit.lean`, structurally enumerating `env.constants.map₁` via `Name.isPrefixOf` and `!isPrivateName` to verify the exact live `PaperStatements.*` public export set (`ACTUAL 38 EXPECTED 38 MISSING [] EXTRA []`, zero missing/duplicate/extra names, with exact counter, axiom-list, unique marker, and unique guard/summary-line validation in `tools/verify_release.py`) and checking that all 3,538 project-owned declarations across all 18 modules (including all 3,001 theorem proof bodies via `ConstantInfo.getUsedConstantsAsSet` and recursor rules; zero `@[extern]`/`@[implemented_by]`/hand-written `partial`; exact parsed `compiler_partial_aux = 3 (self_edges=3, nonself_refs=0)` for the 3 compiler-generated `._unsafe_rec` runtime helpers) and all 38 canonical `PaperStatements.*` declarations depend exclusively on `[propext, Classical.choice, Quot.sound]`.
 6. **Kernel replay**: `LEAN_NUM_THREADS=2 lake env leanchecker -v GeneralizedSpectralConjecture`, replaying all replayable declarations across all 18 modules (per Lean's `Lean/Replay.lean`, kernel replay skips the 3 runtime `._unsafe_rec` helpers).
 
-The server verification receipt is recorded in [`docs/validation-2026-12-21.json`](docs/validation-2026-12-21.json).
+The [release receipt](docs/validation-2026-12-30.json) covers the 18 library modules. The final command checks [ExactExtras.lean](extra/ExactExtras.lean) separately. Both additional theorems report only `propext`, `Classical.choice` and `Quot.sound`.
+
+### Optional checks of the explicit matrices
+
+From the repository root, use a Python environment with assertions enabled.
+
+```bash
+python3 -m pip install -r supplementary/checks/requirements.txt
+python3 -B extra/witnesses.py
+PYTHONPATH="$PWD/supplementary/checks" python3 -B extra/bridge.py GeneralizedSpectralConjecture/ConcreteCertificates.lean
+```
+
+The first script checks the order-20 and order-23 matrices. The second checks the reconstructed intertwiners for both order-31 cases and the order-33 case. These comparisons supplement the Lean proofs.
 
 ## License
 

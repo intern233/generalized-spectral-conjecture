@@ -2,7 +2,7 @@
 
 **English** | [简体中文](FORMALIZATION_STATUS.zh-CN.md)
 
-All numbered results and the stated realization conclusions in [the accompanying paper](../paper/generalized-spectral-conjecture.pdf) ([LaTeX source](../paper/generalized-spectral-conjecture.tex)) have closed proofs in this Lean 4 development. Some auxiliary identities and witness constructions occur in the proof terms; the scope note below identifies all public types, proof-term constructions, and supplementary archival computations. All 18 source modules compile under `warningAsError = true` with zero warnings and zero policy violations, all 38 canonical declarations are checked against explicit restatements by universe-aligned full-type `Meta.isDefEq` equality in [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) together with structured live `env.constants.map₁` export-set guards (`Name.isPrefixOf` + `!isPrivateName`) in both [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) and [`tools/Audit.lean`](../tools/Audit.lean), and every project-owned declaration reduces strictly to Lean's three standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
+[Appendix A of the paper](../paper/generalized-spectral-conjecture.pdf) ([source](../paper/generalized-spectral-conjecture.tex)) maps the mathematical results to the library. The main theorem includes both necessity and sufficiency. The 18 project modules use Mathlib and expose the 38 canonical statements below. [Two further results](../extra/ExactExtras.lean) about the numerical examples are checked separately.
 
 ## Canonical paper statements (38 declarations)
 
@@ -49,13 +49,22 @@ All 38 declarations exported in [`GeneralizedSpectralConjecture/PaperStatements.
 | 8 | Nonfield $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | Closed (order-20, $\neg\mathrm{IsField}$, explicit $B$, $\det P = 2^{28}$ via denominator-cleared PLU identity, exact complex generalized-eigenspace nullities 3,4,4,… for both $B$ and $A$ [Jordan blocks 2,1,1], SSE & lag-3 SE) |
 | 8 | Two-hub, two-stage Laurent chain | `example_laurent_two_hub_two_stage_order23` | `ConcreteCertificates.lean` | Closed (order-23 primitive graph with $A^{11} > 0$, $\det C_{23} = 1$, $\mathrm{SL}_{23}(\mathbb{Z}[t])$ elimination & Laurent multipliers) |
 
-### Scope note
+### What the checks cover
 
-All numbered results and the stated realization conclusions in Sections 1–8 of the paper are locked in the 38 public Lean 4 theorem types above, including the asymptotic $O(\sqrt{b}\log(2b))$ bound of Proposition 7.2, the intermediate trace inequalities of Proposition 8.2, the explicit lag-2 intertwiners of Proposition 8.3, the explicit canonical matrices `fam31Mat` and `fwd33Mat`, the lag-29 certificates for $B_{3,3}$, $B_{3,13}$, and $M$ (with $A = \mathrm{fam31Mat}\,3\,3$ having exactly 67 nonzero entries and $I + A$ having integral Smith normal form $\operatorname{diag}(1^{[29]}, 3, 3)$), and the order-33 certificate on $A = \mathrm{fwd33Mat}$ (with $A$ having exactly 102 nonzero entries, $I + A$ having integral Smith normal form $\operatorname{diag}(1^{[31]}, 9, 0)$, $(I + A)^k$ having rational nullity $1$ for $k = 1$ and $2$ for $k \ge 2$, and explicit lag-21 intertwiners). Certain internal witness constructions (such as the denominator-cleared PLU matrices for the order-20 nonfield certificate, the unimodular Smith-form multipliers for `fam31Mat 3 3`, and the Krylov nilpotent basis for the order-33 lag-21 proof) live inside the corresponding Lean proof terms. Supplementary Python scripts (included in [`supplementary/checks/`](../supplementary/checks/)) perform additional numerical and algebraic checks outside the 38 public theorem types, including a 56-case quadratic grid sweep (`verify_quadratic_grid.py`), 1,000 parameter specializations $q = 0, \dots, 999$ ($h = 9q + 5$) of the order-3 family in Proposition 8.1 (`verify_quadratic_family.py`, whose general statement is proved in `proposition_8_1_order_three_family`), a 320-digit complex interpolation test (`verify_interpolation.py`), symbolic identity checks and two specializations for the uniform order-31 family (`verify_gsc_bh1993_family.py`), and auxiliary exact diagnostics such as selected minor determinants (`verify_gsc_bh1993.py`, `verify_gsc_forward.py`) and matrix common denominators (`verify_gsc_jordan.py`).
+Proposition 7.2 includes the asymptotic order bound. The explicit lag-two identities in Proposition 8.3 and the lag certificates for the stored matrices in Section 8 are part of the library statements. For the order-20 example the theorem asserts existence and its proof constructs the matrices. The proof of necessity uses traces and interpolation. At the integral boundary Lean derives strong shift equivalence from shift equivalence over the integers.
+
+The following results in [extra/ExactExtras.lean](../extra/ExactExtras.lean) are outside the count of 38. Run them after building the library. Each reports exactly `propext`, `Classical.choice` and `Quot.sound`.
+
+| Additional theorem | Statement |
+| --- | --- |
+| `GSCIndependent.minimum_eleven` | Every entry of the eleventh power of the order-23 matrix is at least 8. Entry (15, 17), with zero-based indices, equals 8. |
+| `GSCIndependent.hub_determinants` | The determinants of the hub blocks of `R_B33`, `R_B313` and `R_fwd33` are 200425553735, 1226045344305383945 and 788529152, respectively. |
+
+[bridge.py](../extra/bridge.py) compares the formulas in the paper with the stored lag witnesses. [witnesses.py](../extra/witnesses.py) compares the order-20 and order-23 matrices, using [increasing monomial degree](../extra/verify_laurent_chain.py) to label the subdivision vertices. These comparisons and the [other computational checks](../supplementary/checks/) are separate from the Lean proofs. See the [commands](../README.md#optional-checks-of-the-explicit-matrices).
 
 ## Verification record
 
-The server verification receipt is recorded in [`docs/validation-2026-12-21.json`](validation-2026-12-21.json):
+The [verification receipt](validation-2026-12-30.json) records the checks on the main library.
 
 - **Toolchain**: `leanprover/lean4:v4.33.1` (`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`)
 - **Mathlib**: `0df444a360eaa60ab8c11dca51a86af692955474`
@@ -72,6 +81,7 @@ Run [`tools/verify_release.py`](../tools/verify_release.py) from the repository 
 
 ```bash
 python3 tools/verify_release.py --receipt /tmp/gsc-receipt.json
+lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false extra/ExactExtras.lean
 ```
 
-A valid run ends with `RELEASE_VERIFICATION_PASSED` (exit code 0) and produces a receipt whose `sources.inventory_sha256`, `sources.audit_lean_sha256`, `sources.statement_check_lean_sha256`, and `sources.verify_release_py_sha256` match [`docs/validation-2026-12-21.json`](validation-2026-12-21.json).
+The first command prints `RELEASE_VERIFICATION_PASSED`. Compare the source hashes in the resulting receipt with the [recorded hashes](validation-2026-12-30.json). The second command checks the two extra proofs and prints their axioms.

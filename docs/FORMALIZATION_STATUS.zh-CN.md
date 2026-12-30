@@ -2,7 +2,7 @@
 
 [English](FORMALIZATION_STATUS.md) | **简体中文**
 
-[配套英文论文](../paper/generalized-spectral-conjecture.pdf)（[LaTeX 源码](../paper/generalized-spectral-conjecture.tex)）所陈述的全部编号结果与实现结论均已在本 Lean 4 工程中给出闭合证明。部分辅助恒等式与见证构造位于证明体中；下方范围说明明确区分公开类型、证明体内部构造与归档脚本中的补充数值核验。全部 18 个源码模块在 `warningAsError = true` 条件下零警告通过编译，词法扫描零违规，全部 38 条规范论文声明由 [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) 对照显式重述签名执行对齐宇宙参数后的完整类型 `Meta.isDefEq` 校验，并由 [`tools/StatementCheck.lean`](../tools/StatementCheck.lean) 与 [`tools/Audit.lean`](../tools/Audit.lean) 通过结构化 `Name.isPrefixOf` + `!isPrivateName` 遍历 `env.constants.map₁` 执行真实公开导出集合守卫，且全部项目自有声明严格归约至 Lean 4 三大标准公理 `propext`、`Classical.choice`、`Quot.sound`。
+[论文附录 A](../paper/generalized-spectral-conjecture.pdf)（[源码](../paper/generalized-spectral-conjecture.tex)）列出论文结论与 Lean 声明的对应关系。主定理覆盖必要性与充分性。18 个主库模块使用 Mathlib，导出下表的 38 个规范声明。算例中的[另两条数值结论](../extra/ExactExtras.lean)单独核验。
 
 ## 规范论文声明清单（38 条）
 
@@ -49,13 +49,22 @@
 | 8 | 非域 $\mathbb{Z}[\sqrt{2}, 1/2]$ | `example_nonfield_Z_sqrt2_half_order20` | `ConcreteCertificates.lean` | 已闭合（20 阶、非域证明、显式 $B$、经清分母 PLU 恒等式验证的 $\det P = 2^{28}$、$B$ 与 $A$ 共同的精确广义核维数 3,4,4,… [Jordan 块 2,1,1]、SSE 与滞后 3 SE） |
 | 8 | 双枢纽双阶段 Laurent 链 | `example_laurent_two_hub_two_stage_order23` | `ConcreteCertificates.lean` | 已闭合（23 阶本原图，公开锁定 $A^{11} > 0$ 与 $\det C_{23} = 1$、$\mathrm{SL}_{23}(\mathbb{Z}[t])$ 消元与 Laurent 乘子） |
 
-### 范围说明
+### 核验范围
 
-论文第 1–8 节陈述的全部编号结果与实现结论均锁定于上述 38 条 Lean 4 公开类型中，涵盖命题 7.2 的 $O(\sqrt{b}\log(2b))$ 渐近阶数界、命题 8.2 的中间迹不等式、命题 8.3 的显式滞后 2 见证四式、显式规范矩阵 `fam31Mat` 与 `fwd33Mat`、$B_{3,3}/B_{3,13}/M$ 的滞后 29 整数证书（其中 $A = \mathrm{fam31Mat}\,3\,3$ 恰有 67 个非零元、$I + A$ 的整数 Smith 标准型为 $\operatorname{diag}(1^{[29]}, 3, 3)$），以及 33 阶矩阵 $A = \mathrm{fwd33Mat}$ 的证书（其中 $A$ 恰有 102 个非零元、$I + A$ 的整数 Smith 标准型为 $\operatorname{diag}(1^{[31]}, 9, 0)$、$(I + A)^k$ 在 $k = 1$ 时有理零度为 $1$ 且在 $k \ge 2$ 时有理零度为 $2$，并附显式滞后 21 整数见证）。部分内部见证构造（例如 20 阶非域例的清分母 PLU 矩阵、`fam31Mat 3 3` 的幺模 Smith 变换矩阵，以及 33 阶滞后 21 证明所用的 Krylov 幂零基）位于对应 Lean 证明体中。补充 Python 脚本（收录于 [`supplementary/checks/`](../supplementary/checks/)）在 38 条公开 Lean 类型之外还执行若干补充数值与代数复算，包括 56 组二次网格抽检（`verify_quadratic_grid.py`）、命题 8.1 三阶族的 1,000 组参数特例 $q = 0, \dots, 999$（$h = 9q + 5$，`verify_quadratic_family.py`，其一般命题已在 `proposition_8_1_order_three_family` 中严格证明）、320 位高精度复插值数值测试（`verify_interpolation.py`）、一致 31 阶族的符号恒等式与两例特化检验（`verify_gsc_bh1993_family.py`），以及若干辅助精确诊断计算（例如 `verify_gsc_bh1993.py` 与 `verify_gsc_forward.py` 中的选定子式行列式核验，以及 `verify_gsc_jordan.py` 中的特定矩阵公分母核验）。
+主库的公开声明包含命题 7.2 的渐近阶数界、命题 8.3 的显式滞后 2 恒等式和第 8 节中已存矩阵的滞后证书。20 阶例子在定理中断言存在性，在证明体中构造矩阵。必要性证明采用迹和插值。整数边界情形中，Lean 从整数上的移位等价推出强移位等价。
+
+[extra/ExactExtras.lean](../extra/ExactExtras.lean) 中的以下两条定理在主库构建后单独检查，不计入上述 38 项。每条的公理依赖均为 `propext`、`Classical.choice` 和 `Quot.sound`。
+
+| 补充定理 | 结论 |
+| --- | --- |
+| `GSCIndependent.minimum_eleven` | 23 阶矩阵的十一次幂中，每个元素至少为 8。按从零开始的下标，第 (15, 17) 个元素等于 8。 |
+| `GSCIndependent.hub_determinants` | `R_B33`、`R_B313` 和 `R_fwd33` 的枢纽子矩阵行列式依次为 200425553735、1226045344305383945 和 788529152。 |
+
+[bridge.py](../extra/bridge.py) 核对论文的重构公式和已存交织矩阵。[witnesses.py](../extra/witnesses.py) 核对 20 阶和 23 阶矩阵，细分顶点按[单项式次数升序](../extra/verify_laurent_chain.py)编号。这些比较和[其余计算检查](../supplementary/checks/)均独立于 Lean 证明。运行命令见[中文说明](../README.zh-CN.md)。
 
 ## 服务器验证记录
 
-服务器完整验证回执保存在 [`docs/validation-2026-12-21.json`](validation-2026-12-21.json)：
+[验证回执](validation-2026-12-30.json)记录了对主库的检查。
 
 - **工具链**：`leanprover/lean4:v4.33.1`（`819816b2e0a3bf405af45ae5c7af2491d8f5bee6`）
 - **Mathlib**：`0df444a360eaa60ab8c11dca51a86af692955474`
@@ -72,6 +81,7 @@
 
 ```bash
 python3 tools/verify_release.py --receipt /tmp/gsc-receipt.json
+lake env lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false extra/ExactExtras.lean
 ```
 
-验证通过后输出 `RELEASE_VERIFICATION_PASSED`（退出码 0），生成回执中的 `sources.inventory_sha256`、`sources.audit_lean_sha256`、`sources.statement_check_lean_sha256` 与 `sources.verify_release_py_sha256` 应与 [`docs/validation-2026-12-21.json`](validation-2026-12-21.json) 完全一致。
+第一条命令输出 `RELEASE_VERIFICATION_PASSED`，生成的回执中各项源码哈希应与[仓库记录](validation-2026-12-30.json)一致。第二条命令检查两条补充证明并打印公理依赖。
