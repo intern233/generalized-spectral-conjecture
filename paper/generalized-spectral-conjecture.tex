@@ -58,7 +58,7 @@
 \begin{document}
 
 \begin{abstract}
-We prove the weak and strong forms of the Boyle--Handelman Generalized Spectral Conjecture for every unital subring $S$ of $\mathbb{R}$. Given a square matrix $B$ over $S$ satisfying the Perron and trace conditions, we construct a primitive matrix over $S$ strongly shift equivalent to $B$ over $S$. To preserve the prescribed equivalence class while achieving nonnegativity, we combine a scalar return series with a polynomial approximation of the matrix pencil. Writing $p(t)=\det(I-tB)$, we find unimodular polynomial matrices $U_L,V_L$ for which $U_L(I-tB)V_L$ converges to $\operatorname{diag}(p,1,\ldots,1)$ in a weighted coefficient norm. The resulting delay graph preserves the polynomial presentation, and a block companion argument gives the strong equivalence. Over the integers we use holomorphic interpolation with integral Taylor coefficients for Perron root greater than one and a rank-one idempotent for Perron root one. For integral $2\times 2$ matrices with irrational eigenvalues satisfying the hypotheses, a direct construction gives an order bound of $O(\sqrt{b}\log(2b))$, where $b=|\det B|$. The main theorem and the quadratic order bound have been formalized in Lean~4.
+We prove the weak and strong forms of the Boyle--Handelman Generalized Spectral Conjecture for every unital subring $S$ of $\mathbb{R}$. Given a square matrix $B$ over $S$ satisfying the Perron and trace conditions, we construct a primitive matrix over $S$ strongly shift equivalent to $B$ over $S$. Except in the integral case with Perron root one, we combine a scalar return series with a polynomial approximation of the matrix pencil. Writing $p(t)=\det(I-tB)$, we find unimodular polynomial matrices $U_L,V_L$ for which $U_L(I-tB)V_L$ converges to $\operatorname{diag}(p,1,\ldots,1)$ in a weighted coefficient norm. The resulting delay graph preserves the polynomial presentation, and a block companion argument gives the strong equivalence. Over the integers we use holomorphic interpolation with integral Taylor coefficients for Perron root greater than one and a rank-one idempotent for Perron root one. For integral $2\times 2$ matrices satisfying these conditions and having irrational eigenvalues, a direct construction gives an order bound of $O(\sqrt{b}\log(2b))$, where $b=|\det B|$. The main theorem and the quadratic order bound have been formalized in Lean~4.
 \end{abstract}
 
 \maketitle
@@ -73,14 +73,14 @@ The nonzero spectrum of a matrix need not determine the smallest order of a nonn
 \]
 have the same characteristic polynomial $z^2-z-11$. The matrix $C$ is primitive, while the smallest nonnegative matrix in the integral shift equivalence class of $B_0$ has order four (\cite[p.~147]{BH93}, \cite[Example~7]{Liu26} and Section~\ref{sec:examples}). The Generalized Spectral Conjecture asks whether the spectral conditions still suffice for a primitive representative when the order is unrestricted and the equivalence class is prescribed.
 
-Let $S\subset\R$ be a unital subring, endowed with the order inherited from $\R$. For a finite square matrix $B\in M_\ell(S)$, put $p(t)=\det(I-tB)$ and $T_n=\operatorname{tr}(B^n)$ ($n\ge1$). A \emph{primitive} matrix over $S$ is a finite square matrix $A\in M_N(S)$ of order $N\ge1$ with nonnegative entries and an entrywise positive power $A^k>0$ ($k\ge1$). Two finite square matrices $A,B$ over $S$ are \emph{shift equivalent over $S$} if there exist rectangular matrices $X,Y$ over $S$ and an integer $d\ge1$ (the \emph{lag}) satisfying
+Let $S\subseteq\R$ be a unital subring, endowed with the order inherited from $\R$. For a finite square matrix $B\in M_\ell(S)$, put $p(t)=\det(I-tB)$ and $T_n=\operatorname{tr}(B^n)$ ($n\ge1$). Eigenvalues are counted over $\C$ with algebraic multiplicity. A \emph{primitive} matrix over $S$ is a finite square matrix $A\in M_N(S)$ of order $N\ge1$ with nonnegative entries and an entrywise positive power $A^k>0$ ($k\ge1$). Two finite square matrices $A,B$ over $S$ are \emph{shift equivalent over $S$} if there exist rectangular matrices $X,Y$ over $S$ and an integer $d\ge1$ (the \emph{lag}) satisfying
 \[
  AX=XB,\qquad YA=BY,\qquad XY=A^d,\qquad YX=B^d.
 \]
 They are \emph{strongly shift equivalent over $S$} if they are joined by finitely many elementary steps $MN\leftrightarrow NM$ with rectangular matrices $M,N$ over $S$; each elementary step is a lag-one shift equivalence, so strong shift equivalence implies shift equivalence. The corresponding relations over the nonnegative integers go back to Williams \cite{Wil73}. Here the connecting matrices are over $S$ and may have entries of either sign. We allow a change of matrix size. Write $\mu_{\mathrm M}$ for the M\"obius function.
 
 \begin{theorem}[Generalized Spectral Conjecture]\label{thm:main}
-Let $S\subset\R$ be a unital subring and let $B\in M_\ell(S)$. The following three statements are equivalent:
+Let $S\subseteq\R$ be a unital subring and let $B\in M_\ell(S)$. The following three statements are equivalent:
 \begin{enumerate}[\rm (i)]
 \item $B$ is strongly shift equivalent over $S$ to a primitive matrix over $S$;
 \item $B$ is shift equivalent over $S$ to a primitive matrix over $S$;
@@ -112,31 +112,31 @@ Boyle and Schmieding discuss both conjectures in \cite[Section~4.5.11]{BS24}. Pr
 
 \subsection*{Outline of the construction}
 
-The main difficulty is to make the entries nonnegative while retaining the class of the given matrix pencil. We first separate these tasks. Section~\ref{sec:scalar} constructs a scalar return series $1-p/D$ whose coefficients have a uniform positive lower bound after exponential rescaling and removal of a finite initial segment. Section~\ref{sec:normalization} uses polynomial row and column operations to approximate $\operatorname{diag}(p,1,\ldots,1)$ by matrices $P_L=U_L(I-tB)V_L$. For integral matrices with $\rho>1$, the key step is interpolation by a zero-free holomorphic function with integral Taylor coefficients.
+The main difficulty is to make the entries nonnegative while retaining the class of the given matrix pencil. We describe the construction outside the integral case $\rho=1$. Section~\ref{sec:scalar} constructs a scalar return series $1-p/D$ whose coefficients have a uniform positive lower bound after exponential rescaling and removal of a finite initial segment. Section~\ref{sec:normalization} uses polynomial row and column operations to approximate $\operatorname{diag}(p,1,\ldots,1)$ by matrices $P_L=U_L(I-tB)V_L$. For integral matrices with $\rho>1$, the key step is interpolation by a zero-free holomorphic function with integral Taylor coefficients.
 
 Sections~\ref{sec:mixing} and~\ref{sec:assembly} combine these constructions. The lower bound absorbs the approximation error in the tail, while agreement through degree $L$ preserves the initial coefficients. The resulting return matrix gives a finite graph with a shared chain of auxiliary vertices. Eliminating these vertices over $S[t]$ recovers the polynomial presentation of $I-tB$. A block companion argument in Section~\ref{sec:laurent} then gives strong shift equivalence. The same section treats the integral case $\rho=1$. Section~\ref{sec:examples} gives families with sharp minimum orders and explicit matrices for several realizations.
 
 \subsection*{Formal verification}
-We have formalized both directions of Theorem~\ref{thm:main}, the supporting lemmas, the quadratic order bound and the realization results in Section~\ref{sec:examples} in Lean~4 \cite{dMU21} with Mathlib \cite{TMC20}. The \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/GeneralizedSpectralConjecture/PaperStatements.lean}{public theorem index} in the \href{https://github.com/intern233/generalized-spectral-conjecture/tree/aaf173081907823491d11dd5ec3c7cd6a3609144}{GitHub repository} \cite{GSC26} includes \path{PaperStatements.theorem_1_1_iff} for the full equivalence. Appendix~\ref{app:lean} matches the paper to the Lean declarations and gives verification instructions.
+We have formalized both directions of Theorem~\ref{thm:main}, the supporting results listed in Appendix~\ref{app:lean}, the quadratic order bound and the realization certificates in Section~\ref{sec:examples} in Lean~4 \cite{dMU21} with Mathlib \cite{TMC20}. The \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/GeneralizedSpectralConjecture/PaperStatements.lean}{public theorem index} in the \mbox{\href{https://github.com/intern233/generalized-spectral-conjecture/tree/aaf173081907823491d11dd5ec3c7cd6a3609144}{GitHub repository}} \cite{GSC26} includes \path{PaperStatements.theorem_1_1_iff} for the full equivalence. Appendix~\ref{app:lean} matches the paper to the Lean declarations and gives verification instructions.
 
 \section{A scalar renewal series with a dominant simple pole}\label{sec:scalar}
 
-The factorization $p=(1-R_*)\prod_i(1-h_i)$ has the form used by Kim, Ormes and Roush \cite{KOR00} for the integral spectral problem. For the matrix construction we need quantitative control of the coefficients of $R_*$ and of the series obtained by multiplying it by successive partial products. These estimates allow the perturbation in Section~\ref{sec:mixing} and the common chain of stages in Section~\ref{sec:assembly}.
+The factorization $p=(1-R_*)\prod_i(1-h_i)$ has the form used by Kim, Ormes and Roush \cite{KOR00} for the integral spectral problem. For related cycle factorizations, truncated logarithms and coefficient estimates over dense subrings, see Goel \cite[Lemmas~2.2 and~2.3 and Proposition~2.4]{Goel26a}. For the matrix construction we need quantitative control of the coefficients of $R_*$ and of the series obtained by multiplying it by successive partial products. These estimates allow the perturbation in Section~\ref{sec:mixing} and the common chain of stages in Section~\ref{sec:assembly}.
 
-Let $B$ be an $\ell\times\ell$ matrix over a unital subring $S\subset\R$, let $\lambda_1,\ldots,\lambda_k$ be its nonzero eigenvalues, with multiplicity, and suppose that $\lambda_1=\rho>0$ is simple and strictly dominates the others in modulus. Put
+Let $B$ be an $\ell\times\ell$ matrix over a unital subring $S\subseteq\R$, let $\lambda_1,\ldots,\lambda_k$ be its nonzero eigenvalues, with multiplicity, and suppose that $\lambda_1=\rho>0$ is simple and strictly dominates the others in modulus. Put
 \[
  p(t)=\det(I-tB),\qquad a=\max_{2\le i\le k}|\lambda_i|/\rho,
 \]
 where the empty maximum is zero. Assume the trace conditions of Theorem~\ref{thm:main}. In the integer case this section treats $\rho>1$.
 
 \begin{proposition}\label{prop:scalar-renewal}
-If $S$ is dense in $\R$, choose $a<\beta<1$. If $S=\Z$ and $\rho>1$, choose $\max(a,\rho^{-1/2})<\beta<1$. There are $h_1,\ldots,h_m\in tS[t]$ with nonnegative coefficients such that, on writing
+If $S$ is dense in $\R$, choose $a<\beta<1$. If $S=\Z$ and $\rho>1$, choose $\max(a,\rho^{-1/2})<\beta<1$. For each integer $N_0\ge1$ there are integers $N\ge N_0$, $m\ge1$ and polynomials $h_1,\ldots,h_m\in tS[t]$ with nonnegative coefficients such that, on writing
 \[
  D(t)=\prod_{i=1}^m(1-h_i(t)),\qquad R_*(t)=1-\frac{p(t)}{D(t)},
 \]
 the following conclusions hold.
 \begin{enumerate}
-\item The first $m-1$ factors have $h_i$ a positive monomial. The coefficients of $h_m$ are positive on a consecutive interval $N+1,\ldots,2N+1$ and are zero elsewhere; $N$ may be taken arbitrarily large.
+\item The first $m-1$ factors have $h_i$ a positive monomial. The coefficients of $h_m$ are positive on a consecutive interval $N+1,\ldots,2N+1$ and are zero elsewhere.
 \item $R_*(0)=0$ and its coefficients vanish through degree $N$. Every coefficient in degree greater than $N$ is strictly positive.
 \item $D$ has a simple positive zero $\delta$, its unique zero of smallest modulus, with
 \[
@@ -147,7 +147,7 @@ Put $\mu=\delta^{-1}$. The coefficients of $D^{-1}$ are bounded by $C\mu^n$ in d
 \end{proposition}
 
 \begin{proof}
-Use $x=\rho t$, $f(x)=p(x/\rho)$ and $s_n=\sum_{i=1}^k(\lambda_i/\rho)^n=\rho^{-n}T_n$. In the dense case $T_n\ge0$ by hypothesis, and in the integer case $T_n=\sum_{d\mid n}(\sum_{e\mid d}\mu_{\mathrm M}(d/e)T_e)\ge0$ by M\"obius inversion; hence $0\le s_n\le k$ and $|s_n-1|\le(k-1)a^n$. In these coordinates, a degree-$j$ coefficient must belong to $\rho^{-j}S$. Products and formal inversion at constant coefficient one preserve this requirement.
+Use $x=\rho t$, $f(x)=p(x/\rho)$ and $s_n=\sum_{i=1}^k(\lambda_i/\rho)^n=\rho^{-n}T_n$. In the dense case $T_n\ge0$ by hypothesis, and in the integer case $T_n=\sum_{d\mid n}(\sum_{e\mid d}\mu_{\mathrm M}(d/e)T_e)\ge0$ by M\"obius inversion; hence $0\le s_n\le k$ and $|s_n-1|\le(k-1)a^n$. A series $v(x)$ satisfies $v(\rho t)\in S[[t]]$ if and only if $[x^j]v\in\rho^{-j}S$ for every $j\ge0$. Products and formal inversion at constant coefficient one preserve this requirement.
 
 We first construct a finite product $H(x)=\prod_{d\le N,u}(1-w_{du}x^d)$ whose logarithmic coefficients $c_n=-n[x^n]\log H$ satisfy $c_n=s_n$ for $n\le N$, and whose remaining $c_n$ are uniformly small. Here $u$ counts the monomials of a given degree, with repetition.
 
@@ -170,13 +170,13 @@ In either case let
  G=\exp\left(\sum_{j=1}^N\frac{x^j}{j}\right),\quad F=(1-x)G,\quad
  b=1-F,\quad E=\frac{f}{HF}=1+e.
 \]
-The identity $b'=x^NG$ gives $b\ge0$ coefficientwise, $b_n=0$ for $n\le N$, and $b_n=1/n$ for $N<n\le2N+1$, since $G$ agrees with $(1-x)^{-1}$ through degree $N$. With $\|v\|_\beta=\sum_{j\ge0}|[x^j]v|\beta^{-j}$,
+The identity $b'=x^NG$ gives $b\ge0$ coefficientwise, $b_n=0$ for $n\le N$, and $b_n=1/n$ for $N<n\le2N+1$, since $G$ agrees with $(1-x)^{-1}$ through degree $N$. Write $\|v\|_{1/\beta}=\sum_{j\ge0}|[x^j]v|\beta^{-j}$ when the sum is finite. Then
 \[
  \log E=-\sum_{n>N}(s_n-1-c_n)\frac{x^n}{n},\qquad
- \|\log E\|_\beta\le
+ \|\log E\|_{1/\beta}\le
  k\sum_{n>N}\left(\frac{(a/\beta)^n}{n}+(\sqrt\eta/\beta)^n\right).
 \]
-The logarithmic identity is formal, and the estimate applies after cancellation. This bound tends to zero independently of the choices in $H$. The weighted sum norm is submultiplicative, so $\|e\|_\beta\le\exp(\|\log E\|_\beta)-1$ and $e_n=0$ for $n\le N$. Take $N$ large enough that $\|e\|_\beta<1/4$ and $2\beta^n<1/(2n)$ for all $n>N$.
+The logarithmic identity is formal, and the estimate applies after cancellation. This bound tends to zero independently of the choices in $H$. The weighted sum norm is submultiplicative, so $\|e\|_{1/\beta}\le\exp(\|\log E\|_{1/\beta})-1$ and $e_n=0$ for $n\le N$. Take $N$ large enough that $\|e\|_{1/\beta}<1/4$ and $2\beta^n<1/(2n)$ for all $n>N$.
 
 Write $I_N=\{N+1,\ldots,2N+1\}$. For each $j\in I_N$ choose
 \[
@@ -191,7 +191,7 @@ For the first inequality stop at the last summand where $b_j-Q_j$ supplies the s
 \[
  1-\frac{f}{H(1-Q)}=V-e+Ve.
 \]
-For $n>N$, $|e_n|\le\beta^n\|e\|_\beta\le V_n\|e\|_\beta$. Also $\sum_{s>N}|e_s|V_{n-s}\le V_n\|e\|_\beta$, where negative indices are zero. The error in degree $n$ is therefore at most $2V_n\|e\|_\beta<V_n$. Degrees up to $N$ vanish exactly.
+For $n>N$, $|e_n|\le\beta^n\|e\|_{1/\beta}\le V_n\|e\|_{1/\beta}$. Also $\sum_{s>N}|e_s|V_{n-s}\le V_n\|e\|_{1/\beta}$, where negative indices are zero. The error in degree $n$ is therefore at most $2V_n\|e\|_{1/\beta}<V_n$. Degrees up to $N$ vanish exactly.
 
 The polynomial $Q$ satisfies $Q(1)<\sum_{j\in I_N}2\beta^j<\sum_{j\in I_N}\frac{1}{2j}\le\frac{1}{2}<1$ and $Q(1/\beta)>\sum_{j\in I_N}1=N+1>1$. There is a unique positive $y\in(1,1/\beta)$ with $Q(y)=1$, and $Q'(y)>0$. The triangle inequality excludes smaller-modulus zeros of $1-Q$. Equality on $|x|=y$ would require $(x/y)^j=1$ for every $j\in I_N$; consecutive degrees force $x=y$. Zeros of $H$ have modulus at least $1/\eta>y$. Moreover $f(y)<0$: its Perron factor is negative, each other real factor is positive, and conjugate pairs have positive products. All short factors of $H$ are positive at $y$. In particular the coefficient of $(1-x/y)^{-1}$ in $1-f/(H(1-Q))$ is $-f(y)/(H(y)yQ'(y))>0$. Multiplying by any prefix of the short factors, including the empty and full prefixes, preserves this sign because each short factor is positive at $y$. A partial fraction expansion now gives the coefficient limits in the statement, because all other poles have strictly larger modulus. The same expansion gives the bound for $D^{-1}$. Returning to $t$, put $D(t)=H(\rho t)(1-Q(\rho t))$. Its unique zero of smallest modulus is $\delta=y/\rho$, which is a simple pole of both $D^{-1}$ and $R_*$. Thus $\mu=\rho/y$.
 \end{proof}
@@ -318,7 +318,7 @@ There are $T\in\mathrm{GL}_{\ell}(S[t])$ and a row $w=e_1^{\mathsf T}T^{-1}$, wi
 \begin{equation}\label{eq:graph-K}
  K=I-T P_L\operatorname{diag}(D^{-1},1,\ldots,1)T^{-1}.
 \end{equation}
-For all sufficiently large $L$, this matrix of rational functions has nonnegative Taylor coefficients, zero constant matrix, and constants $c>0$ and $n_0$ such that $[t^n]K_{ij}\ge c\delta^{-n}$ for every $i,j$ and $n\ge n_0$. In addition, $K_{ij}-w_jK_{i1}\in S[t]$ for every $i,j$, and $T$ may be chosen as a product of polynomial transvections and invertible constant matrices.
+There are constants $c>0$ and $n_0$ such that for all sufficiently large $L$, $K$ has nonnegative Taylor coefficients, $K(0)=0$, and $[t^n]K_{ij}\ge c\delta^{-n}$ for every $i,j$ and $n\ge n_0$. In addition, $K_{ij}-w_jK_{i1}\in S[t]$ for every $i,j$, and $T$ may be chosen as a product of polynomial transvections and invertible constant matrices.
 \end{lemma}
 
 \begin{proof}
@@ -394,7 +394,7 @@ Working over $S[t,t^{-1}]$, set $Z_m=t^m W$. Starting from the last relation, el
 by \eqref{eq:graph-return} and \eqref{eq:graph-K}. Each canceled denominator divides the displayed first-column factor $D$, so this is an identity of polynomial matrices over $S$. Every substitution used a unimodular change of coordinates or elimination of a unit pivot. Since $T$ is unimodular and $P_L=U_L(I-tB)V_L$ is unimodularly equivalent over $S[t]$ to $I-tB$, this proves the assertion for the stage matrix. Subdivision of any edge adds only identity pivots: eliminating its private path coordinates in reverse order substitutes that original monomial in the hub or stage equation, and this argument also applies when the two endpoints coincide. The same elimination holds for destination-suffix sharing: eliminating each shared suffix chain in reverse order recovers $(I-W_{\mathrm{stage}}(t))\oplus I$ by elementary polynomial operations over $S[t]$.
 \end{proof}
 
-We recall the direction of the dimension module criterion needed here \cite[Section~2]{BS16}. For the polynomial cokernel formulation see also \cite[arXiv version, Theorem~6.2]{BS19}. For a square matrix $C$ over $S$, put $\mathcal D_C=\varinjlim(S^k\xrightarrow{C}S^k\xrightarrow{C}\cdots)$. Write $[v,j]$ for a class at stage $j$. On $\mathcal D_C$ the operation $t[v,j]=[v,j+1]$ has inverse $[v,j]\mapsto[Cv,j]$. This identifies $\mathcal D_C$ with $\operatorname{coker}_{S[t,t^{-1}]}(I-tC)$: send $t^je_i$ to $[e_i,j]$ for $j\ge0$ and extend equivariantly. The inverse is induced by $[v,j]\mapsto t^jv$. The relation $I-tC$ gives precisely the defining compatibility of stages.
+Boyle and Lind \cite[p.~50 and Theorem~8.8]{BL02} proposed approaching the Generalized Spectral Conjecture by strengthening a surjection of dimension modules to an isomorphism. Proposition~\ref{prop:graph-module} gives an isomorphism by reducing the presentations. We recall the direction of the dimension module criterion needed here \cite[Section~2]{BS16}. For the polynomial cokernel formulation see also \cite[arXiv version, Theorem~6.2]{BS19}. For a square matrix $C$ over $S$, put $\mathcal D_C=\varinjlim(S^k\xrightarrow{C}S^k\xrightarrow{C}\cdots)$. Write $[v,j]$ for a class at stage $j$. On $\mathcal D_C$ the operation $t[v,j]=[v,j+1]$ has inverse $[v,j]\mapsto[Cv,j]$. This identifies $\mathcal D_C$ with $\operatorname{coker}_{S[t,t^{-1}]}(I-tC)$: send $t^je_i$ to $[e_i,j]$ for $j\ge0$ and extend equivariantly. The inverse is induced by $[v,j]\mapsto t^jv$. The relation $I-tC$ gives precisely the defining compatibility of stages.
 
 \begin{lemma}\label{lem:graph-SE}
 An $S[t,t^{-1}]$-isomorphism $\mathcal D_A\cong\mathcal D_B$ gives a shift equivalence of $A$ and $B$ over $S$.
@@ -435,13 +435,13 @@ Note first that zero-padding $C\mapsto C\oplus 0$ is an elementary strong shift 
 
 \emph{Step 1 (Constant normalization).} Evaluating \eqref{eq:elem-poly-equiv} at $t=0$ gives $U(0)V(0)=I_N$. Put $A_1=U(0)(A\oplus 0_{k_A})U(0)^{-1}$, $B_1=B\oplus 0_{k_B}$, $\widetilde U=UU(0)^{-1}$, and $\widetilde V=V(0)^{-1}V$. Then $A_1$ is strongly shift equivalent to $A$, $B_1$ is strongly shift equivalent to $B$, both $\widetilde U$ and $\widetilde V$ are elementary with $\widetilde U(0)=\widetilde V(0)=I_N$, and $\widetilde U(I-tA_1)\widetilde V=I-tB_1$.
 
-\emph{Step 2 (Factorization into linear rank-one unipotents).} Pad by one extra coordinate to size $N'=N+1$, setting $A_2=A_1\oplus 0$ and $B_2=B_1\oplus 0$. We claim that for every elementary $W\in\mathrm{GL}_N(S[t])$, the padded matrix $W\oplus 1$ factors as a product of matrices $I+tuv^{\mathsf T}$ (with $u,v\in S^{N'}$ satisfying $v^{\mathsf T}u=0$) followed by $W(0)\oplus 1$. Constant conjugations preserve this form because $Q(I+tuv^{\mathsf T})Q^{-1}=I+t(Qu)(v^{\mathsf T}Q^{-1})$ with $(v^{\mathsf T}Q^{-1})(Qu)=v^{\mathsf T}u=0$. For a transvection $E_{ab}(f)$ ($a\ne b$ in $\{1,\ldots,N\}$), write $f(t)=f(0)+\sum_{k\ge1}c_k t^k$, so $E_{ab}(f)=\bigl(\prod_{k\ge1}E_{ab}(c_k t^k)\bigr)E_{ab}(f(0))$. If $N\le1$, only constant factors arise. For $N\ge2$ we prove the factorization of $E_{ab}(ct^{k+1})$ by induction on $k\ge0$, simultaneously for all distinct $a,b$ in the enlarged index set $\{1,\ldots,N'\}$. The base case is $E_{ab}(ct)=I+t(ce_a)e_b^{\mathsf T}$. At each induction step choose any $r\in\{1,\ldots,N'\}\setminus\{a,b\}$ and use
+\emph{Step 2 (Separating the constant factor).} Pad by one extra coordinate to size $N'=N+1$, setting $A_2=A_1\oplus 0$ and $B_2=B_1\oplus 0$. We claim that for every elementary $W\in\mathrm{GL}_N(S[t])$, the padded matrix $W\oplus 1$ factors as a product of matrices $I+tuv^{\mathsf T}$ (with $u,v\in S^{N'}$ satisfying $v^{\mathsf T}u=0$) followed by $W(0)\oplus 1$. Constant conjugations preserve this form because $Q(I+tuv^{\mathsf T})Q^{-1}=I+t(Qu)(v^{\mathsf T}Q^{-1})$ with $(v^{\mathsf T}Q^{-1})(Qu)=v^{\mathsf T}u=0$. For a transvection $E_{ab}(f)$ ($a\ne b$ in $\{1,\ldots,N\}$), write $f(t)=f(0)+\sum_{k\ge1}c_k t^k$, so $E_{ab}(f)=\bigl(\prod_{k\ge1}E_{ab}(c_k t^k)\bigr)E_{ab}(f(0))$. If $N\le1$, only constant factors arise. For $N\ge2$ we prove the factorization of $E_{ab}(ct^{k+1})$ by induction on $k\ge0$, simultaneously for all distinct $a,b$ in the enlarged index set $\{1,\ldots,N'\}$. The base case is $E_{ab}(ct)=I+t(ce_a)e_b^{\mathsf T}$. At each induction step choose any $r\in\{1,\ldots,N'\}\setminus\{a,b\}$ and use
 \[
  E_{ab}(ct^{k+2})=E_{ar}(ct^{k+1})E_{rb}(t)E_{ar}(-ct^{k+1})E_{rb}(-t).
 \]
-Applying the claim to $\widetilde U$ and $\widetilde V$ (whose evaluations at $t=0$ are $I_N$) expresses $\widetilde U\oplus 1$ and $\widetilde V\oplus 1$ as finite products of linear rank-one unipotents $I+tuv^{\mathsf T}$ ($v^{\mathsf T}u=0$).
+Applying the claim to $\widetilde U$ and $\widetilde V$ (whose evaluations at $t=0$ are $I_N$) expresses $\widetilde U\oplus 1$ and $\widetilde V\oplus 1$ as finite products of matrices of the form $I+tuv^{\mathsf T}$ ($v^{\mathsf T}u=0$).
 
-\emph{Step 3 (Block companions and right multiplication).} For a tuple $M=(M_0,\ldots,M_{d-1})$ ($d\ge1$) of $N'\times N'$ matrices over $S$, set $P(M)=I-\sum_{k=0}^{d-1}t^{k+1}M_k$ and define the $dN'\times dN'$ block companion matrix $C_d(M)$ whose first block row is $(M_0,M_1,\ldots,M_{d-1})$, whose first block subdiagonal is $I_{N'}$, and whose other blocks are zero. Clearly $C_1(A_2)=A_2$, and appending a zero block $M\mapsto(M,0)$ preserves strong shift equivalence in one elementary step: writing $C_{d+1}(M,0)=\left(\begin{smallmatrix}C_d(M)&0\\ E&0\end{smallmatrix}\right)=\binom{C_d(M)}{E}(I,0)$, reversing the product yields $(I,0)\binom{C_d(M)}{E}=C_d(M)$.
+\emph{Step 3 (Block companions and right multiplication).} In Steps~3 and~4, block indices start at zero and unspecified blocks are zero. For a tuple $M=(M_0,\ldots,M_{d-1})$ ($d\ge1$) of $N'\times N'$ matrices over $S$, set $P(M)=I-\sum_{k=0}^{d-1}t^{k+1}M_k$ and define the $dN'\times dN'$ block companion matrix $C_d(M)$ whose first block row is $(M_0,M_1,\ldots,M_{d-1})$, whose first block subdiagonal is $I_{N'}$, and whose other blocks are zero. Clearly $C_1(A_2)=A_2$, and appending a zero block $M\mapsto(M,0)$ preserves strong shift equivalence in one elementary step: writing $C_{d+1}(M,0)=\left(\begin{smallmatrix}C_d(M)&0\\ E&0\end{smallmatrix}\right)=\binom{C_d(M)}{E}(I,0)$, reversing the product yields $(I,0)\binom{C_d(M)}{E}=C_d(M)$.
 
 Now let $X_0=uv^{\mathsf T}$ with $v^{\mathsf T}u=0$ (so $X_0^2=0$). Then $P(M)(I+tX_0)=P(M')$ where $M'_0=M_0-X_0$, $M'_j=M_j+M_{j-1}X_0$ ($1\le j<d$), and $M'_d=M_{d-1}X_0$. Let $P_{\mathrm{blk}}\in\mathrm{GL}_{(d+1)N'}(S)$ be the block matrix with $I_{N'}$ on the diagonal and $X_0$ on the first superdiagonal; since $X_0^2=0$, its inverse $Q_{\mathrm{blk}}$ has $I_{N'}$ on the diagonal and $-X_0$ on the first superdiagonal. Direct block multiplication gives
 \[
@@ -463,7 +463,7 @@ Any block-lower-triangular matrix of this shape with $v^{\mathsf T}u=0$ is stron
 
 \emph{Step 4 (Transpose duality and left multiplication).} For $0\le r\le d-1$, define the $dN'\times dN'$ hybrid companion matrix $H_r(M)$ whose block row~$a$ has: $M_a$ in column~$0$ and $I_{N'}$ in column~$a+1$ (for $a<r$); $M_r$ in column~$0$ and $M_b$ in column~$b$ for every $b>r$ (for $a=r$); $I_{N'}$ in column~$0$ (for $a=r+1$); and $I_{N'}$ in column~$a-1$ (for $a>r+1$). Then $H_0(M)=C_d(M)$ and $H_{d-1}(M)=C_d(M^{\mathsf T})^{\mathsf T}$, where $M^{\mathsf T}=(M_0^{\mathsf T},\ldots,M_{d-1}^{\mathsf T})$. For each $1\le r\le d-1$, define $L_r,R_r\in M_{dN'}(S)$ by letting $L_r$ have $I_{N'}$ on the diagonal for $a<r$, block row~$r$ equal to $(0,\ldots,0,M_r,M_{r+1},\ldots,M_{d-1})$, and $I_{N'}$ at $(a,a-1)$ for $a>r$; and letting $R_r$ have $M_a$ in column~$0$ and $I_{N'}$ in column~$a+1$ for $a<r$, $I_{N'}$ at $(r,0)$, and $I_{N'}$ on the diagonal for $a>r$. Direct block multiplication checks $L_rR_r=H_r(M)$ and $R_rL_r=H_{r-1}(M)$, so $C_d(M)$ is strongly shift equivalent to $C_d(M^{\mathsf T})^{\mathsf T}$. Because transposition preserves strong shift equivalence and $((I+tX_0)P(M))^{\mathsf T}=P(M^{\mathsf T})(I+tX_0^{\mathsf T})$, Step~3 implies that left multiplication by $I+tuv^{\mathsf T}$ ($v^{\mathsf T}u=0$) also preserves strong shift equivalence of block companions.
 
-\emph{Step 5 (Conclusion).} Applying Steps~3 and~4 successively to the linear rank-one unipotent factors of $\widetilde U\oplus 1$ on the left and $\widetilde V\oplus 1$ on the right converts $P(A_2)=I-tA_2$ into a tuple $M^*$ with $P(M^*)=(\widetilde U\oplus 1)(I-tA_2)(\widetilde V\oplus 1)=I-tB_2=P(B_2)$ while keeping $C_d(M^*)$ strongly shift equivalent to $C_1(A_2)=A_2$. Comparing coefficients of $t^{k+1}$ gives $M^*=(B_2,0,\ldots,0)$, so deleting the trailing zero blocks yields strong shift equivalence between $C_d(M^*)$ and $C_1(B_2)=B_2$. By transitivity, $A$ and $B$ are strongly shift equivalent over~$S$.
+\emph{Step 5 (Conclusion).} Applying Steps~3 and~4 successively to the factors of $\widetilde U\oplus 1$ on the left and $\widetilde V\oplus 1$ on the right converts $P(A_2)=I-tA_2$ into a tuple $M^*$ with $P(M^*)=(\widetilde U\oplus 1)(I-tA_2)(\widetilde V\oplus 1)=I-tB_2=P(B_2)$ while keeping $C_d(M^*)$ strongly shift equivalent to $C_1(A_2)=A_2$. Comparing coefficients of $t^{k+1}$ gives $M^*=(B_2,0,\ldots,0)$, so deleting the trailing zero blocks yields strong shift equivalence between $C_d(M^*)$ and $C_1(B_2)=B_2$. By transitivity, $A$ and $B$ are strongly shift equivalent over~$S$.
 \end{proof}
 
 \begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
@@ -476,7 +476,7 @@ It remains to treat $S=\Z$ with $\rho\le1$. The product of the moduli of the non
 
 \section{A direct proof for two-dimensional integral matrices}\label{sec:quadratic-direct}
 
-We consider Problem~4.11.6 of the arXiv version of \cite{BS24}, solved for shift equivalence by Liu \cite{Liu26}. We give a direct construction with at most one auxiliary vertex before subdivision. It uses the polynomial reduction of Section~\ref{sec:laurent} and yields the order bound of Proposition~\ref{prop:quadratic-size}.
+We consider Problem~4.11.6 of the arXiv version of \cite{BS24}, solved for shift equivalence by Liu \cite{Liu26}. For the negative determinant case, Liu uses a $2\times2$ polynomial matrix with a recurrence governing the truncation \cite[Theorem~3]{Liu26}. We give a direct construction with at most one auxiliary vertex before subdivision. It uses the polynomial reduction of Section~\ref{sec:laurent} and yields the order bound of Proposition~\ref{prop:quadratic-size}.
 
 \begin{proposition}\label{prop:quadratic-direct}
 Every $2\times2$ integral matrix $A$ with an irrational simple positive eigenvalue $\rho$ strictly dominating its other eigenvalue is strongly shift equivalent, and hence shift equivalent, over $\Z$ to a primitive integral matrix.
@@ -653,7 +653,7 @@ a contradiction. For the strong equivalence, set $L_0=\Z^4$, $L_1=X\Z^2+A\Z^4$, 
 \end{proof}
 
 \paragraph{A uniform quadratic family.}
-For all integers $u,v\ge3$, the matrix $B_{u,v}=\left(\begin{smallmatrix}2&u\\v&-1\end{smallmatrix}\right)$ has a primitive integral representative of order $31$ in its strong shift equivalence (and hence shift equivalence) class. For an explicit certificate put $X=u-3$, $Y=v-3$, $D=1-t-6t^2$, $x=1+t$, $k=1-t+t^2$ and
+For all integers $u,v\ge3$, the matrix $B_{u,v}=\left(\begin{smallmatrix}2&u\\v&-1\end{smallmatrix}\right)$ has a primitive integral representative of order $31$ in its strong shift equivalence (and hence shift equivalence) class. The order $31$ comes from applying a single graph construction to the entire family. For example, $B_{3,3}=B_0$ already has a representative of order four. For an explicit certificate put $X=u-3$, $Y=v-3$, $D=1-t-6t^2$, $x=1+t$, $k=1-t+t^2$ and
 \[
  C=\begin{pmatrix}x(2-xk)&xk-1\\1-xk&k\end{pmatrix},\quad
  T=\begin{pmatrix}1-t&-1\\t&1\end{pmatrix},\quad
@@ -747,13 +747,13 @@ The authors acknowledge the use of AI tools for exploratory discussions, languag
 \appendix\section{The formal development}\label{app:lean}
 
 \paragraph{Source and verification.}
-The \href{https://github.com/intern233/generalized-spectral-conjecture/tree/aaf173081907823491d11dd5ec3c7cd6a3609144}{source snapshot} \cite{GSC26} uses Lean~4.33.1 and Mathlib at commit \texttt{0df444a3}. The theorem \path{theorem_1_1_iff} in \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/GeneralizedSpectralConjecture/Necessity.lean#L1600-L1626}{\path{Necessity.lean}} states the two equivalences in Theorem~\ref{thm:main}. The sufficiency theorem in \path{MainTheorem.lean} produces a single primitive matrix with both equivalences. The tables below list the $38$ public declarations in \texttt{Generalized\allowbreak Spectral\allowbreak Conjecture.\allowbreak PaperStatements}.
+The \href{https://github.com/intern233/generalized-spectral-conjecture/tree/aaf173081907823491d11dd5ec3c7cd6a3609144}{source snapshot} \cite{GSC26} uses Lean~4.33.1 and Mathlib at commit \texttt{0df444a3}. The theorem \path{theorem_1_1_iff} in \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/GeneralizedSpectralConjecture/Necessity.lean#L1600-L1626}{\path{Necessity.lean}} states the two equivalences in Theorem~\ref{thm:main}. In \path{MainTheorem.lean} the same primitive matrix witnesses both. The tables list all $38$ declarations in \texttt{Generalized\allowbreak Spectral\allowbreak Conjecture.\allowbreak PaperStatements}.
 
-With the pinned dependencies installed, run \texttt{python3} \path{tools/verify_release.py} at the project root. The script checks the sources, builds the project, compares the types of the $38$ declarations with explicit restatements up to definitional equality, audits dependencies and runs \path{leanchecker} to replay project proofs. The audit of all $18$ project modules found only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} as axioms. The \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/docs/validation-2026-12-30.json}{verification record} gives the versions, source hashes and results.
+With dependencies installed, run \texttt{python3} \path{tools/verify_release.py} at the project root. It checks sources, builds the project, compares all $38$ types with Lean restatements by definitional equality, audits axiom dependencies and replays project proofs with \path{leanchecker}. Across $18$ modules the audit found only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} as axioms. The \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/docs/validation-2026-12-30.json}{verification record} gives the versions, source hashes and results.
 
-To check the two additional theorems below, run \texttt{lake env lean} \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/extra/ExactExtras.lean}{\path{extra/ExactExtras.lean}} from the repository root after the build. In the companion archive \path{lean-supplement.zip}, build in \path{project/} and run \texttt{lake env lean} \path{../extra/ExactExtras.lean} there.
+Check the two extra theorems with \texttt{lake env lean} \href{https://github.com/intern233/generalized-spectral-conjecture/blob/aaf173081907823491d11dd5ec3c7cd6a3609144/extra/ExactExtras.lean}{\path{extra/ExactExtras.lean}} after building at the repository root. In the Hexagon archive, build in \path{anc/project/} and run \texttt{lake env lean} \path{../extra/ExactExtras.lean} there.
 
-\setlength{\tabcolsep}{4pt}\raggedbottom
+\setlength{\tabcolsep}{4pt}\raggedbottom\smallskip
 
 \noindent\begin{tabular}{p{0.172\textwidth}p{0.50\textwidth}p{0.268\textwidth}}
 \multicolumn{3}{l}{Section~\ref{sec:introduction} (The realization problem)}\tabularnewline
@@ -821,13 +821,13 @@ To check the two additional theorems below, run \texttt{lake env lean} \href{htt
 \hline
 \raggedright Statement & \raggedright Lean declarations & \raggedright Module / relation\tabularnewline
 \hline
-\raggedright Proposition~\ref{prop:family} & \raggedright \path{PaperStatements.proposition_8_1_order_three_family}, \path{PaperStatements.proposition_8_1_order_three_all_mod3} & \raggedright \path{Examples.lean}; $h=9q+5$ \& all positive $h\equiv 2\pmod 3$\tabularnewline
+\raggedright Proposition~\ref{prop:family} & \raggedright \path{PaperStatements.proposition_8_1_order_three_family}, \path{PaperStatements.proposition_8_1_order_three_all_mod3} & \raggedright \path{Examples.lean}. For $h=9q+5$ the nonzero eigenvalues are irrational. The order bounds extend to all positive $h\equiv2\pmod3$.\tabularnewline
 \raggedright Proposition~\ref{prop:rank-two-trace} & \raggedright \path{PaperStatements.proposition_8_2_rank_two_trace_bound} & \raggedright \path{Examples.lean}; $M\le d+2\le\operatorname{tr}B+2$\tabularnewline
 \raggedright 1993 matrix $B_0$ & \raggedright \path{PaperStatements.example_bh1993_optimal_order4} & \raggedright \path{Examples.lean}; optimal order-$4$ ($\min(A_0^3)=2$)\tabularnewline
 \raggedright Proposition~\ref{prop:minimum-four} & \raggedright \path{PaperStatements.proposition_8_3_minimum_order_four_family} & \raggedright \path{Examples.lean}; explicit $X,Y$ \& lag-$2$ equations\tabularnewline
 \raggedright Benchmark $M$ (order $3$) & \raggedright \path{PaperStatements.example_M_optimal_order3} & \raggedright \path{Examples.lean}; optimal order-$3$ certificate\tabularnewline
-\raggedright Uniform family $B_{u,v}$ & \raggedright \path{PaperStatements.example_uniform_family_order31}, \path{PaperStatements.example_B33_order31_lag29}, \path{PaperStatements.example_B313_order31_lag29}, \path{PaperStatements.example_M_order31_from_family} & \raggedright \path{ConcreteCertificates.lean}; explicit \path{fam31Mat}, lag-$29$, $B_{3,3}$ 67 nonzeros \& SNF\tabularnewline
-\raggedright Forward $\operatorname{diag}(8,J_2(-1))$ & \raggedright \path{PaperStatements.example_forward_diag8_J2_order33} & \raggedright \path{ConcreteCertificates.lean}; explicit \path{fwd33Mat}, SNF, nullities $1,2$ \& lag-$21$\tabularnewline
+\raggedright Uniform family $B_{u,v}$ & \raggedright \path{PaperStatements.example_uniform_family_order31}, \path{PaperStatements.example_B33_order31_lag29}, \path{PaperStatements.example_B313_order31_lag29}, \path{PaperStatements.example_M_order31_from_family} & \raggedright \path{ConcreteCertificates.lean}. Lag $29$ for $B_{3,3}$, $B_{3,13}$ and $M$. $A_{3,3}$ has $67$ nonzeros. Smith form of $I+A_{3,3}$.\tabularnewline
+\raggedright Forward $\operatorname{diag}(8,J_2(-1))$ & \raggedright \path{PaperStatements.example_forward_diag8_J2_order33} & \raggedright \path{ConcreteCertificates.lean}. Lag $21$, Smith form of $I+A$ and nullities of $(I+A)^k$.\tabularnewline
 \raggedright Nonfield $\Z[\sqrt{2},1/2]$ & \raggedright \path{PaperStatements.example_nonfield_Z_sqrt2_half_order20} & \raggedright \path{ConcreteCertificates.lean}; order-$20$ (Jordan blocks $2,1,1$)\tabularnewline
 \raggedright Two-hub Laurent chain & \raggedright \path{PaperStatements.example_laurent_two_hub_two_stage_order23} & \raggedright \path{ConcreteCertificates.lean}; order-$23$ ($A^{11}>0$, $\det C_{23}=1$)\tabularnewline
 \hline
@@ -835,7 +835,7 @@ To check the two additional theorems below, run \texttt{lake env lean} \href{htt
 
 \medskip
 \noindent\textit{Reading the statements.}
-For necessity the formal proof uses traces and interpolation to compare nonzero spectra. At the integral boundary it uses the implication from shift equivalence to strong shift equivalence over $\Z$. In Lemma~\ref{lem:integer-two-entry} the formal predicate admits invertible constant matrices as generators, and the proof uses row additions and signed interchanges. Lemmas~\ref{lem:graph-mixing} and~\ref{lem:graph-assembly} use the scalar data of Proposition~\ref{prop:scalar-renewal}.
+For necessity the formal proof uses traces and interpolation to compare nonzero spectra. For sufficiency over $\Z$ when $\rho=1$, it uses the implication from shift equivalence to strong shift equivalence proved in \path{ShiftEquivAlgebra.lean}. In Lemma~\ref{lem:integer-two-entry} the formal predicate admits invertible constant matrices as generators, and the proof uses row additions and signed interchanges. Lemmas~\ref{lem:graph-mixing} and~\ref{lem:graph-assembly} use the scalar data of Proposition~\ref{prop:scalar-renewal}.
 
 \noindent\textit{Explicit witnesses.}
 The matrices $A_{u,v}$ and the order-$33$ realization are \path{fam31Mat} and \path{fwd33Mat}, with vertex orders specified by \path{fam31VertMap} and \path{fwd33VertMap}. The public theorems verify the lag identities for the stored matrices $R,V$. The additional theorem \path{GSCIndependent.hub_determinants} computes the three determinants of $E^{\mathsf T}R$ on those tables. In the order-$20$ example the theorem asserts existence, and the proof supplies explicit matrices. In the order-$23$ example the public theorem gives $A^{11}>0$ and the two presentation identities. The additional theorem \path{GSCIndependent.minimum_eleven} proves that every entry of $A^{11}$ is at least eight and that the entry at $(15,17)$ equals eight.
@@ -848,6 +848,8 @@ The scripts \href{https://github.com/intern233/generalized-spectral-conjecture/b
 \bibitem[BH91]{BH91} M.~Boyle and D.~Handelman, \textit{The spectra of nonnegative matrices via symbolic dynamics}, Ann. of Math. (2) \textbf{133} (1991), no.~2, 249--316. \href{https://doi.org/10.2307/2944339}{doi:10.2307/2944339}.
 
 \bibitem[BH93]{BH93} M.~Boyle and D.~Handelman, \textit{Algebraic shift equivalence and primitive matrices}, Trans. Amer. Math. Soc. \textbf{336} (1993), no.~1, 121--149. \href{https://doi.org/10.1090/S0002-9947-1993-1102219-4}{doi:10.1090/S0002-9947-1993-1102219-4}.
+
+\bibitem[BL02]{BL02} M.~Boyle and D.~Lind, \textit{Small polynomial matrix presentations of nonnegative matrices}, Linear Algebra Appl. \textbf{355} (2002), 49--70. \href{https://doi.org/10.1016/S0024-3795(02)00313-0}{doi:10.1016/S0024-3795(02)00313-0}.
 
 \bibitem[Boy93]{Boy93} M.~Boyle, \textit{Symbolic dynamics and matrices}, in \textit{Combinatorial and Graph-Theoretical Problems in Linear Algebra}, IMA Vol. Math. Appl. \textbf{50}, Springer, New York, 1993, pp.~1--38. \href{https://doi.org/10.1007/978-1-4613-8354-3_1}{doi:10.1007/978-1-4613-8354-3\texttt{\char`_}1}.
 
@@ -863,7 +865,7 @@ The scripts \href{https://github.com/intern233/generalized-spectral-conjecture/b
 
 \bibitem[Goel26b]{Goel26b} D.~Goel, \textit{The Boyle--Handelman (1993) generalized spectral conjecture holds over subfields for repeated non-real and negative-real Jordan blocks}, preprint, 2026. \href{https://hexagonmath.org/2612.00797v2}{Hexagon 2612.00797v2}.
 
-\bibitem[GSC26]{GSC26} \textit{Generalized spectral conjecture}. Lean~4 formalization and verification scripts, 2026. \href{https://github.com/intern233/generalized-spectral-conjecture/tree/aaf173081907823491d11dd5ec3c7cd6a3609144}{GitHub, commit \texttt{aaf1730}}.\newline
+\bibitem[GSC26]{GSC26} \textit{Generalized spectral conjecture}. Lean~4 formalization and verification scripts, 2026.\newline \mbox{\href{https://github.com/intern233/generalized-spectral-conjecture/tree/aaf173081907823491d11dd5ec3c7cd6a3609144}{GitHub, commit \texttt{aaf1730}}}.\enspace
 \url{https://github.com/intern233/generalized-spectral-conjecture}.
 
 \bibitem[KOR00]{KOR00} K.~H.~Kim, N.~S.~Ormes, and F.~W.~Roush, \textit{The spectra of nonnegative integer matrices via formal power series}, J. Amer. Math. Soc. \textbf{13} (2000), no.~4, 773--806. \href{https://doi.org/10.1090/S0894-0347-00-00342-8}{doi:10.1090/S0894-0347-00-00342-8}.
